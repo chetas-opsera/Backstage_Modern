@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { makeStyles } from '@material-ui/core/styles';
 import { ReactNode } from 'react';
 import { IconLinkVertical, IconLinkVerticalProps } from './IconLinkVertical';
 
@@ -24,6 +23,7 @@ import { IconLinkVertical, IconLinkVerticalProps } from './IconLinkVertical';
  */
 export type HeaderIconLinkRowClassKey = 'links';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     links: {

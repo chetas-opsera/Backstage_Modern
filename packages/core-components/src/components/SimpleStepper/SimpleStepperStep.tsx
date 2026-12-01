@@ -18,11 +18,11 @@ import MuiStep from '@material-ui/core/Step';
 import StepContent from '@material-ui/core/StepContent';
 import StepLabel from '@material-ui/core/StepLabel';
 import { makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import { PropsWithChildren } from 'react';
 
 import { SimpleStepperFooter } from './SimpleStepperFooter';
 import { StepProps } from './types';
+import { Text } from '@backstage/ui';
 
 export type SimpleStepperStepClassKey = 'end';
 
@@ -42,15 +42,24 @@ export function SimpleStepperStep(props: PropsWithChildren<StepProps>) {
   // The end step is not a part of the stepper
   // It simply is the final screen with an option to have buttons such as reset or back
   return end ? (
-    <Box className={classes.end}>
-      <Typography variant="h6">{title}</Typography>
-      {children}
-      <SimpleStepperFooter actions={{ ...(actions || {}), showNext: false }} />
-    </Box>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box className={classes.end}>
+        <Text variant="title-small" as="h6">
+          {title}
+        </Text>
+        {children}
+        <SimpleStepperFooter
+          actions={{ ...(actions || {}), showNext: false }}
+        />
+      </Box>
+    </>
   ) : (
     <MuiStep {...muiProps}>
       <StepLabel>
-        <Typography variant="h6">{title}</Typography>
+        <Text variant="title-small" as="h6">
+          {title}
+        </Text>
       </StepLabel>
       <StepContent>
         {children}

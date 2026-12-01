@@ -15,8 +15,8 @@
  */
 import { PropsWithChildren } from 'react';
 import { InfoCard } from '../../layout/InfoCard';
-import Grid from '@material-ui/core/Grid';
 import { StructuredMetadataTable } from './StructuredMetadataTable';
+import { Grid } from '@backstage/ui';
 
 const cardContentStyle = { heightX: 200, width: 500 };
 
@@ -45,9 +45,12 @@ export default {
 };
 
 const Wrapper = ({ children }: PropsWithChildren<{}>) => (
-  <Grid container spacing={4}>
-    <Grid item>{children}</Grid>
-  </Grid>
+  <Grid.Root columns={{ sm: '12' }} gap="8">
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Grid item>{children}</Grid>
+    </>
+  </Grid.Root>
 );
 
 export const Default = () => (

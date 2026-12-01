@@ -15,12 +15,12 @@
  */
 
 import { useState, useRef, useLayoutEffect } from 'react';
-import { makeStyles } from '@material-ui/core/styles';
 import { DependencyGraphTypes as Types } from './types';
 
 /** @public */
 export type DependencyGraphDefaultNodeClassKey = 'node' | 'text';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     node: {

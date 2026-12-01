@@ -47,6 +47,7 @@ export interface SidebarGroupProps extends BottomNavigationActionProps {
   children?: ReactNode;
 }
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles<Theme, { sidebarConfig: SidebarConfig }>(
   theme => ({
     root: {

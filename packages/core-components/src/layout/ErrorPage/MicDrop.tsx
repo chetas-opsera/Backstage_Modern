@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-import { makeStyles } from '@material-ui/core/styles';
 import MicDropSvgUrl from './mic-drop.svg';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     micDrop: {

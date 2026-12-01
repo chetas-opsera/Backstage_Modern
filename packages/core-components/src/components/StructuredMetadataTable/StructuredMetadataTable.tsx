@@ -16,7 +16,6 @@
 
 import { ReactNode, isValidElement, Fragment, ReactElement } from 'react';
 import startCase from 'lodash/startCase';
-import Typography from '@material-ui/core/Typography';
 
 import {
   MetadataList,
@@ -32,6 +31,7 @@ import {
   WithStyles,
   withStyles,
 } from '@material-ui/core/styles';
+import { Text } from '@backstage/ui';
 
 export type StructuredMetadataTableListClassKey = 'root';
 
@@ -55,11 +55,13 @@ interface StyleProps extends WithStyles {
   children?: ReactNode;
 }
 // Sub Components
+// TODO(backstage-codemod): migrate withStyles to CSS Modules manually
 const StyledList = withStyles(listStyle, {
   name: 'BackstageStructuredMetadataTableList',
 })(({ classes, children }: StyleProps) => (
   <MetadataList classes={classes}>{children}</MetadataList>
 ));
+// TODO(backstage-codemod): migrate withStyles to CSS Modules manually
 const StyledNestedList = withStyles(nestedListStyle, {
   name: 'BackstageStructuredMetadataTableNestedList',
 })(({ classes, children }: StyleProps) => (
@@ -88,9 +90,9 @@ function renderMap(
     const value = toValue(map[key], options, true);
     return (
       <MetadataListItem key={key}>
-        <Typography variant="body2" component="span">
-          {`${options.titleFormat(key)}: `}
-        </Typography>
+        <Text variant="body-small" as="span">{`${options.titleFormat(
+          key,
+        )}: `}</Text>
         {value}
       </MetadataListItem>
     );
@@ -139,9 +141,9 @@ function toValue(
     return <Fragment>{value ? '✅' : '❌'}</Fragment>;
   }
   return (
-    <Typography variant="body2" component="span">
+    <Text variant="body-small" as="span">
       {value}
-    </Typography>
+    </Text>
   );
 }
 const ItemValue = ({ value, options }: { value: any; options: Options }) => (

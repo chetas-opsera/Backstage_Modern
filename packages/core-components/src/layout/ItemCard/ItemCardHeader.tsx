@@ -21,8 +21,8 @@ import {
   Theme,
   WithStyles,
 } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import { ReactNode } from 'react';
+import { Text } from '@backstage/ui';
 
 /**
  * @public
@@ -42,6 +42,7 @@ const styles = (theme: Theme) =>
     },
   });
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(styles, { name: 'BackstageItemCardHeader' });
 
 /**
@@ -92,18 +93,21 @@ export function ItemCardHeader(props: ItemCardHeaderProps) {
   const { title, subtitle, children } = props;
   const classes = useStyles(props);
   return (
-    <Box className={classes.root}>
-      {subtitle && (
-        <Typography variant="subtitle2" component="h3">
-          {subtitle}
-        </Typography>
-      )}
-      {title && (
-        <Typography variant="h6" component="h4">
-          {title}
-        </Typography>
-      )}
-      {children}
-    </Box>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box className={classes.root}>
+        {subtitle && (
+          <Text variant="body-medium" as="h3">
+            {subtitle}
+          </Text>
+        )}
+        {title && (
+          <Text variant="title-small" as="h4">
+            {title}
+          </Text>
+        )}
+        {children}
+      </Box>
+    </>
   );
 }

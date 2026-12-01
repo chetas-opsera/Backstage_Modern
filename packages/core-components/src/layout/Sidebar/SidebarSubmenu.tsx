@@ -16,7 +16,6 @@
 
 import Box from '@material-ui/core/Box';
 import { makeStyles, Theme } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import classnames from 'classnames';
 import { ReactNode, useContext, useEffect, useState } from 'react';
 
@@ -26,10 +25,12 @@ import {
   SubmenuConfig,
 } from './config';
 import { useSidebarOpenState } from './SidebarOpenStateContext';
+import { Text } from '@backstage/ui';
 
 /** @public */
 export type SidebarSubmenuClassKey = 'root' | 'drawer' | 'drawerOpen' | 'title';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles<
   Theme,
   { submenuConfig: SubmenuConfig; left: number }
@@ -128,15 +129,18 @@ export const SidebarSubmenu = (props: SidebarSubmenuProps) => {
   }, [isHoveredOn]);
 
   return (
-    <Box
-      className={classnames(classes.drawer, {
-        [classes.drawerOpen]: isSubmenuOpen,
-      })}
-    >
-      <Typography variant="h5" component="span" className={classes.title}>
-        {props.title}
-      </Typography>
-      {props.children}
-    </Box>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box
+        className={classnames(classes.drawer, {
+          [classes.drawerOpen]: isSubmenuOpen,
+        })}
+      >
+        <Text variant="title-x-small" as="span" className={classes.title}>
+          {props.title}
+        </Text>
+        {props.children}
+      </Box>
+    </>
   );
 };

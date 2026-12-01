@@ -15,9 +15,6 @@
  */
 
 import { useForm, UseFormRegisterReturn } from 'react-hook-form';
-import { makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
-import Button from '@material-ui/core/Button';
 import FormControl from '@material-ui/core/FormControl';
 import TextField from '@material-ui/core/TextField';
 import FormHelperText from '@material-ui/core/FormHelperText';
@@ -28,6 +25,7 @@ import { GridItem } from './styles';
 import { UserIdentity } from './UserIdentity';
 import { coreComponentsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { Text, Button } from '@backstage/ui';
 
 // accept base64url format according to RFC7515 (https://tools.ietf.org/html/rfc7515#section-3)
 const ID_TOKEN_REGEX = /^[a-z0-9_\-]+\.[a-z0-9_\-]+\.[a-z0-9_\-]+$/i;
@@ -35,6 +33,7 @@ const ID_TOKEN_REGEX = /^[a-z0-9_\-]+\.[a-z0-9_\-]+\.[a-z0-9_\-]+$/i;
 /** @public */
 export type CustomProviderClassKey = 'form' | 'button';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useFormStyles = makeStyles(
   theme => ({
     form: {
@@ -90,48 +89,54 @@ const Component: ProviderComponent = ({ onSignInStarted, onSignInSuccess }) => {
   return (
     <GridItem>
       <InfoCard title={t('signIn.customProvider.title')} variant="fullHeight">
-        <Typography variant="body1" className={classes.subTitle}>
+        <Text variant="body-medium" as="p" className={classes.subTitle}>
           {t('signIn.customProvider.subtitle')}
-        </Typography>
+        </Text>
 
         <form className={classes.form} onSubmit={handleSubmit(handleResult)}>
           <FormControl>
-            <TextField
-              {...asInputRef(register('userId', { required: true }))}
-              label={t('signIn.customProvider.userId')}
-              margin="normal"
-              error={Boolean(errors.userId)}
-            />
+            <>
+              {/* TODO(backstage-codemod): finish TextField migration manually (error, margin) */}
+              <TextField
+                {...asInputRef(register('userId', { required: true }))}
+                label={t('signIn.customProvider.userId')}
+                margin="normal"
+                error={Boolean(errors.userId)}
+              />
+            </>
             {errors.userId && (
               <FormHelperText error>{errors.userId.message}</FormHelperText>
             )}
           </FormControl>
           <FormControl>
-            <TextField
-              {...asInputRef(
-                register('idToken', {
-                  required: false,
-                  validate: token =>
-                    !token ||
-                    ID_TOKEN_REGEX.test(token) ||
-                    t('signIn.customProvider.tokenInvalid'),
-                }),
-              )}
-              label={t('signIn.customProvider.idToken')}
-              margin="normal"
-              autoComplete="off"
-              error={Boolean(errors.idToken)}
-            />
+            <>
+              {/* TODO(backstage-codemod): finish TextField migration manually (error, margin) */}
+              <TextField
+                {...asInputRef(
+                  register('idToken', {
+                    required: false,
+                    validate: token =>
+                      !token ||
+                      ID_TOKEN_REGEX.test(token) ||
+                      t('signIn.customProvider.tokenInvalid'),
+                  }),
+                )}
+                label={t('signIn.customProvider.idToken')}
+                margin="normal"
+                autoComplete="off"
+                error={Boolean(errors.idToken)}
+              />
+            </>
             {errors.idToken && (
               <FormHelperText error>{errors.idToken.message}</FormHelperText>
             )}
           </FormControl>
           <Button
+            variant="secondary"
+            isDisabled={!formState?.isDirty || !isEmpty(errors)}
+            size="medium"
             type="submit"
-            color="primary"
-            variant="outlined"
             className={classes.button}
-            disabled={!formState?.isDirty || !isEmpty(errors)}
           >
             {t('signIn.customProvider.continue')}
           </Button>

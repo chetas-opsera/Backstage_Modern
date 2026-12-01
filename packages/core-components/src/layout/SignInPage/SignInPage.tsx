@@ -22,9 +22,7 @@ import {
   useApi,
 } from '@backstage/core-plugin-api';
 import { UserIdentity } from './UserIdentity';
-import Button from '@material-ui/core/Button';
 import Grid from '@material-ui/core/Grid';
-import Typography from '@material-ui/core/Typography';
 import { ComponentType, ReactNode, useMemo, useState } from 'react';
 import { useMountEffect } from '@react-hookz/web';
 import { Progress } from '../../components/Progress';
@@ -39,6 +37,7 @@ import { IdentityProviders, SignInProviderConfig } from './types';
 import { coreComponentsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { useSearchParams } from 'react-router-dom';
+import { Text, Button } from '@backstage/ui';
 
 type CommonSignInPageProps = SignInPageProps & {
   /**
@@ -96,15 +95,18 @@ export const MultiSignInPage = ({
             textAlign={align}
           />
         )}
-        <Grid
-          container
-          justifyContent={align === 'center' ? align : 'flex-start'}
-          spacing={2}
-          component="ul"
-          classes={classes}
-        >
-          {providerElements}
-        </Grid>
+        <>
+          {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+          <Grid
+            container
+            justifyContent={align === 'center' ? align : 'flex-start'}
+            spacing={2}
+            component="ul"
+            classes={classes}
+          >
+            {providerElements}
+          </Grid>
+        </>
       </Content>
     </Page>
   );
@@ -191,42 +193,47 @@ export const SingleSignInPage = ({
     <Page themeId="home">
       <Header title={configApi.getString('app.title')} />
       <Content>
-        <Grid
-          container
-          justifyContent="center"
-          spacing={2}
-          component="ul"
-          classes={classes}
-        >
-          <GridItem>
-            <InfoCard
-              variant="fullHeight"
-              title={provider.title}
-              actions={
-                <Button
-                  color="primary"
-                  variant="outlined"
-                  onClick={() => {
-                    login({ showPopup: true });
-                  }}
-                >
-                  {t('signIn.title')}
-                </Button>
-              }
-            >
-              <Typography variant="body1">{provider.message}</Typography>
-              {error &&
-                error.name !== 'PopupRejectedError' &&
-                (ErrorComponent ? (
-                  <ErrorComponent error={error} />
-                ) : (
-                  <Typography variant="body1" color="error">
-                    {error.message}
-                  </Typography>
-                ))}
-            </InfoCard>
-          </GridItem>
-        </Grid>
+        <>
+          {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+          <Grid
+            container
+            justifyContent="center"
+            spacing={2}
+            component="ul"
+            classes={classes}
+          >
+            <GridItem>
+              <InfoCard
+                variant="fullHeight"
+                title={provider.title}
+                actions={
+                  <Button
+                    variant="secondary"
+                    size="medium"
+                    onPress={() => {
+                      login({ showPopup: true });
+                    }}
+                  >
+                    {t('signIn.title')}
+                  </Button>
+                }
+              >
+                <Text variant="body-medium" as="p">
+                  {provider.message}
+                </Text>
+                {error &&
+                  error.name !== 'PopupRejectedError' &&
+                  (ErrorComponent ? (
+                    <ErrorComponent error={error} />
+                  ) : (
+                    <Text variant="body-medium" color="danger" as="p">
+                      {error.message}
+                    </Text>
+                  ))}
+              </InfoCard>
+            </GridItem>
+          </Grid>
+        </>
       </Content>
     </Page>
   ) : (

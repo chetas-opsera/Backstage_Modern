@@ -52,7 +52,8 @@ export type LogViewerClassKey =
   | 'modifierBackgroundWhite'
   | 'modifierBackgroundGrey';
 
-export const useStyles = makeStyles(
+export // TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
+const useStyles = makeStyles(
   theme => ({
     root: {
       background: theme.palette.background.paper,

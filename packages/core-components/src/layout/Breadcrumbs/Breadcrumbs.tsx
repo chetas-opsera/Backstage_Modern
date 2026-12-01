@@ -14,13 +14,11 @@
  * limitations under the License.
  */
 
-import Box from '@material-ui/core/Box';
 import MaterialBreadcrumbs from '@material-ui/core/Breadcrumbs';
 import List from '@material-ui/core/List';
 import ListItem from '@material-ui/core/ListItem';
 import Popover from '@material-ui/core/Popover';
 import { withStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import {
   MouseEvent,
   useState,
@@ -34,6 +32,7 @@ type Props = ComponentProps<typeof MaterialBreadcrumbs>;
 /** @public */
 export type BreadcrumbsClickableTextClassKey = 'root';
 
+// TODO(backstage-codemod): migrate withStyles to CSS Modules manually
 const ClickableText = withStyles(
   {
     root: {
@@ -47,6 +46,7 @@ const ClickableText = withStyles(
 /** @public */
 export type BreadcrumbsStyledBoxClassKey = 'root';
 
+// TODO(backstage-codemod): migrate withStyles to CSS Modules manually
 const StyledBox = withStyles(
   {
     root: {
@@ -60,6 +60,7 @@ const StyledBox = withStyles(
 /** @public */
 export type BreadcrumbsCurrentPageClassKey = 'root';
 
+// TODO(backstage-codemod): migrate withStyles to CSS Modules manually
 const BreadcrumbsCurrentPage = withStyles(
   {
     root: {
@@ -106,27 +107,33 @@ export function Breadcrumbs(props: Props) {
         )}
         <BreadcrumbsCurrentPage>{currentPage}</BreadcrumbsCurrentPage>
       </MaterialBreadcrumbs>
-      <Popover
-        open={open}
-        anchorEl={anchorEl}
-        onClose={handleClose}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'left',
-        }}
-        transformOrigin={{
-          vertical: 'top',
-          horizontal: 'left',
-        }}
-      >
-        <List>
-          {expandablePages.map((pageLink, index) => (
-            <ListItem key={index} button>
-              <StyledBox clone>{pageLink}</StyledBox>
-            </ListItem>
-          ))}
-        </List>
-      </Popover>
+      <>
+        {/* TODO(backstage-codemod): finish menu host migration manually (anchorOrigin, transformOrigin, anchorEl) */}
+        <Popover
+          open={open}
+          anchorEl={anchorEl}
+          onClose={handleClose}
+          anchorOrigin={{
+            vertical: 'bottom',
+            horizontal: 'left',
+          }}
+          transformOrigin={{
+            vertical: 'top',
+            horizontal: 'left',
+          }}
+        >
+          <List>
+            {expandablePages.map((pageLink, index) => (
+              <>
+                {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+                <ListItem key={index} button>
+                  <StyledBox clone>{pageLink}</StyledBox>
+                </ListItem>
+              </>
+            ))}
+          </List>
+        </Popover>
+      </>
     </Fragment>
   );
 }

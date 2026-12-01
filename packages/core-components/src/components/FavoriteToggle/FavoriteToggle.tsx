@@ -14,12 +14,11 @@
  * limitations under the License.
  */
 import { ComponentProps } from 'react';
-import IconButton from '@material-ui/core/IconButton';
-import Tooltip from '@material-ui/core/Tooltip';
-import Typography from '@material-ui/core/Typography';
 import { Theme, makeStyles } from '@material-ui/core/styles';
 import { StarIcon, UnstarredIcon } from '../../icons';
+import { Text, ButtonIcon, Tooltip, TooltipTrigger } from '@backstage/ui';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles<Theme>(
   () => ({
     icon: {
@@ -58,12 +57,9 @@ export function FavoriteToggleIcon(props: { isFavorite: boolean }) {
   const classes = useStyles();
 
   return (
-    <Typography
-      component="span"
-      className={isFavorite ? classes.icon : classes.iconBorder}
-    >
+    <Text as="span" className={isFavorite ? classes.icon : classes.iconBorder}>
       {isFavorite ? <StarIcon /> : <UnstarredIcon />}
-    </Typography>
+    </Text>
   );
 }
 
@@ -101,16 +97,17 @@ export function FavoriteToggle(props: FavoriteToggleProps) {
     ...iconButtonProps
   } = props;
   return (
-    <Tooltip id={id} title={title}>
-      <IconButton
+    <TooltipTrigger>
+      <ButtonIcon
+        icon={<FavoriteToggleIcon isFavorite={value} />}
+        variant="tertiary"
+        size="medium"
         aria-label={title}
         id={id}
-        onClick={() => onChange(!value)}
-        color="inherit"
+        onPress={() => onChange(!value)}
         {...iconButtonProps}
-      >
-        <FavoriteToggleIcon isFavorite={value} />
-      </IconButton>
-    </Tooltip>
+      />
+      <Tooltip>{title}</Tooltip>
+    </TooltipTrigger>
   );
 }

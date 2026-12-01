@@ -15,11 +15,11 @@
  */
 import { ReactNode, MouseEventHandler } from 'react';
 import classnames from 'classnames';
-import { makeStyles } from '@material-ui/core/styles';
-import LinkIcon from '@material-ui/icons/Link';
+
 import { Link } from '../Link';
 import Box from '@material-ui/core/Box';
-import Typography from '@material-ui/core/Typography';
+import { RiLinkLine as LinkIcon } from '@remixicon/react';
+import { Text } from '@backstage/ui';
 
 /**
  * @deprecated Use the replacement described in {@link IconLinkVertical} instead.
@@ -47,6 +47,7 @@ export type IconLinkVerticalClassKey =
   | 'secondary'
   | 'label';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useIconStyles = makeStyles(
   theme => ({
     link: {
@@ -93,16 +94,18 @@ export function IconLinkVertical({
 
   if (disabled) {
     return (
-      <Box title={title} className={classnames(classes.link, classes.disabled)}>
-        {icon}
-        <Typography
-          variant="caption"
-          component="span"
-          className={classes.label}
+      <>
+        {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+        <Box
+          title={title}
+          className={classnames(classes.link, classes.disabled)}
         >
-          {label}
-        </Typography>
-      </Box>
+          {icon}
+          <Text variant="body-x-small" as="span" className={classes.label}>
+            {label}
+          </Text>
+        </Box>
+      </>
     );
   }
 
@@ -114,9 +117,9 @@ export function IconLinkVertical({
       onClick={onClick}
     >
       {icon}
-      <Typography variant="caption" component="span" className={classes.label}>
+      <Text variant="body-x-small" as="span" className={classes.label}>
         {label}
-      </Typography>
+      </Text>
     </Link>
   );
 }

@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 import Box from '@material-ui/core/Box';
-import { makeStyles } from '@material-ui/core/styles';
 import { ReactNode } from 'react';
 
 import { BottomLinkProps } from '../../layout/BottomLink';
@@ -39,6 +38,7 @@ type Props = {
 /** @public */
 export type GaugeCardClassKey = 'root';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   {
     root: {
@@ -83,23 +83,26 @@ export function GaugeCard(props: Props) {
   };
 
   return (
-    <Box className={size === 'small' ? classes.rootSmall : classes.root}>
-      <InfoCard
-        title={title}
-        subheader={subheader}
-        deepLink={deepLink}
-        variant={variant}
-        alignContent={alignGauge}
-        icon={icon}
-        titleTypographyProps={{
-          ...(size === 'small' ? { variant: 'subtitle2' } : undefined),
-        }}
-        subheaderTypographyProps={{
-          ...(size === 'small' ? { variant: 'body2' } : undefined),
-        }}
-      >
-        <Gauge {...gaugeProps} size={size} />
-      </InfoCard>
-    </Box>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box className={size === 'small' ? classes.rootSmall : classes.root}>
+        <InfoCard
+          title={title}
+          subheader={subheader}
+          deepLink={deepLink}
+          variant={variant}
+          alignContent={alignGauge}
+          icon={icon}
+          titleTypographyProps={{
+            ...(size === 'small' ? { variant: 'subtitle2' } : undefined),
+          }}
+          subheaderTypographyProps={{
+            ...(size === 'small' ? { variant: 'body2' } : undefined),
+          }}
+        >
+          <Gauge {...gaugeProps} size={size} />
+        </InfoCard>
+      </Box>
+    </>
   );
 }

@@ -17,10 +17,10 @@
 import { useState } from 'react';
 import { makeStyles, createStyles, Theme } from '@material-ui/core/styles';
 import Drawer from '@material-ui/core/Drawer';
-import Button from '@material-ui/core/Button';
-import Typography from '@material-ui/core/Typography';
 import IconButton from '@material-ui/core/IconButton';
-import Close from '@material-ui/icons/Close';
+
+import { RiCloseLine as Close } from '@remixicon/react';
+import { Text, Button } from '@backstage/ui';
 
 export default {
   title: 'Layout/Drawer',
@@ -28,6 +28,7 @@ export default {
   tags: ['!manifest'],
 };
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useDrawerStyles = makeStyles((theme: Theme) =>
   createStyles({
     paper: {
@@ -38,6 +39,7 @@ const useDrawerStyles = makeStyles((theme: Theme) =>
   }),
 );
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useDrawerContentStyles = makeStyles((theme: Theme) =>
   createStyles({
     header: {
@@ -69,30 +71,35 @@ const DrawerContent = ({
   return (
     <>
       <div className={classes.header}>
-        <Typography variant="h5">Side Panel Title</Typography>
-        <IconButton
-          key="dismiss"
-          title="Close the drawer"
-          onClick={() => toggleDrawer(false)}
-          color="inherit"
-        >
-          <Close className={classes.icon} />
-        </IconButton>
+        <Text variant="title-x-small" as="h5">
+          Side Panel Title
+        </Text>
+        <>
+          {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+          <IconButton
+            key="dismiss"
+            title="Close the drawer"
+            onClick={() => toggleDrawer(false)}
+            color="inherit"
+          >
+            <Close className={classes.icon} />
+          </IconButton>
+        </>
       </div>
       <div className={classes.content} />
       <div>
         <Button
-          variant="contained"
-          color="primary"
-          onClick={() => toggleDrawer(false)}
+          variant="primary"
+          size="medium"
+          onPress={() => toggleDrawer(false)}
         >
           Primary Action
         </Button>
         <Button
+          variant="secondary"
+          size="medium"
+          onPress={() => toggleDrawer(false)}
           className={classes.secondaryAction}
-          variant="outlined"
-          color="primary"
-          onClick={() => toggleDrawer(false)}
         >
           Secondary Action
         </Button>
@@ -112,9 +119,9 @@ export const DefaultDrawer = () => {
   return (
     <>
       <Button
-        variant="contained"
-        color="primary"
-        onClick={() => toggleDrawer(true)}
+        variant="primary"
+        size="medium"
+        onPress={() => toggleDrawer(true)}
       >
         Open Default Drawer
       </Button>
@@ -146,9 +153,9 @@ export const PersistentDrawer = () => {
   return (
     <>
       <Button
-        variant="contained"
-        color="primary"
-        onClick={() => toggleDrawer(true)}
+        variant="primary"
+        size="medium"
+        onPress={() => toggleDrawer(true)}
       >
         Open Persistent Drawer
       </Button>

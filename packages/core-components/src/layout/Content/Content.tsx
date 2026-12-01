@@ -25,6 +25,7 @@ import { PropsWithChildren } from 'react';
  */
 export type BackstageContentClassKey = 'root' | 'stretch' | 'noPadding';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   (theme: Theme) => ({
     root: {

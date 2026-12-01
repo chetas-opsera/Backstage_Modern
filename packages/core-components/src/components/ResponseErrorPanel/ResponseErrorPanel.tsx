@@ -15,7 +15,6 @@
  */
 
 import { ResponseError } from '@backstage/errors';
-import { makeStyles } from '@material-ui/core/styles';
 import Divider from '@material-ui/core/Divider';
 import ListItem from '@material-ui/core/ListItem';
 import ListItemText from '@material-ui/core/ListItemText';
@@ -25,6 +24,7 @@ import { ErrorPanel, ErrorPanelProps } from '../ErrorPanel';
 
 export type ResponseErrorPanelClassKey = 'text' | 'divider';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     text: {
@@ -77,23 +77,29 @@ export function ResponseErrorPanel(props: ErrorPanelProps) {
       error={{ name: errorString, message: messageString, stack: stackString }}
     >
       {requestString && (
-        <ListItem alignItems="flex-start">
-          <ListItemText
-            classes={{ secondary: classes.text }}
-            primary="Request"
-            secondary={request ? `${requestString}` : undefined}
-          />
-          <CopyTextButton text={requestString} />
-        </ListItem>
+        <>
+          {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+          <ListItem alignItems="flex-start">
+            <ListItemText
+              classes={{ secondary: classes.text }}
+              primary="Request"
+              secondary={request ? `${requestString}` : undefined}
+            />
+            <CopyTextButton text={requestString} />
+          </ListItem>
+        </>
       )}
       <>
         <Divider component="li" className={classes.divider} />
-        <ListItem alignItems="flex-start">
-          <ListItemText
-            classes={{ secondary: classes.text }}
-            primary="Full Error as JSON"
-          />
-        </ListItem>
+        <>
+          {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+          <ListItem alignItems="flex-start">
+            <ListItemText
+              classes={{ secondary: classes.text }}
+              primary="Full Error as JSON"
+            />
+          </ListItem>
+        </>
         <CodeSnippet language="json" text={jsonString} showCopyCodeButton />
       </>
     </ErrorPanel>

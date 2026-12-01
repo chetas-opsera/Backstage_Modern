@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 import { IconLinkVertical, IconLinkVerticalProps } from './IconLinkVertical';
-import LinkIcon from '@material-ui/icons/Link';
+
+import { RiLinkLine as LinkIcon } from '@remixicon/react';
 
 export default {
   title: 'Core/IconLinkVertical',

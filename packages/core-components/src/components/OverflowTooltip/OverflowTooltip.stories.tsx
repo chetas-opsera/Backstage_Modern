@@ -26,23 +26,32 @@ const text =
   'Lorem Ipsum is simply sample text of the printing and typesetting industry.';
 
 export const Default = () => (
-  <Box maxWidth="200px">
-    <OverflowTooltip text={text} />
-  </Box>
+  <>
+    {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+    <Box maxWidth="200px">
+      <OverflowTooltip text={text} />
+    </Box>
+  </>
 );
 
 export const MultiLine = () => (
-  <Box maxWidth="200px">
-    <OverflowTooltip text={text} line={2} />
-  </Box>
+  <>
+    {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+    <Box maxWidth="200px">
+      <OverflowTooltip text={text} line={2} />
+    </Box>
+  </>
 );
 
 export const DifferentTitle = () => (
-  <Box maxWidth="200px">
-    <OverflowTooltip
-      title="Visit loremipsum.io for more info"
-      text={text}
-      line={2}
-    />
-  </Box>
+  <>
+    {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+    <Box maxWidth="200px">
+      <OverflowTooltip
+        title="Visit loremipsum.io for more info"
+        text={text}
+        line={2}
+      />
+    </Box>
+  </>
 );

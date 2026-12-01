@@ -18,12 +18,14 @@ import { makeStyles, darken, lighten, Theme } from '@material-ui/core/styles';
 import Accordion from '@material-ui/core/Accordion';
 import AccordionSummary from '@material-ui/core/AccordionSummary';
 import AccordionDetails from '@material-ui/core/AccordionDetails';
-import Grid from '@material-ui/core/Grid';
-import Typography from '@material-ui/core/Typography';
-import ErrorOutline from '@material-ui/icons/ErrorOutline';
-import ExpandMoreIcon from '@material-ui/icons/ExpandMore';
+
 import { ReactNode } from 'react';
 import { MarkdownContent } from '../MarkdownContent';
+import {
+  RiArrowDownSLine as ExpandMoreIcon,
+  RiErrorWarningLine as ErrorOutline,
+} from '@remixicon/react';
+import { Text, Grid } from '@backstage/ui';
 
 const getWarningTextColor = (
   severity: NonNullable<WarningProps['severity']>,
@@ -41,6 +43,7 @@ const getWarningBackgroundColor = (
   return getBackgroundColor(theme.palette[severity].light, 0.9);
 };
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useErrorOutlineStyles = makeStyles(theme => ({
   root: {
     marginRight: theme.spacing(1),
@@ -68,6 +71,7 @@ export type WarningPanelClassKey =
   | 'message'
   | 'details';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     panel: {
@@ -170,45 +174,52 @@ export function WarningPanel(props: WarningProps) {
   const subTitle = capitalize(severity) + (title ? `: ${title}` : '');
 
   return (
-    <Accordion
-      defaultExpanded={defaultExpanded ?? false}
-      className={classes.panel}
-      role="alert"
-    >
-      <AccordionSummary
-        expandIcon={<ExpandMoreIconStyled severity={severity} />}
-        className={classes.summary}
+    <>
+      {/* TODO(backstage-codemod): finish accordion migration manually (defaultExpanded) */}
+      <Accordion
+        defaultExpanded={defaultExpanded ?? false}
+        className={classes.panel}
+        role="alert"
       >
-        <ErrorOutlineStyled severity={severity} />
-        <Typography className={classes.summaryText} variant="subtitle1">
-          {titleFormat === 'markdown' ? (
-            <MarkdownContent
-              content={subTitle}
-              className={classes.markdownContent}
-            />
-          ) : (
-            subTitle
-          )}
-        </Typography>
-      </AccordionSummary>
-      {(message || children) && (
-        <AccordionDetails>
-          <Grid container>
-            {message && (
-              <Grid item xs={12}>
-                <Typography className={classes.message} variant="body1">
-                  {message}
-                </Typography>
-              </Grid>
+        <AccordionSummary
+          expandIcon={<ExpandMoreIconStyled severity={severity} />}
+          className={classes.summary}
+        >
+          <ErrorOutlineStyled severity={severity} />
+          <Text variant="title-x-small" as="h6" className={classes.summaryText}>
+            {titleFormat === 'markdown' ? (
+              <MarkdownContent
+                content={subTitle}
+                className={classes.markdownContent}
+              />
+            ) : (
+              subTitle
             )}
-            {children && (
-              <Grid item xs={12} className={classes.details}>
-                {children}
-              </Grid>
-            )}
-          </Grid>
-        </AccordionDetails>
-      )}
-    </Accordion>
+          </Text>
+        </AccordionSummary>
+        {(message || children) && (
+          <AccordionDetails>
+            <Grid.Root columns={{ sm: '12' }}>
+              {message && (
+                <Grid.Item colSpan={{ xs: '12' }}>
+                  <Text
+                    variant="body-medium"
+                    as="p"
+                    className={classes.message}
+                  >
+                    {message}
+                  </Text>
+                </Grid.Item>
+              )}
+              {children && (
+                <Grid.Item colSpan={{ xs: '12' }} className={classes.details}>
+                  {children}
+                </Grid.Item>
+              )}
+            </Grid.Root>
+          </AccordionDetails>
+        )}
+      </Accordion>
+    </>
   );
 }

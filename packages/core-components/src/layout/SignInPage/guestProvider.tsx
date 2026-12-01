@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import Typography from '@material-ui/core/Typography';
-import Button from '@material-ui/core/Button';
 import { InfoCard } from '../InfoCard/InfoCard';
 import { GridItem } from './styles';
 import { ProviderComponent, ProviderLoader, SignInProvider } from './types';
@@ -26,6 +24,7 @@ import useLocalStorage from 'react-use/esm/useLocalStorage';
 import { ResponseError } from '@backstage/errors';
 import { coreComponentsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { Text, Button } from '@backstage/ui';
 
 const getIdentity = async (identity: ProxiedSignInIdentity) => {
   try {
@@ -90,14 +89,14 @@ const Component: ProviderComponent = ({
         title="Guest"
         variant="fullHeight"
         actions={
-          <Button color="primary" variant="outlined" onClick={handle}>
+          <Button variant="secondary" size="medium" onPress={handle}>
             {t('signIn.guestProvider.enter')}
           </Button>
         }
       >
-        <Typography variant="body1" style={{ whiteSpace: 'pre-line' }}>
+        <Text variant="body-medium" as="p" style={{ whiteSpace: 'pre-line' }}>
           {t('signIn.guestProvider.subtitle')}
-        </Typography>
+        </Text>
       </InfoCard>
     </GridItem>
   );

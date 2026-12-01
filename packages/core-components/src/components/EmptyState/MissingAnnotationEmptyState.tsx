@@ -16,14 +16,13 @@
 
 import Box from '@material-ui/core/Box';
 import Button from '@material-ui/core/Button';
-import { makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 
 import { CodeSnippet } from '../CodeSnippet';
 import { Link } from '../Link';
 import { EmptyState } from './EmptyState';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { coreComponentsTranslationRef } from '../../translation';
+import { Text } from '@backstage/ui';
 
 const COMPONENT_YAML_TEMPLATE = `apiVersion: backstage.io/v1alpha1
 kind: Component
@@ -48,6 +47,7 @@ type Props = {
   readMoreUrl?: string;
 };
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     code: {
@@ -110,21 +110,27 @@ export function MissingAnnotationEmptyState(props: Props) {
       description={useGenerateDescription(annotations)}
       action={
         <>
-          <Typography variant="body1">
+          <Text variant="body-medium" as="p">
             {t('emptyState.missingAnnotation.actionTitle')}
-          </Typography>
-          <Box className={classes.code}>
-            <CodeSnippet
-              text={generateComponentYaml(annotations)}
-              language="yaml"
-              showLineNumbers
-              highlightedNumbers={generateLineNumbers(annotations.length)}
-              customStyle={{ background: 'inherit', fontSize: '115%' }}
-            />
-          </Box>
-          <Button color="primary" component={Link} to={url}>
-            {t('emptyState.missingAnnotation.readMore')}
-          </Button>
+          </Text>
+          <>
+            {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+            <Box className={classes.code}>
+              <CodeSnippet
+                text={generateComponentYaml(annotations)}
+                language="yaml"
+                showLineNumbers
+                highlightedNumbers={generateLineNumbers(annotations.length)}
+                customStyle={{ background: 'inherit', fontSize: '115%' }}
+              />
+            </Box>
+          </>
+          <>
+            {/* TODO(backstage-codemod): verify Button intent manually (component) */}
+            <Button color="primary" component={Link} to={url}>
+              {t('emptyState.missingAnnotation.readMore')}
+            </Button>
+          </>
         </>
       }
     />

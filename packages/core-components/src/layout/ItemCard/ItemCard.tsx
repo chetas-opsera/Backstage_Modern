@@ -15,14 +15,11 @@
  */
 
 import Box from '@material-ui/core/Box';
-import Card from '@material-ui/core/Card';
-import CardActions from '@material-ui/core/CardActions';
-import CardContent from '@material-ui/core/CardContent';
 import CardMedia from '@material-ui/core/CardMedia';
-import Chip from '@material-ui/core/Chip';
 import { ReactNode } from 'react';
 import { LinkButton } from '../../components/LinkButton/LinkButton';
 import { ItemCardHeader } from './ItemCardHeader';
+import { Tag, Card, CardBody, CardFooter } from '@backstage/ui';
 
 type ItemCardProps = {
   description?: string;
@@ -65,20 +62,26 @@ export function ItemCard(props: ItemCardProps) {
     props;
   return (
     <Card>
-      <CardMedia>
-        <ItemCardHeader title={title} subtitle={subtitle || type} />
-      </CardMedia>
-      <CardContent>
+      <>
+        {/* TODO(backstage-codemod): CardMedia has no BUI equivalent — migrate manually */}
+        <CardMedia>
+          <ItemCardHeader title={title} subtitle={subtitle || type} />
+        </CardMedia>
+      </>
+      <CardBody>
         {tags?.length ? (
-          <Box>
-            {tags.map((tag, i) => (
-              <Chip size="small" label={tag} key={i} />
-            ))}
-          </Box>
+          <>
+            {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+            <Box>
+              {tags.map((tag, i) => (
+                <Tag size="small">{tag}</Tag>
+              ))}
+            </Box>
+          </>
         ) : null}
         {description}
-      </CardContent>
-      <CardActions>
+      </CardBody>
+      <CardFooter>
         {!href && (
           <LinkButton to="#" onClick={onClick} color="primary">
             {label}
@@ -89,7 +92,7 @@ export function ItemCard(props: ItemCardProps) {
             {label}
           </LinkButton>
         )}
-      </CardActions>
+      </CardFooter>
     </Card>
   );
 }

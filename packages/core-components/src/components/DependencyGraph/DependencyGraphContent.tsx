@@ -36,13 +36,16 @@ import { Edge, GraphEdge } from './Edge';
 import { ARROW_MARKER_ID } from './constants';
 import IconButton from '@material-ui/core/IconButton';
 import FullscreenIcon from '@material-ui/icons/Fullscreen';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import FullscreenExitIcon from '@material-ui/icons/FullscreenExit';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import { FullScreen, useFullScreenHandle } from 'react-full-screen';
 import { makeStyles, Theme } from '@material-ui/core/styles';
-import Tooltip from '@material-ui/core/Tooltip';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { coreComponentsTranslationRef } from '../../translation';
+import { Tooltip, TooltipTrigger } from '@backstage/ui';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles((theme: Theme) => ({
   fullscreenButton: {
     position: 'absolute',
@@ -553,22 +556,26 @@ export function DependencyGraph<NodeData, EdgeData>(
       )}
     >
       {allowFullscreen && (
-        <Tooltip title={t('dependencyGraph.fullscreenTooltip')}>
-          <IconButton
-            className={styles.fullscreenButton}
-            onClick={
-              fullScreenHandle.active
-                ? fullScreenHandle.exit
-                : fullScreenHandle.enter
-            }
-          >
-            {fullScreenHandle.active ? (
-              <FullscreenExitIcon />
-            ) : (
-              <FullscreenIcon />
-            )}
-          </IconButton>
-        </Tooltip>
+        <TooltipTrigger>
+          <>
+            {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+            <IconButton
+              className={styles.fullscreenButton}
+              onClick={
+                fullScreenHandle.active
+                  ? fullScreenHandle.exit
+                  : fullScreenHandle.enter
+              }
+            >
+              {fullScreenHandle.active ? (
+                <FullscreenExitIcon />
+              ) : (
+                <FullscreenIcon />
+              )}
+            </IconButton>
+          </>
+          <Tooltip>dependencyGraph.fullscreenTooltip</Tooltip>
+        </TooltipTrigger>
       )}
 
       <div

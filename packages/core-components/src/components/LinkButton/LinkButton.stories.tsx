@@ -21,10 +21,9 @@ import Divider from '@material-ui/core/Divider';
 import List from '@material-ui/core/List';
 import ListItem from '@material-ui/core/ListItem';
 import ListItemText from '@material-ui/core/ListItemText';
-import Typography from '@material-ui/core/Typography';
-import MaterialButton from '@material-ui/core/Button';
 import { wrapInTestApp } from '@backstage/test-utils';
 import { Link } from '../Link';
+import { Text, ButtonLink, Button } from '@backstage/ui';
 
 const routeRef = createRouteRef({
   id: 'storybook.test-route',
@@ -42,14 +41,14 @@ export default {
     (Story: ComponentType<PropsWithChildren<{}>>) =>
       wrapInTestApp(
         <>
-          <Typography>
+          <Text as="p">
             A collection of buttons that should be used in the Backstage
             interface. These leverage the properties inherited from{' '}
             <Link to="https://material-ui.com/components/buttons/">
               Material UI Button
             </Link>
             , but include an opinionated set that align to the Backstage design.
-          </Typography>
+          </Text>
 
           <Divider />
 
@@ -73,44 +72,60 @@ export const Default = () => {
   // variant = contained | outlined | text
   return (
     <List>
-      <ListItem>
-        <ListItemText>
-          <Typography variant="h6">Default Button:</Typography>
-          This is the default button design which should be used in most cases.
-          <br />
-          <pre>color="primary" variant="contained"</pre>
-        </ListItemText>
+      <>
+        {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+        <ListItem>
+          <ListItemText>
+            <Text variant="title-small" as="h6">
+              Default Button:
+            </Text>
+            This is the default button design which should be used in most
+            cases.
+            <br />
+            <pre>color="primary" variant="contained"</pre>
+          </ListItemText>
 
-        <LinkButton to={link()} color="primary" variant="contained">
-          Register Component
-        </LinkButton>
-      </ListItem>
-      <ListItem>
-        <ListItemText>
-          <Typography variant="h6">Secondary Button:</Typography>
-          Used for actions that cancel, skip, and in general perform negative
-          functions, etc.
-          <br />
-          <pre>color="secondary" variant="contained"</pre>
-        </ListItemText>
+          <LinkButton to={link()} color="primary" variant="contained">
+            Register Component
+          </LinkButton>
+        </ListItem>
+      </>
+      <>
+        {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+        <ListItem>
+          <ListItemText>
+            <Text variant="title-small" as="h6">
+              Secondary Button:
+            </Text>
+            Used for actions that cancel, skip, and in general perform negative
+            functions, etc.
+            <br />
+            <pre>color="secondary" variant="contained"</pre>
+          </ListItemText>
 
-        <LinkButton to={link()} color="secondary" variant="contained">
-          Cancel
-        </LinkButton>
-      </ListItem>
-      <ListItem>
-        <ListItemText>
-          <Typography variant="h6">Tertiary Button:</Typography>
-          Used commonly in a ButtonGroup and when the button function itself is
-          not a primary function on a page.
-          <br />
-          <pre>color="default" variant="outlined"</pre>
-        </ListItemText>
+          <LinkButton to={link()} color="secondary" variant="contained">
+            Cancel
+          </LinkButton>
+        </ListItem>
+      </>
+      <>
+        {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+        <ListItem>
+          <ListItemText>
+            <Text variant="title-small" as="h6">
+              Tertiary Button:
+            </Text>
+            Used commonly in a ButtonGroup and when the button function itself
+            is not a primary function on a page.
+            <br />
+            <pre>color="default" variant="outlined"</pre>
+          </ListItemText>
 
-        <LinkButton to={link()} color="default" variant="outlined">
-          View Details
-        </LinkButton>
-      </ListItem>
+          <LinkButton to={link()} color="default" variant="outlined">
+            View Details
+          </LinkButton>
+        </ListItem>
+      </>
     </List>
   );
 };
@@ -128,43 +143,51 @@ export const ButtonLinks = () => {
         {
           // TODO: Refactor to use new routing mechanisms
         }
-        <ListItem>
-          <LinkButton to={link()} color="default" variant="outlined">
-            Route Ref
-          </LinkButton>
-          &nbsp; has props for both Material UI's component as well as for
-          react-router-dom's Route object.
-        </ListItem>
+        <>
+          {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+          <ListItem>
+            <LinkButton to={link()} color="default" variant="outlined">
+              Route Ref
+            </LinkButton>
+            &nbsp; has props for both Material UI's component as well as for
+            react-router-dom's Route object.
+          </ListItem>
+        </>
 
-        <ListItem>
-          <LinkButton to="/staticpath" color="default" variant="outlined">
-            Static Path
-          </LinkButton>
-          &nbsp; links to a statically defined route. In general, this should be
-          avoided.
-        </ListItem>
+        <>
+          {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+          <ListItem>
+            <LinkButton to="/staticpath" color="default" variant="outlined">
+              Static Path
+            </LinkButton>
+            &nbsp; links to a statically defined route. In general, this should
+            be avoided.
+          </ListItem>
+        </>
 
-        <ListItem>
-          <MaterialButton
-            href="https://backstage.io"
-            color="default"
-            variant="outlined"
-          >
-            View URL
-          </MaterialButton>
-          &nbsp; links to a defined URL using Material UI's Button.
-        </ListItem>
+        <>
+          {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+          <ListItem>
+            <ButtonLink
+              variant="secondary"
+              size="medium"
+              href="https://backstage.io"
+            >
+              View URL
+            </ButtonLink>
+            &nbsp; links to a defined URL using Material UI's Button.
+          </ListItem>
+        </>
 
-        <ListItem>
-          <MaterialButton
-            onClick={handleClick}
-            color="default"
-            variant="outlined"
-          >
-            Trigger Event
-          </MaterialButton>
-          &nbsp; triggers an onClick event using Material UI's Button.
-        </ListItem>
+        <>
+          {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+          <ListItem>
+            <Button variant="secondary" size="medium" onPress={handleClick}>
+              Trigger Event
+            </Button>
+            &nbsp; triggers an onClick event using Material UI's Button.
+          </ListItem>
+        </>
       </List>
     </>
   );

@@ -23,8 +23,6 @@ import {
 import MaterialLink, {
   LinkProps as MaterialLinkProps,
 } from '@material-ui/core/Link';
-import { makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import classnames from 'classnames';
 import { trimEnd } from 'lodash';
 import {
@@ -40,7 +38,9 @@ import {
   LinkProps as RouterLinkProps,
   Route,
 } from 'react-router-dom';
-import OpenInNew from '@material-ui/icons/OpenInNew';
+
+import { RiExternalLinkLine as OpenInNew } from '@remixicon/react';
+import { Text } from '@backstage/ui';
 
 export function isReactRouterBeta(): boolean {
   const [obj] = createRoutesFromChildren(<Route index element={<div />} />);
@@ -54,6 +54,7 @@ export function isReactRouterBeta(): boolean {
  */
 export type LinkClassKey = 'visuallyHidden' | 'externalLink';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     visuallyHidden: {
@@ -234,9 +235,9 @@ export const UnstyledLink = forwardRef<any, LinkProps>(
       >
         {props.children}
         {externalLinkIcon && <ExternalLinkIcon />}
-        <Typography component="span" className={classes.visuallyHidden}>
+        <Text as="span" className={classes.visuallyHidden}>
           , Opens in a new window
-        </Typography>
+        </Text>
       </a>
     ) : (
       // Interact with React Router for internal links

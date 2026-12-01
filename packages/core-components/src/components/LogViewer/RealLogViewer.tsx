@@ -16,7 +16,7 @@
 
 import Box from '@material-ui/core/Box';
 import IconButton from '@material-ui/core/IconButton';
-import CopyIcon from '@material-ui/icons/FileCopy';
+
 import classnames from 'classnames';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -30,6 +30,7 @@ import { HEADER_SIZE, useStyles } from './styles';
 import { useLogViewerSearch } from './useLogViewerSearch';
 import { useLogViewerSelection } from './useLogViewerSelection';
 import Snackbar from '@material-ui/core/Snackbar';
+import { RiFileCopyLine as CopyIcon } from '@remixicon/react';
 
 export interface RealLogViewerProps {
   showDownloadButton?: boolean;
@@ -155,69 +156,78 @@ export function RealLogViewer(props: RealLogViewerProps) {
             const line = data[index];
             const { lineNumber } = line;
             return (
-              <Box
-                style={{ ...style }}
-                className={classnames(classes.line, {
-                  [classes.lineSelected]: selection.isSelected(lineNumber),
-                })}
-              >
-                {selection.shouldShowCopyButton(lineNumber) && (
-                  <IconButton
-                    data-testid="copy-button"
-                    size="small"
-                    className={classes.lineCopyButton}
-                    onClick={() => handleCopySelection(lineNumber)}
-                  >
-                    <CopyIcon fontSize="inherit" />
-                  </IconButton>
-                )}
-                <a
-                  role="row"
-                  target="_self"
-                  href={`#line-${lineNumber}`}
-                  className={classes.lineNumber}
-                  onClick={event => handleSelectLine(lineNumber, event)}
-                  onKeyPress={event => handleSelectLine(lineNumber, event)}
+              <>
+                {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+                <Box
+                  style={{ ...style }}
+                  className={classnames(classes.line, {
+                    [classes.lineSelected]: selection.isSelected(lineNumber),
+                  })}
                 >
-                  {lineNumber}
-                </a>
-                <LogLine
-                  setRowHeight={shouldTextWrap ? setRowHeight : undefined}
-                  line={line}
-                  classes={classes}
-                  searchText={search.searchText}
-                  highlightResultIndex={
-                    search.resultLine === lineNumber
-                      ? search.resultLineIndex
-                      : undefined
-                  }
-                />
-              </Box>
+                  {selection.shouldShowCopyButton(lineNumber) && (
+                    <>
+                      {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+                      <IconButton
+                        data-testid="copy-button"
+                        size="small"
+                        className={classes.lineCopyButton}
+                        onClick={() => handleCopySelection(lineNumber)}
+                      >
+                        <CopyIcon size={20} />
+                      </IconButton>
+                    </>
+                  )}
+                  <a
+                    role="row"
+                    target="_self"
+                    href={`#line-${lineNumber}`}
+                    className={classes.lineNumber}
+                    onClick={event => handleSelectLine(lineNumber, event)}
+                    onKeyPress={event => handleSelectLine(lineNumber, event)}
+                  >
+                    {lineNumber}
+                  </a>
+                  <LogLine
+                    setRowHeight={shouldTextWrap ? setRowHeight : undefined}
+                    line={line}
+                    classes={classes}
+                    searchText={search.searchText}
+                    highlightResultIndex={
+                      search.resultLine === lineNumber
+                        ? search.resultLineIndex
+                        : undefined
+                    }
+                  />
+                </Box>
+              </>
             );
           };
 
           return (
-            <Box style={{ width, height }} className={classes.root}>
-              <Box className={classes.header}>
-                <LogViewerControls
-                  {...search}
-                  onDownloadLog={props.onDownloadLog}
-                  onCopyLog={props.onCopyLog ? handleCopyLog : undefined}
-                />
+            <>
+              {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+              <Box style={{ width, height }} className={classes.root}>
+                <Box className={classes.header}>
+                  <LogViewerControls
+                    {...search}
+                    onDownloadLog={props.onDownloadLog}
+                    onCopyLog={props.onCopyLog ? handleCopyLog : undefined}
+                  />
+                </Box>
+                {shouldTextWrap ? (
+                  <VariableSizeList<AnsiLine[]>
+                    {...commonProps}
+                    itemSize={getRowHeight}
+                  >
+                    {renderItem}
+                  </VariableSizeList>
+                ) : (
+                  <FixedSizeList<AnsiLine[]> {...commonProps} itemSize={20}>
+                    {renderItem}
+                  </FixedSizeList>
+                )}
               </Box>
-              {shouldTextWrap ? (
-                <VariableSizeList<AnsiLine[]>
-                  {...commonProps}
-                  itemSize={getRowHeight}
-                >
-                  {renderItem}
-                </VariableSizeList>
-              ) : (
-                <FixedSizeList<AnsiLine[]> {...commonProps} itemSize={20}>
-                  {renderItem}
-                </FixedSizeList>
-              )}
-            </Box>
+            </>
           );
         }}
       </AutoSizer>

@@ -16,14 +16,18 @@
 
 import { mockBreakpoint } from '@backstage/core-components/testUtils';
 import { renderInTestApp } from '@backstage/test-utils';
-import HomeIcon from '@material-ui/icons/Home';
-import LayersIcon from '@material-ui/icons/Layers';
+
 import LibraryBooks from '@material-ui/icons/LibraryBooks';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import { fireEvent } from '@testing-library/react';
 import { SidebarItem } from './Items';
 import { MobileSidebarContext } from './MobileSidebarContext';
 import { SidebarPage } from './Page';
 import { SidebarGroup } from './SidebarGroup';
+import {
+  RiHomeLine as HomeIcon,
+  RiStackLine as LayersIcon,
+} from '@remixicon/react';
 
 const SidebarGroupWithItems = () => (
   <SidebarPage>

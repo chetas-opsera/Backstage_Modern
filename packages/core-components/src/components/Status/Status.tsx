@@ -14,16 +14,18 @@
  * limitations under the License.
  */
 
-import { makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import CheckCircleOutline from '@material-ui/icons/CheckCircleOutline';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import WarningOutline from '@material-ui/icons/ReportProblemOutlined';
-import ErrorOutline from '@material-ui/icons/ErrorOutline';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
+
 import classNames from 'classnames';
 import { PropsWithChildren } from 'react';
 import { PendingIcon } from './icons/PendingIcon';
 import { RunningIcon } from './icons/RunningIcon';
 import { AbortedIcon } from './icons/AbortedIcon';
+import { RiErrorWarningLine as ErrorOutline } from '@remixicon/react';
+import { Text } from '@backstage/ui';
 
 export type StatusClassKey =
   | 'status'
@@ -34,6 +36,7 @@ export type StatusClassKey =
   | 'running'
   | 'aborted';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     status: {
@@ -81,8 +84,8 @@ export function StatusOK(props: PropsWithChildren<{}>) {
   const { children, ...otherProps } = props;
   const classes = useStyles(otherProps);
   return (
-    <Typography
-      component="span"
+    <Text
+      as="span"
       className={classNames(classes.status)}
       aria-label="Status ok"
       aria-hidden="true"
@@ -97,7 +100,7 @@ export function StatusOK(props: PropsWithChildren<{}>) {
         )}
       />
       {children}
-    </Typography>
+    </Text>
   );
 }
 
@@ -105,8 +108,8 @@ export function StatusWarning(props: PropsWithChildren<{}>) {
   const { children, ...otherProps } = props;
   const classes = useStyles(otherProps);
   return (
-    <Typography
-      component="span"
+    <Text
+      as="span"
       className={classNames(classes.status)}
       aria-label="Status warning"
       aria-hidden="true"
@@ -121,7 +124,7 @@ export function StatusWarning(props: PropsWithChildren<{}>) {
         )}
       />
       {children}
-    </Typography>
+    </Text>
   );
 }
 
@@ -129,8 +132,8 @@ export function StatusError(props: PropsWithChildren<{}>) {
   const { children, ...otherProps } = props;
   const classes = useStyles(otherProps);
   return (
-    <Typography
-      component="span"
+    <Text
+      as="span"
       className={classNames(classes.status)}
       aria-label="Status error"
       aria-hidden="true"
@@ -145,7 +148,7 @@ export function StatusError(props: PropsWithChildren<{}>) {
         )}
       />
       {children}
-    </Typography>
+    </Text>
   );
 }
 
@@ -153,8 +156,8 @@ export function StatusPending(props: PropsWithChildren<{}>) {
   const { children, ...otherProps } = props;
   const classes = useStyles(otherProps);
   return (
-    <Typography
-      component="span"
+    <Text
+      as="span"
       className={classNames(classes.status)}
       aria-label="Status pending"
       aria-hidden="true"
@@ -169,7 +172,7 @@ export function StatusPending(props: PropsWithChildren<{}>) {
         )}
       />
       {children}
-    </Typography>
+    </Text>
   );
 }
 
@@ -177,8 +180,8 @@ export function StatusRunning(props: PropsWithChildren<{}>) {
   const { children, ...otherProps } = props;
   const classes = useStyles(otherProps);
   return (
-    <Typography
-      component="span"
+    <Text
+      as="span"
       className={classNames(classes.status)}
       aria-label="Status running"
       aria-hidden="true"
@@ -193,7 +196,7 @@ export function StatusRunning(props: PropsWithChildren<{}>) {
         )}
       />
       {children}
-    </Typography>
+    </Text>
   );
 }
 
@@ -201,8 +204,8 @@ export function StatusAborted(props: PropsWithChildren<{}>) {
   const { children, ...otherProps } = props;
   const classes = useStyles(otherProps);
   return (
-    <Typography
-      component="span"
+    <Text
+      as="span"
       className={classNames(classes.status)}
       aria-label="Status aborted"
       aria-hidden="true"
@@ -217,6 +220,6 @@ export function StatusAborted(props: PropsWithChildren<{}>) {
         )}
       />
       {children}
-    </Typography>
+    </Text>
   );
 }

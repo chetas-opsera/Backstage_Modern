@@ -16,9 +16,9 @@
 
 import Grid from '@material-ui/core/Grid';
 import { alpha, makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import { ReactNode, PropsWithChildren } from 'react';
 import { Link } from '../../components/Link';
+import { Text } from '@backstage/ui';
 
 /**
  * @public
@@ -27,6 +27,7 @@ import { Link } from '../../components/Link';
  */
 export type HeaderLabelClassKey = 'root' | 'label' | 'value';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     root: {
@@ -61,14 +62,9 @@ const HeaderLabelContent = ({
   typographyRootComponent,
 }: HeaderLabelContentProps) => {
   return (
-    <Typography
-      component={
-        typographyRootComponent ?? (typeof value === 'string' ? 'p' : 'span')
-      }
-      className={className}
-    >
+    <Text as="string" className={className}>
       {value}
-    </Typography>
+    </Text>
   );
 };
 
@@ -98,11 +94,14 @@ export function HeaderLabel(props: HeaderLabelProps) {
     />
   );
   return (
-    <Grid item>
-      <Typography component="span" className={classes.root}>
-        <Typography className={classes.label}>{label}</Typography>
-        {url ? <Link to={url}>{content}</Link> : content}
-      </Typography>
-    </Grid>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Grid item>
+        <Text as="span" className={classes.root}>
+          <Typography className={classes.label}>{label}</Typography>
+          {url ? <Link to={url}>{content}</Link> : content}
+        </Text>
+      </Grid>
+    </>
   );
 }

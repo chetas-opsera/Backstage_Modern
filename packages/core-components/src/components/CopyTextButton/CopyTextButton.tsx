@@ -21,11 +21,12 @@ import {
   Tooltip,
   TooltipTrigger,
 } from '@backstage/ui';
-import CopyIcon from '@material-ui/icons/FileCopy';
+
 import { useEffect, useRef, useState } from 'react';
 import useCopyToClipboard from 'react-use/esm/useCopyToClipboard';
 import { coreComponentsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { RiFileCopyLine as CopyIcon } from '@remixicon/react';
 
 /**
  * Properties for {@link CopyTextButton}

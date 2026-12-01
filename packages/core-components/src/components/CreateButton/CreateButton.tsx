@@ -18,7 +18,8 @@ import Button from '@material-ui/core/Button';
 import IconButton from '@material-ui/core/IconButton';
 import useMediaQuery from '@material-ui/core/useMediaQuery';
 import { Link as RouterLink, LinkProps } from 'react-router-dom';
-import AddCircleOutline from '@material-ui/icons/AddCircleOutline';
+
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import { Theme } from '@material-ui/core/styles';
 
 /**
@@ -51,18 +52,29 @@ export function CreateButton(props: CreateButtonProps) {
   }
 
   return isXSScreen ? (
-    <IconButton
-      component={RouterLink}
-      color="primary"
-      title={title}
-      size="small"
-      to={to}
-    >
-      <AddCircleOutline />
-    </IconButton>
+    <>
+      {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+      <IconButton
+        component={RouterLink}
+        color="primary"
+        title={title}
+        size="small"
+        to={to}
+      >
+        <AddCircleOutline />
+      </IconButton>
+    </>
   ) : (
-    <Button component={RouterLink} variant="contained" color="primary" to={to}>
-      {title}
-    </Button>
+    <>
+      {/* TODO(backstage-codemod): verify Button intent manually (component) */}
+      <Button
+        component={RouterLink}
+        variant="contained"
+        color="primary"
+        to={to}
+      >
+        {title}
+      </Button>
+    </>
   );
 }

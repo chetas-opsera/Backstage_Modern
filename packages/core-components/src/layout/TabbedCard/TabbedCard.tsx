@@ -14,11 +14,7 @@
  * limitations under the License.
  */
 
-import Card from '@material-ui/core/Card';
-import CardContent from '@material-ui/core/CardContent';
-import CardHeader from '@material-ui/core/CardHeader';
 import Divider from '@material-ui/core/Divider';
-import { makeStyles, withStyles } from '@material-ui/core/styles';
 import Tab, { TabProps } from '@material-ui/core/Tab';
 import Tabs from '@material-ui/core/Tabs';
 import {
@@ -32,6 +28,7 @@ import {
 } from 'react';
 import { BottomLink, BottomLinkProps } from '../BottomLink';
 import { ErrorBoundary, ErrorBoundaryProps } from '../ErrorBoundary';
+import { Card } from '@backstage/ui';
 
 /**
  * @deprecated Use the replacement described in {@link TabbedCard} instead.
@@ -39,6 +36,7 @@ import { ErrorBoundary, ErrorBoundaryProps } from '../ErrorBoundary';
  */
 export type TabbedCardClassKey = 'root' | 'indicator';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useTabsStyles = makeStyles(
   theme => ({
     root: {
@@ -60,6 +58,7 @@ const useTabsStyles = makeStyles(
  */
 export type BoldHeaderClassKey = 'root' | 'title' | 'subheader';
 
+// TODO(backstage-codemod): migrate withStyles to CSS Modules manually
 const BoldHeader = withStyles(
   theme => ({
     root: { padding: theme.spacing(2, 2, 2, 2.5), display: 'inline-block' },
@@ -129,13 +128,16 @@ export function TabbedCard(props: PropsWithChildren<Props>) {
     <Card>
       <ErrorBoundary {...errProps}>
         {title && <BoldHeader title={title} />}
-        <Tabs
-          classes={tabsClasses}
-          value={value || selectedIndex}
-          onChange={handleChange}
-        >
-          {children}
-        </Tabs>
+        <>
+          {/* TODO(backstage-codemod): verify custom tab orientation or selection logic manually */}
+          <Tabs
+            classes={tabsClasses}
+            value={value || selectedIndex}
+            onChange={handleChange}
+          >
+            {children}
+          </Tabs>
+        </>
         <Divider />
         <CardContent>{selectedTabContent}</CardContent>
         {deepLink && <BottomLink {...deepLink} />}
@@ -151,6 +153,7 @@ export function TabbedCard(props: PropsWithChildren<Props>) {
  */
 export type CardTabClassKey = 'root' | 'selected';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useCardTabStyles = makeStyles(
   theme => ({
     root: {

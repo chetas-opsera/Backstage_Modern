@@ -14,13 +14,10 @@
  * limitations under the License.
  */
 
-import { makeStyles } from '@material-ui/core/styles';
 import Dialog from '@material-ui/core/Dialog';
 import DialogActions from '@material-ui/core/DialogActions';
 import DialogContent from '@material-ui/core/DialogContent';
 import DialogTitle from '@material-ui/core/DialogTitle';
-import List from '@material-ui/core/List';
-import Button from '@material-ui/core/Button';
 import { useMemo, useState } from 'react';
 import useObservable from 'react-use/esm/useObservable';
 import LoginRequestListItem from './LoginRequestListItem';
@@ -29,9 +26,9 @@ import {
   configApiRef,
   oauthRequestApiRef,
 } from '@backstage/core-plugin-api';
-import Typography from '@material-ui/core/Typography';
 import { coreComponentsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { Text, Button } from '@backstage/ui';
 
 export type OAuthRequestDialogClassKey =
   | 'dialog'
@@ -39,6 +36,7 @@ export type OAuthRequestDialogClassKey =
   | 'contentList'
   | 'actionButtons';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     dialog: {
@@ -80,49 +78,53 @@ export function OAuthRequestDialog(_props: {}) {
   };
 
   return (
-    <Dialog
-      open={Boolean(requests.length)}
-      fullWidth
-      maxWidth="xs"
-      classes={{ paper: classes.dialog }}
-      aria-labelledby="oauth-req-dialog-title"
-    >
-      <main>
-        <DialogTitle
-          classes={{ root: classes.title }}
-          id="oauth-req-dialog-title"
-        >
-          <Typography
-            className={classes.titleHeading}
-            variant="h1"
-            variantMapping={{ h1: 'span' }}
+    <>
+      {/* TODO(backstage-codemod): verify dialog width, dismiss behavior, or custom close logic manually (maxWidth, fullWidth, classes) */}
+      <Dialog
+        open={Boolean(requests.length)}
+        fullWidth
+        maxWidth="xs"
+        classes={{ paper: classes.dialog }}
+        aria-labelledby="oauth-req-dialog-title"
+      >
+        <main>
+          <DialogTitle
+            classes={{ root: classes.title }}
+            id="oauth-req-dialog-title"
           >
-            {t('oauthRequestDialog.title')}
-          </Typography>
-          {authRedirect ? (
-            <Typography>{t('oauthRequestDialog.authRedirectTitle')}</Typography>
-          ) : null}
-        </DialogTitle>
+            <Text
+              variant="title-large"
+              as="h1"
+              className={classes.titleHeading}
+              variantMapping={{ h1: 'span' }}
+            >
+              {t('oauthRequestDialog.title')}
+            </Text>
+            {authRedirect ? (
+              <Text as="p">{t('oauthRequestDialog.authRedirectTitle')}</Text>
+            ) : null}
+          </DialogTitle>
 
-        <DialogContent dividers classes={{ root: classes.contentList }}>
-          <List>
-            {requests.map(request => (
-              <LoginRequestListItem
-                key={request.provider.title}
-                request={request}
-                busy={busy}
-                setBusy={setBusy}
-              />
-            ))}
-          </List>
-        </DialogContent>
-      </main>
+          <DialogContent dividers classes={{ root: classes.contentList }}>
+            <List>
+              {requests.map(request => (
+                <LoginRequestListItem
+                  key={request.provider.title}
+                  request={request}
+                  busy={busy}
+                  setBusy={setBusy}
+                />
+              ))}
+            </List>
+          </DialogContent>
+        </main>
 
-      <DialogActions classes={{ root: classes.actionButtons }}>
-        <Button onClick={handleRejectAll}>
-          {t('oauthRequestDialog.rejectAll')}
-        </Button>
-      </DialogActions>
-    </Dialog>
+        <DialogActions classes={{ root: classes.actionButtons }}>
+          <Button variant="tertiary" size="medium" onPress={handleRejectAll}>
+            {t('oauthRequestDialog.rejectAll')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 }

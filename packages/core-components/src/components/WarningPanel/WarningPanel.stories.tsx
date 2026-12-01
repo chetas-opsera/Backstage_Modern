@@ -15,9 +15,8 @@
  */
 
 import { WarningPanel } from './WarningPanel';
-import Button from '@material-ui/core/Button';
-import Typography from '@material-ui/core/Typography';
 import { Link } from '../Link';
+import { Text, Button } from '@backstage/ui';
 
 export default {
   title: 'Feedback/Warning Panel',
@@ -40,7 +39,7 @@ export const Default = () => (
 
 export const Children = () => (
   <WarningPanel title="Could not contact backend system">
-    <Typography>
+    <Text as="p">
       Supports custom children - for example these text elements. This can be
       used to hide/expose stack traces for warnings, like this example:
       <br />
@@ -56,8 +55,10 @@ export const Children = () => (
       (/home/user/github/backstage/node_modules/sucrase/dist/parser/traverser/expression.js:118:43)
       at parseExprListItem
       (/home/user/github/backstage/node_modules/sucrase/dist/parser/traverser/expression.js:969:5)
-    </Typography>
-    <Button variant="contained">Learn More</Button>
+    </Text>
+    <Button variant="primary" size="medium">
+      Learn More
+    </Button>
   </WarningPanel>
 );
 

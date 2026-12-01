@@ -16,7 +16,6 @@
 
 import { renderInTestApp } from '@backstage/test-utils';
 import Badge from '@material-ui/core/Badge';
-import { makeStyles } from '@material-ui/core/styles';
 import { PropsWithChildren, forwardRef } from 'react';
 import { HeaderTabs } from './HeaderTabs';
 import userEvent from '@testing-library/user-event';
@@ -50,6 +49,7 @@ describe('<HeaderTabs />', () => {
     );
   });
   it('should render extension component to tab if one present', async () => {
+    // TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
     const useStyles = makeStyles(() => ({
       badge: {
         margin: '20px 20px 0 0',

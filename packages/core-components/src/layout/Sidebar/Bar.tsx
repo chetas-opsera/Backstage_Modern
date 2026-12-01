@@ -15,7 +15,6 @@
  */
 
 import Box from '@material-ui/core/Box';
-import Button from '@material-ui/core/Button';
 import { makeStyles, Theme } from '@material-ui/core/styles';
 import useMediaQuery from '@material-ui/core/useMediaQuery';
 import classnames from 'classnames';
@@ -36,9 +35,11 @@ import { SidebarOpenStateProvider } from './SidebarOpenStateContext';
 import { useSidebarPinState } from './SidebarPinStateContext';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { coreComponentsTranslationRef } from '../../translation';
+import { Button } from '@backstage/ui';
 
 /** @public */
 export type SidebarClassKey = 'drawer' | 'drawerOpen';
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles<Theme, { sidebarConfig: SidebarConfig }>(
   theme => ({
     root: {
@@ -205,22 +206,25 @@ const DesktopSidebar = (props: DesktopSidebarProps) => {
     <nav style={{}} aria-label="sidebar nav">
       <A11ySkipSidebar />
       <SidebarOpenStateProvider value={{ isOpen, setOpen }}>
-        <Box
-          className={classes.root}
-          data-testid="sidebar-root"
-          onMouseEnter={disableExpandOnHover ? () => {} : handleOpen}
-          onFocus={disableExpandOnHover ? () => {} : handleOpen}
-          onMouseLeave={disableExpandOnHover ? () => {} : handleClose}
-          onBlur={disableExpandOnHover ? () => {} : handleClose}
-        >
+        <>
+          {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
           <Box
-            className={classnames(classes.drawer, classes.drawerWidth, {
-              [classes.drawerOpen]: isOpen,
-            })}
+            className={classes.root}
+            data-testid="sidebar-root"
+            onMouseEnter={disableExpandOnHover ? () => {} : handleOpen}
+            onFocus={disableExpandOnHover ? () => {} : handleOpen}
+            onMouseLeave={disableExpandOnHover ? () => {} : handleClose}
+            onBlur={disableExpandOnHover ? () => {} : handleClose}
           >
-            {children}
+            <Box
+              className={classnames(classes.drawer, classes.drawerWidth, {
+                [classes.drawerOpen]: isOpen,
+              })}
+            >
+              {children}
+            </Box>
           </Box>
-        </Box>
+        </>
       </SidebarOpenStateProvider>
     </nav>
   );
@@ -267,8 +271,9 @@ function A11ySkipSidebar() {
   }
   return (
     <Button
-      onClick={focusContent}
-      variant="contained"
+      variant="primary"
+      size="medium"
+      onPress={focusContent}
       className={classnames(classes.visuallyHidden)}
     >
       {t('skipToContent')}

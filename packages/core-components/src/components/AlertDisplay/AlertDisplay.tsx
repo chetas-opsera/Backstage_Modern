@@ -15,13 +15,11 @@
  */
 import { alertApiRef, AlertMessage, useApi } from '@backstage/core-plugin-api';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
-import IconButton from '@material-ui/core/IconButton';
-import Snackbar from '@material-ui/core/Snackbar';
-import Typography from '@material-ui/core/Typography';
-import CloseIcon from '@material-ui/icons/Close';
-import Alert from '@material-ui/lab/Alert';
+
 import { useEffect, useState } from 'react';
 import { coreComponentsTranslationRef } from '../../translation';
+import { RiCloseLine as CloseIcon } from '@remixicon/react';
+import { Text } from '@backstage/ui';
 
 /**
  * Properties for {@link AlertDisplay}
@@ -112,31 +110,37 @@ export function AlertDisplay(props: AlertDisplayProps) {
 
   return (
     <Snackbar open anchorOrigin={anchorOrigin}>
-      <Alert
-        action={
-          <IconButton
-            color="inherit"
-            size="small"
-            onClick={handleClose}
-            data-testid="error-button-close"
-          >
-            <CloseIcon />
-          </IconButton>
-        }
-        severity={firstMessage.severity}
-      >
-        <Typography component="span">
-          {String(firstMessage.message)}
-          {messages.length > 1 && (
-            <em>
-              {' '}
-              {t('alertDisplay.message', {
-                count: messages.length - 1,
-              })}
-            </em>
-          )}
-        </Typography>
-      </Alert>
+      <>
+        {/* TODO(backstage-codemod): migrate Alert actions or complex children manually */}
+        <Alert
+          action={
+            <>
+              {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+              <IconButton
+                color="inherit"
+                size="small"
+                onClick={handleClose}
+                data-testid="error-button-close"
+              >
+                <CloseIcon />
+              </IconButton>
+            </>
+          }
+          severity={firstMessage.severity}
+        >
+          <Text as="span">
+            {String(firstMessage.message)}
+            {messages.length > 1 && (
+              <em>
+                {' '}
+                {t('alertDisplay.message', {
+                  count: messages.length - 1,
+                })}
+              </em>
+            )}
+          </Text>
+        </Alert>
+      </>
     </Snackbar>
   );
 }

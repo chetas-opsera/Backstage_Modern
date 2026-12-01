@@ -13,9 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import CSS from 'csstype';
+import { Text } from '@backstage/ui';
 
 type Props = CSS.Properties & {
   shorthand?: boolean;
@@ -24,6 +23,7 @@ type Props = CSS.Properties & {
 
 export type LifecycleClassKey = 'alpha' | 'beta';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     alpha: {
@@ -46,16 +46,16 @@ export function Lifecycle(props: Props) {
   const classes = useStyles(props);
   const { shorthand, alpha } = props;
   return shorthand ? (
-    <Typography
-      component="span"
+    <Text
+      as="span"
       className={classes[alpha ? 'alpha' : 'beta']}
       style={{ fontSize: '120%' }}
     >
       {alpha ? <>&alpha;</> : <>&beta;</>}
-    </Typography>
+    </Text>
   ) : (
-    <Typography component="span" className={classes[alpha ? 'alpha' : 'beta']}>
+    <Text as="span" className={classes[alpha ? 'alpha' : 'beta']}>
       {alpha ? 'Alpha' : 'Beta'}
-    </Typography>
+    </Text>
   );
 }

@@ -15,8 +15,8 @@
  */
 
 import { EmptyState } from './EmptyState';
-import Button from '@material-ui/core/Button';
 import { MissingAnnotationEmptyState } from './MissingAnnotationEmptyState';
+import { ButtonLink } from '@backstage/ui';
 
 export default {
   title: 'Feedback/EmptyState',
@@ -71,9 +71,9 @@ export const WithAction = () => (
       title="Your plugin is missing an annotation"
       description="Click the docs to learn more."
       action={
-        <Button color="primary" href="#" onClick={() => {}} variant="contained">
+        <ButtonLink variant="primary" size="medium" onPress={() => {}} href="#">
           DOCS
-        </Button>
+        </ButtonLink>
       }
     />
   </div>

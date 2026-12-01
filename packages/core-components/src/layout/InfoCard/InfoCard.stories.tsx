@@ -14,11 +14,10 @@
  * limitations under the License.
  */
 
-import Grid from '@material-ui/core/Grid';
-import Typography from '@material-ui/core/Typography';
 import { PropsWithChildren } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { InfoCard, Props } from './InfoCard';
+import { Text, Grid } from '@backstage/ui';
 
 export default {
   title: 'Layout/Information Card',
@@ -27,14 +26,14 @@ export default {
 };
 
 const text = (
-  <Typography paragraph>
+  <Text as="p" paragraph>
     Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
     tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam,
     quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo
     consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse
     cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat
     non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-  </Typography>
+  </Text>
 );
 
 const defaultProps = {
@@ -44,11 +43,9 @@ const defaultProps = {
 
 const Wrapper = ({ children }: PropsWithChildren<{}>) => (
   <MemoryRouter>
-    <Grid container spacing={4}>
-      <Grid item xs={4}>
-        {children}
-      </Grid>
-    </Grid>
+    <Grid.Root columns={{ sm: '12' }} gap="8">
+      <Grid.Item colSpan={{ xs: '4' }}>{children}</Grid.Item>
+    </Grid.Root>
   </MemoryRouter>
 );
 

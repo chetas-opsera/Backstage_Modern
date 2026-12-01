@@ -14,10 +14,13 @@
  * limitations under the License.
  */
 
-import AddIcon from '@material-ui/icons/Add';
-import WarningIcon from '@material-ui/icons/Warning';
-import EditIcon from '@material-ui/icons/Edit';
 import Chip, { ChipProps } from '@material-ui/core/Chip';
+import {
+  RiAddLine as AddIcon,
+  RiAlertLine as WarningIcon,
+  RiEditLine as EditIcon,
+} from '@remixicon/react';
+import { Tag } from '@backstage/ui';
 
 const icons = {
   AddIcon: <AddIcon />,
@@ -56,10 +59,13 @@ export default {
   tags: ['!manifest'],
 };
 
-export const Default = (args: ChipProps) => <Chip {...args} />;
+export const Default = (args: ChipProps) => <Tag size="medium" />;
 Default.args = defaultArgs;
 
 export const Deletable = (args: ChipProps) => (
-  <Chip {...args} onDelete={() => ({})} />
+  <>
+    {/* TODO(backstage-codemod): verify interactive chip migration manually */}
+    <Chip {...args} onDelete={() => ({})} />
+  </>
 );
 Deletable.args = defaultArgs;

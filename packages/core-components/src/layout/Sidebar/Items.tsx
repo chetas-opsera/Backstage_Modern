@@ -27,12 +27,11 @@ import {
   StyledComponentProps,
 } from '@material-ui/core/styles/withStyles';
 import TextField from '@material-ui/core/TextField';
-import Typography from '@material-ui/core/Typography';
 import useMediaQuery from '@material-ui/core/useMediaQuery';
-import ArrowDropDown from '@material-ui/icons/ArrowDropDown';
-import ArrowDropUp from '@material-ui/icons/ArrowDropUp';
+
 import ArrowRightIcon from '@material-ui/icons/ArrowRight';
-import SearchIcon from '@material-ui/icons/Search';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
+
 import classnames from 'classnames';
 import type { Location } from 'history';
 
@@ -75,7 +74,12 @@ import { useSidebarOpenState } from './SidebarOpenStateContext';
 import { SidebarSubmenu, SidebarSubmenuProps } from './SidebarSubmenu';
 import { SidebarSubmenuItemProps } from './SidebarSubmenuItem';
 import { isLocationMatch } from './utils';
-import Button from '@material-ui/core/Button';
+import {
+  RiArrowDownSLine as ArrowDropDown,
+  RiArrowUpSLine as ArrowDropUp,
+  RiSearchLine as SearchIcon,
+} from '@remixicon/react';
+import { Text, Button } from '@backstage/ui';
 
 /** @public */
 export type SidebarItemClassKey =
@@ -414,12 +418,15 @@ const SidebarItemBase = forwardRef<
       : { lineHeight: '0' };
 
   const displayItemIcon = (
-    <Box style={divStyle}>
-      <Box component="span" className={classes.itemIcon}>
-        <Icon fontSize="inherit" />
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box style={divStyle}>
+        <Box component="span" className={classes.itemIcon}>
+          <Icon fontSize="inherit" />
+        </Box>
+        {!isOpen && hasSubmenu ? <ArrowRightIcon fontSize="small" /> : <></>}
       </Box>
-      {!isOpen && hasSubmenu ? <ArrowRightIcon fontSize="small" /> : <></>}
-    </Box>
+    </>
   );
 
   const itemIcon = (
@@ -436,17 +443,16 @@ const SidebarItemBase = forwardRef<
 
   const openContent = (
     <>
-      <Box data-testid="login-button" className={classes.iconContainer}>
-        {itemIcon}
-      </Box>
+      <>
+        {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+        <Box data-testid="login-button" className={classes.iconContainer}>
+          {itemIcon}
+        </Box>
+      </>
       {text && (
-        <Typography
-          variant="subtitle2"
-          component="span"
-          className={classes.label}
-        >
+        <Text variant="body-medium" as="span" className={classes.label}>
           {text}
-        </Typography>
+        </Text>
       )}
       <div className={classes.secondaryAction}>{children}</div>
     </>
@@ -486,11 +492,13 @@ const SidebarItemBase = forwardRef<
   if (isButtonItem(props)) {
     return (
       <Button
+        variant="tertiary"
+        size="medium"
+        onPress={handleClick}
         role="button"
         aria-label={text}
-        {...childProps}
         ref={ref}
-        onClick={handleClick}
+        {...childProps}
       >
         {content}
       </Button>
@@ -557,9 +565,9 @@ const SidebarItemWithSubmenu = ({
   const arrowIcon = () => {
     if (isSmallScreen) {
       return isHoveredOn ? (
-        <ArrowDropUp fontSize="small" className={classes.submenuArrow} />
+        <ArrowDropUp size={16} className={classes.submenuArrow} />
       ) : (
-        <ArrowDropDown fontSize="small" className={classes.submenuArrow} />
+        <ArrowDropDown size={16} className={classes.submenuArrow} />
       );
     }
     return (
@@ -667,30 +675,36 @@ export function SidebarSearchField(props: SidebarSearchFieldProps) {
   };
 
   return (
-    <Box className={classes.searchRoot}>
-      <SidebarItem
-        icon={Icon}
-        to={props.to}
-        onClick={handleItemClick}
-        disableHighlight
-      >
-        <TextField
-          placeholder="Search"
-          value={input}
-          onClick={handleInputClick}
-          onChange={handleInput}
-          onKeyDown={handleEnter}
-          className={classes.searchContainer}
-          InputProps={{
-            disableUnderline: true,
-            className: classes.searchField,
-          }}
-          inputProps={{
-            className: classes.searchFieldHTMLInput,
-          }}
-        />
-      </SidebarItem>
-    </Box>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box className={classes.searchRoot}>
+        <SidebarItem
+          icon={Icon}
+          to={props.to}
+          onClick={handleItemClick}
+          disableHighlight
+        >
+          <>
+            {/* TODO(backstage-codemod): finish TextField migration manually (InputProps, inputProps) */}
+            <TextField
+              placeholder="Search"
+              value={input}
+              onClick={handleInputClick}
+              onChange={handleInput}
+              onKeyDown={handleEnter}
+              className={classes.searchContainer}
+              InputProps={{
+                disableUnderline: true,
+                className: classes.searchField,
+              }}
+              inputProps={{
+                className: classes.searchFieldHTMLInput,
+              }}
+            />
+          </>
+        </SidebarItem>
+      </Box>
+    </>
   );
 }
 
@@ -782,15 +796,20 @@ export const SidebarExpandButton = () => {
 
   return (
     <Button
+      variant="tertiary"
+      size="medium"
+      onPress={handleClick}
       role="button"
-      onClick={handleClick}
       className={classes.expandButton}
       aria-label="Expand Sidebar"
       data-testid="sidebar-expand-button"
     >
-      <Box className={classes.arrows}>
-        {isOpen ? <DoubleArrowLeft /> : <DoubleArrowRight />}
-      </Box>
+      <>
+        {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+        <Box className={classes.arrows}>
+          {isOpen ? <DoubleArrowLeft /> : <DoubleArrowRight />}
+        </Box>
+      </>
     </Button>
   );
 };

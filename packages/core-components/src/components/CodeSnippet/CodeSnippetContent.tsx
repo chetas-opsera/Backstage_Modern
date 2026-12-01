@@ -96,32 +96,35 @@ export function CodeSnippet(props: CodeSnippetProps) {
   const highlightColor = theme.palette.type === 'dark' ? '#256bf3' : '#e6ffed';
 
   return (
-    <Box position="relative">
-      <LightAsync
-        customStyle={customStyle}
-        language={language}
-        style={mode}
-        showLineNumbers={showLineNumbers}
-        wrapLines
-        wrapLongLines={wrapLongLines}
-        lineNumberStyle={{ color: theme.palette.textVerySubtle }}
-        lineProps={(lineNumber: number) =>
-          highlightedNumbers?.includes(lineNumber)
-            ? {
-                style: {
-                  backgroundColor: highlightColor,
-                },
-              }
-            : {}
-        }
-      >
-        {text}
-      </LightAsync>
-      {showCopyCodeButton && (
-        <Box position="absolute" top={0} right={0}>
-          <CopyTextButton text={text} />
-        </Box>
-      )}
-    </Box>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box position="relative">
+        <LightAsync
+          customStyle={customStyle}
+          language={language}
+          style={mode}
+          showLineNumbers={showLineNumbers}
+          wrapLines
+          wrapLongLines={wrapLongLines}
+          lineNumberStyle={{ color: theme.palette.textVerySubtle }}
+          lineProps={(lineNumber: number) =>
+            highlightedNumbers?.includes(lineNumber)
+              ? {
+                  style: {
+                    backgroundColor: highlightColor,
+                  },
+                }
+              : {}
+          }
+        >
+          {text}
+        </LightAsync>
+        {showCopyCodeButton && (
+          <Box position="absolute" top={0} right={0}>
+            <CopyTextButton text={text} />
+          </Box>
+        )}
+      </Box>
+    </>
   );
 }

@@ -15,18 +15,21 @@
  */
 
 import { renderInTestApp } from '@backstage/test-utils';
-import Card from '@material-ui/core/Card';
 import CardMedia from '@material-ui/core/CardMedia';
 import { screen } from '@testing-library/react';
 import { ItemCardHeader } from './ItemCardHeader';
+import { Card } from '@backstage/ui';
 
 describe('<ItemCardHeader />', () => {
   it('renders default without exploding', async () => {
     await renderInTestApp(
       <Card>
-        <CardMedia>
-          <ItemCardHeader title="My Title" subtitle="My Subtitle" />
-        </CardMedia>
+        <>
+          {/* TODO(backstage-codemod): CardMedia has no BUI equivalent — migrate manually */}
+          <CardMedia>
+            <ItemCardHeader title="My Title" subtitle="My Subtitle" />
+          </CardMedia>
+        </>
       </Card>,
     );
     expect(screen.getByText('My Title')).toBeInTheDocument();
@@ -36,9 +39,12 @@ describe('<ItemCardHeader />', () => {
   it('renders custom children', async () => {
     await renderInTestApp(
       <Card>
-        <CardMedia>
-          <ItemCardHeader title="My Title">My Custom Text</ItemCardHeader>
-        </CardMedia>
+        <>
+          {/* TODO(backstage-codemod): CardMedia has no BUI equivalent — migrate manually */}
+          <CardMedia>
+            <ItemCardHeader title="My Title">My Custom Text</ItemCardHeader>
+          </CardMedia>
+        </>
       </Card>,
     );
     expect(screen.getByText('My Title')).toBeInTheDocument();
@@ -48,11 +54,14 @@ describe('<ItemCardHeader />', () => {
   it('renders custom styles', async () => {
     await renderInTestApp(
       <Card>
-        <CardMedia>
-          <ItemCardHeader classes={{ root: 'my-css-class' }}>
-            My Custom Text
-          </ItemCardHeader>
-        </CardMedia>
+        <>
+          {/* TODO(backstage-codemod): CardMedia has no BUI equivalent — migrate manually */}
+          <CardMedia>
+            <ItemCardHeader classes={{ root: 'my-css-class' }}>
+              My Custom Text
+            </ItemCardHeader>
+          </CardMedia>
+        </>
       </Card>,
     );
     expect(screen.getByText('My Custom Text')).toHaveClass('my-css-class');

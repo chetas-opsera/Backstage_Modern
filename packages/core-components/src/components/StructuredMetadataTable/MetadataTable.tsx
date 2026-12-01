@@ -68,9 +68,11 @@ const listItemStyles = (theme: Theme) =>
     random: {},
   });
 
+// TODO(backstage-codemod): migrate withStyles to CSS Modules manually
 const TitleCell = withStyles(tableTitleCellStyles, {
   name: 'BackstageMetadataTableTitleCell',
 })(TableCell);
+// TODO(backstage-codemod): migrate withStyles to CSS Modules manually
 const ContentCell = withStyles(tableContentCellStyles, {
   name: 'BackstageMetadataTableCell',
 })(TableCell);
@@ -107,7 +109,8 @@ interface StyleProps extends WithStyles {
   children?: ReactNode;
 }
 
-export const MetadataList = withStyles(listStyles, {
+export // TODO(backstage-codemod): migrate withStyles to CSS Modules manually
+const MetadataList = withStyles(listStyles, {
   name: 'BackstageMetadataTableList',
 })(({ classes, children }: StyleProps) => (
   <List disablePadding className={classes.root}>
@@ -115,8 +118,12 @@ export const MetadataList = withStyles(listStyles, {
   </List>
 ));
 
-export const MetadataListItem = withStyles(listItemStyles, {
+export // TODO(backstage-codemod): migrate withStyles to CSS Modules manually
+const MetadataListItem = withStyles(listItemStyles, {
   name: 'BackstageMetadataTableListItem',
 })(({ classes, children }: StyleProps) => (
-  <ListItem className={classes.root}>{children}</ListItem>
+  <>
+    {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+    <ListItem className={classes.root}>{children}</ListItem>
+  </>
 ));

@@ -15,10 +15,6 @@
  */
 
 import { wrapInTestApp } from '@backstage/test-utils';
-import Box from '@material-ui/core/Box';
-import Chip from '@material-ui/core/Chip';
-import Grid from '@material-ui/core/Grid';
-import Typography from '@material-ui/core/Typography';
 import { useState } from 'react';
 import {
   GaugeCard,
@@ -36,6 +32,7 @@ import { HeaderLabel } from '../HeaderLabel';
 import { HeaderTabs } from '../HeaderTabs';
 import { InfoCard } from '../InfoCard';
 import { Page } from '../Page';
+import { Text, Tag, Flex, Grid } from '@backstage/ui';
 
 export default {
   title: 'Plugins/Examples',
@@ -77,22 +74,26 @@ const columns: TableColumn[] = [
     render: (row: Partial<TableData>) => (
       <>
         <Link to="#message-source">{row.branch}</Link>
-        <Typography variant="body2">{row.hash}</Typography>
+        <Text variant="body-small" as="p">
+          {row.hash}
+        </Text>
       </>
     ),
   },
   {
     title: 'Status',
     render: (row: Partial<TableData>) => (
-      <Box display="flex" alignItems="center">
+      <Flex align="center">
         <StatusOK />
-        <Typography variant="body2">{row.status}</Typography>
-      </Box>
+        <Text variant="body-small" as="p">
+          {row.status}
+        </Text>
+      </Flex>
     ),
   },
   {
     title: 'Tags',
-    render: () => <Chip label="Tag Name" />,
+    render: () => <Tag size="medium">Tag Name</Tag>,
     width: '10%',
   },
 ];
@@ -107,75 +108,87 @@ const tabs = [
 ];
 
 const DataGrid = () => (
-  <Grid container>
-    <Grid item xs container>
-      <Grid item xs={12}>
+  <Grid.Root columns={{ sm: '12' }}>
+    <Grid.Root columns={{ sm: '12' }} xs>
+      <Grid.Item colSpan={{ xs: '12' }}>
         <InfoCard title="Trend">
           <TrendLine data={[0.1, 0.5, 0.9, 1.0]} title="Trend over time" />
         </InfoCard>
-      </Grid>
-      <Grid
-        item
-        xs={12}
-        container
-        spacing={2}
-        justifyContent="space-between"
-        direction="row"
-      >
-        <Grid item xs={12} md={6}>
-          <GaugeCard
-            title="GKE Usage Score"
-            subheader="This should be above 75%"
-            progress={0.87}
-          />
+      </Grid.Item>
+      <>
+        {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+        <Grid
+          item
+          xs={12}
+          container
+          spacing={2}
+          justifyContent="space-between"
+          direction="row"
+        >
+          <Grid item xs={12} md={6}>
+            <GaugeCard
+              title="GKE Usage Score"
+              subheader="This should be above 75%"
+              progress={0.87}
+            />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <GaugeCard
+              title="Deployment Score"
+              subheader="This should be above 40%"
+              progress={0.58}
+            />
+          </Grid>
         </Grid>
-        <Grid item xs={12} md={6}>
-          <GaugeCard
-            title="Deployment Score"
-            subheader="This should be above 40%"
-            progress={0.58}
-          />
-        </Grid>
+      </>
+    </Grid.Root>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Grid item xs>
+        <InfoCard
+          title="Additional Information"
+          deepLink={{ title: 'Learn more about GKE', link: '' }}
+        >
+          <Text variant="title-small" as="h6">
+            Rightsize GKE deployment
+          </Text>
+          <Text as="p" paragraph>
+            Services are considered underutilized in GKE when the average usage
+            of requested cores is less than 80%.
+          </Text>
+          <Text variant="title-small" as="h6">
+            What can I do?
+          </Text>
+          <Text as="p" paragraph>
+            Review requested core and limit settings. Check HPA target scaling
+            settings in <code>hpa.yaml</code>. The recommended value for&nbsp;
+            <code>targetCPUUtilizationPercentage</code> is <code>80</code>.
+          </Text>
+          <Text as="p" paragraph>
+            For single pods, there is of course no HPA. But it can also be
+            useful to think about a single pod out of a larger deployment, then
+            modify based on HPA requirements. Within a pod, each container has
+            its own CPU and memory requests and limits.
+          </Text>
+          <Text variant="title-small" as="h6">
+            Definitions
+          </Text>
+          <Text as="p" paragraph>
+            A request is a minimum reserved value; a container will never have
+            less than this amount allocated to it, even if it doesn't actually
+            use it. Requests are used for determining what nodes to schedule
+            pods on (bin-packing). The tension here is between not allocating
+            resources we don't need, and having easy-enough access to enough
+            resources to be able to function.
+          </Text>
+          <Text as="p" paragraph>
+            Contact <Link to="#cost-awareness">#cost-awareness</Link> for
+            information and support.
+          </Text>
+        </InfoCard>
       </Grid>
-    </Grid>
-    <Grid item xs>
-      <InfoCard
-        title="Additional Information"
-        deepLink={{ title: 'Learn more about GKE', link: '' }}
-      >
-        <Typography variant="h6">Rightsize GKE deployment</Typography>
-        <Typography paragraph>
-          Services are considered underutilized in GKE when the average usage of
-          requested cores is less than 80%.
-        </Typography>
-        <Typography variant="h6">What can I do?</Typography>
-        <Typography paragraph>
-          Review requested core and limit settings. Check HPA target scaling
-          settings in <code>hpa.yaml</code>. The recommended value for&nbsp;
-          <code>targetCPUUtilizationPercentage</code> is <code>80</code>.
-        </Typography>
-        <Typography paragraph>
-          For single pods, there is of course no HPA. But it can also be useful
-          to think about a single pod out of a larger deployment, then modify
-          based on HPA requirements. Within a pod, each container has its own
-          CPU and memory requests and limits.
-        </Typography>
-        <Typography variant="h6">Definitions</Typography>
-        <Typography paragraph>
-          A request is a minimum reserved value; a container will never have
-          less than this amount allocated to it, even if it doesn't actually use
-          it. Requests are used for determining what nodes to schedule pods on
-          (bin-packing). The tension here is between not allocating resources we
-          don't need, and having easy-enough access to enough resources to be
-          able to function.
-        </Typography>
-        <Typography paragraph>
-          Contact <Link to="#cost-awareness">#cost-awareness</Link> for
-          information and support.
-        </Typography>
-      </InfoCard>
-    </Grid>
-  </Grid>
+    </>
+  </Grid.Root>
 );
 
 const ExampleHeader = () => (

@@ -28,29 +28,29 @@ import MTable, {
   Options,
 } from '@material-table/core';
 import Box from '@material-ui/core/Box';
-import IconButton from '@material-ui/core/IconButton';
 import {
   makeStyles,
   Theme,
   useTheme,
   withStyles,
 } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import AddBox from '@material-ui/icons/AddBox';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import ArrowUpward from '@material-ui/icons/ArrowUpward';
-import Check from '@material-ui/icons/Check';
-import ChevronLeft from '@material-ui/icons/ChevronLeft';
-import ChevronRight from '@material-ui/icons/ChevronRight';
-import Clear from '@material-ui/icons/Clear';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
+
 import DeleteOutline from '@material-ui/icons/DeleteOutline';
-import Edit from '@material-ui/icons/Edit';
-import FilterList from '@material-ui/icons/FilterList';
-import Search from '@material-ui/icons/Search';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
+
 import FirstPage from '@material-ui/icons/FirstPage';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import LastPage from '@material-ui/icons/LastPage';
-import Remove from '@material-ui/icons/Remove';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
+
 import SaveAlt from '@material-ui/icons/SaveAlt';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import ViewColumn from '@material-ui/icons/ViewColumn';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import { isEqual, transform } from 'lodash';
 import {
   CSSProperties,
@@ -67,6 +67,17 @@ import { coreComponentsTranslationRef } from '../../translation';
 import { SelectProps } from '../Select/Select';
 import { Filter, Filters, SelectedFilters, Without } from './Filters';
 import { TableLoadingBody } from './TableLoadingBody';
+import {
+  RiArrowLeftSLine as ChevronLeft,
+  RiArrowRightSLine as ChevronRight,
+  RiCheckLine as Check,
+  RiCloseLine as Clear,
+  RiEditLine as Edit,
+  RiFilterLine as FilterList,
+  RiSearchLine as Search,
+  RiSubtractLine as Remove,
+} from '@remixicon/react';
+import { Text, ButtonIcon } from '@backstage/ui';
 
 // Material-table is not using the standard icons available in material-ui. https://github.com/mbrn/material-table/issues/51
 const tableIcons: Icons = {
@@ -74,25 +85,25 @@ const tableIcons: Icons = {
     <AddBox {...props} ref={ref} />
   )),
   Check: forwardRef<SVGSVGElement>((props, ref) => (
-    <Check {...props} ref={ref} />
+    <Check ref={ref} {...props} />
   )),
   Clear: forwardRef<SVGSVGElement>((props, ref) => (
-    <Clear {...props} ref={ref} />
+    <Clear ref={ref} {...props} />
   )),
   Delete: forwardRef<SVGSVGElement>((props, ref) => (
     <DeleteOutline {...props} ref={ref} />
   )),
   DetailPanel: forwardRef<SVGSVGElement>((props, ref) => (
-    <ChevronRight {...props} ref={ref} />
+    <ChevronRight ref={ref} {...props} />
   )),
   Edit: forwardRef<SVGSVGElement>((props, ref) => (
-    <Edit {...props} ref={ref} />
+    <Edit ref={ref} {...props} />
   )),
   Export: forwardRef<SVGSVGElement>((props, ref) => (
     <SaveAlt {...props} ref={ref} />
   )),
   Filter: forwardRef<SVGSVGElement>((props, ref) => (
-    <FilterList {...props} ref={ref} />
+    <FilterList ref={ref} {...props} />
   )),
   FirstPage: forwardRef<SVGSVGElement>((props, ref) => (
     <FirstPage {...props} ref={ref} />
@@ -101,22 +112,22 @@ const tableIcons: Icons = {
     <LastPage {...props} ref={ref} />
   )),
   NextPage: forwardRef<SVGSVGElement>((props, ref) => (
-    <ChevronRight {...props} ref={ref} />
+    <ChevronRight ref={ref} {...props} />
   )),
   PreviousPage: forwardRef<SVGSVGElement>((props, ref) => (
-    <ChevronLeft {...props} ref={ref} />
+    <ChevronLeft ref={ref} {...props} />
   )),
   ResetSearch: forwardRef<SVGSVGElement>((props, ref) => (
-    <Clear {...props} ref={ref} />
+    <Clear ref={ref} {...props} />
   )),
   Search: forwardRef<SVGSVGElement>((props, ref) => (
-    <Search {...props} ref={ref} />
+    <Search ref={ref} {...props} />
   )),
   SortArrow: forwardRef<SVGSVGElement>((props, ref) => (
     <ArrowUpward {...props} ref={ref} />
   )),
   ThirdStateCheck: forwardRef<SVGSVGElement>((props, ref) => (
-    <Remove {...props} ref={ref} />
+    <Remove ref={ref} {...props} />
   )),
   ViewColumn: forwardRef<SVGSVGElement>((props, ref) => (
     <ViewColumn {...props} ref={ref} />
@@ -142,6 +153,7 @@ function extractValueByField(data: any, field: string): any | undefined {
 
 export type TableHeaderClassKey = 'header';
 
+// TODO(backstage-codemod): migrate withStyles to CSS Modules manually
 const StyledMTableHeader = withStyles(
   theme => ({
     header: {
@@ -160,6 +172,7 @@ const StyledMTableHeader = withStyles(
 
 export type TableToolbarClassKey = 'root' | 'title' | 'searchField';
 
+// TODO(backstage-codemod): migrate withStyles to CSS Modules manually
 const StyledMTableToolbar = withStyles(
   theme => ({
     root: {
@@ -180,6 +193,7 @@ const StyledMTableToolbar = withStyles(
 /** @public */
 export type FiltersContainerClassKey = 'root' | 'filterControls' | 'title';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useFilterStyles = makeStyles(
   theme => ({
     root: {
@@ -203,6 +217,7 @@ const useFilterStyles = makeStyles(
 
 export type TableClassKey = 'root';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useTableStyles = makeStyles(
   () => ({
     root: {
@@ -319,21 +334,28 @@ export function TableToolbar(toolbarProps: {
 
   if (hasFilters) {
     return (
-      <Box className={filtersClasses.root}>
-        <Box className={filtersClasses.filterControls}>
-          <IconButton onClick={toggleFilters} aria-label="filter list">
-            <FilterList />
-          </IconButton>
-          <Typography className={filtersClasses.title}>
-            {t('table.filter.title')} ({selectedFiltersLength})
-          </Typography>
+      <>
+        {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+        <Box className={filtersClasses.root}>
+          <Box className={filtersClasses.filterControls}>
+            <ButtonIcon
+              icon={<FilterList />}
+              variant="tertiary"
+              size="medium"
+              onPress={toggleFilters}
+              aria-label="filter list"
+            />
+            <Text as="p" className={filtersClasses.title}>
+              {t('table.filter.title')} ({selectedFiltersLength})
+            </Text>
+          </Box>
+          <StyledMTableToolbar
+            {...toolbarProps}
+            ref={toolbarRef}
+            onSearchChanged={onSearchChanged}
+          />
         </Box>
-        <StyledMTableToolbar
-          {...toolbarProps}
-          ref={toolbarRef}
-          onSearchChanged={onSearchChanged}
-        />
-      </Box>
+      </>
     );
   }
 
@@ -467,66 +489,72 @@ export function Table<T extends object = {}>(props: TableProps<T>) {
   );
 
   return (
-    <Box className={tableClasses.root}>
-      {filtersOpen && data && typeof data !== 'function' && filters?.length && (
-        <Filters
-          filters={constructFilters(filters, data as any[], columns, t)}
-          selectedFilters={selectedFilters}
-          onChangeFilters={setSelectedFilters}
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box className={tableClasses.root}>
+        {filtersOpen &&
+          data &&
+          typeof data !== 'function' &&
+          filters?.length && (
+            <Filters
+              filters={constructFilters(filters, data as any[], columns, t)}
+              selectedFilters={selectedFilters}
+              onChangeFilters={setSelectedFilters}
+            />
+          )}
+        <MTable<T>
+          components={{
+            Header: StyledMTableHeader,
+            Body,
+            Toolbar,
+            ...components,
+          }}
+          options={options}
+          columns={convertColumns(columns, theme)}
+          icons={tableIcons}
+          title={
+            <>
+              <Text variant="title-x-small" as="h2">
+                {title}
+              </Text>
+              {subtitle && (
+                <Text variant="body-medium" color="secondary" as="p">
+                  {subtitle}
+                </Text>
+              )}
+            </>
+          }
+          data={tableData}
+          style={{ width: '100%', ...style }}
+          localization={{
+            ...localization,
+            body: {
+              emptyDataSourceMessage: t('table.body.emptyDataSourceMessage'),
+              ...localization?.body,
+            },
+            pagination: {
+              firstTooltip: t('table.pagination.firstTooltip'),
+              labelDisplayedRows: t('table.pagination.labelDisplayedRows'),
+              labelRowsSelect: t('table.pagination.labelRowsSelect'),
+              lastTooltip: t('table.pagination.lastTooltip'),
+              nextTooltip: t('table.pagination.nextTooltip'),
+              previousTooltip: t('table.pagination.previousTooltip'),
+              ...localization?.pagination,
+            },
+            header: {
+              actions: t('table.header.actions'),
+              ...localization?.header,
+            },
+            toolbar: {
+              searchPlaceholder: t('table.toolbar.search'),
+              searchTooltip: t('table.toolbar.search'),
+              ...localization?.toolbar,
+            },
+          }}
+          {...restProps}
         />
-      )}
-      <MTable<T>
-        components={{
-          Header: StyledMTableHeader,
-          Body,
-          Toolbar,
-          ...components,
-        }}
-        options={options}
-        columns={convertColumns(columns, theme)}
-        icons={tableIcons}
-        title={
-          <>
-            <Typography variant="h5" component="h2">
-              {title}
-            </Typography>
-            {subtitle && (
-              <Typography color="textSecondary" variant="body1">
-                {subtitle}
-              </Typography>
-            )}
-          </>
-        }
-        data={tableData}
-        style={{ width: '100%', ...style }}
-        localization={{
-          ...localization,
-          body: {
-            emptyDataSourceMessage: t('table.body.emptyDataSourceMessage'),
-            ...localization?.body,
-          },
-          pagination: {
-            firstTooltip: t('table.pagination.firstTooltip'),
-            labelDisplayedRows: t('table.pagination.labelDisplayedRows'),
-            labelRowsSelect: t('table.pagination.labelRowsSelect'),
-            lastTooltip: t('table.pagination.lastTooltip'),
-            nextTooltip: t('table.pagination.nextTooltip'),
-            previousTooltip: t('table.pagination.previousTooltip'),
-            ...localization?.pagination,
-          },
-          header: {
-            actions: t('table.header.actions'),
-            ...localization?.header,
-          },
-          toolbar: {
-            searchPlaceholder: t('table.toolbar.search'),
-            searchTooltip: t('table.toolbar.search'),
-            ...localization?.toolbar,
-          },
-        }}
-        {...restProps}
-      />
-    </Box>
+      </Box>
+    </>
   );
 }
 

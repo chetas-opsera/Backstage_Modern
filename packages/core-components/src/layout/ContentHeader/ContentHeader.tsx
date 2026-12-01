@@ -15,9 +15,9 @@
  */
 import Box from '@material-ui/core/Box';
 import { makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import { PropsWithChildren, ReactNode } from 'react';
 import { Helmet } from 'react-helmet';
+import { Text } from '@backstage/ui';
 
 /**
  * TODO: favoriteable capability
@@ -78,14 +78,14 @@ type ContentHeaderTitleProps = {
 };
 
 const ContentHeaderTitle = ({ title, className }: ContentHeaderTitleProps) => (
-  <Typography
-    variant="h4"
-    component="h2"
+  <Text
+    variant="title-x-small"
+    as="h2"
     className={className}
     data-testid="header-title"
   >
     {title}
-  </Typography>
+  </Text>
 );
 
 type ContentHeaderDescriptionProps = {
@@ -98,13 +98,14 @@ const ContentHeaderDescription = ({
   className,
 }: ContentHeaderDescriptionProps) =>
   description ? (
-    <Typography
-      variant="body2"
+    <Text
+      variant="body-small"
+      as="p"
       className={className}
       data-testid="header-description"
     >
       {description}
-    </Typography>
+    </Text>
   ) : null;
 
 type ContentHeaderProps = {
@@ -154,13 +155,16 @@ export function ContentHeader(props: PropsWithChildren<ContentHeaderProps>) {
   return (
     <>
       <Helmet title={title} />
-      <Box className={classes.container}>
-        <Box className={classes.leftItemsBox}>
-          {renderedTitle}
-          {renderedDescription}
+      <>
+        {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+        <Box className={classes.container}>
+          <Box className={classes.leftItemsBox}>
+            {renderedTitle}
+            {renderedDescription}
+          </Box>
+          <Box className={classes.rightItemsBox}>{children}</Box>
         </Box>
-        <Box className={classes.rightItemsBox}>{children}</Box>
-      </Box>
+      </>
     </>
   );
 }

@@ -50,7 +50,10 @@ const LinkWrapper = forwardRef<any, LinkProps>((props, ref) => (
  * configure external-link targets and presentation where needed.
  */
 export const LinkButton = forwardRef<any, LinkButtonProps>((props, ref) => (
-  <MaterialButton ref={ref} component={LinkWrapper} {...props} />
+  <>
+    {/* TODO(backstage-codemod): verify Button intent manually (component) */}
+    <MaterialButton ref={ref} component={LinkWrapper} {...props} />
+  </>
 )) as (props: LinkButtonProps) => JSX.Element;
 
 /**

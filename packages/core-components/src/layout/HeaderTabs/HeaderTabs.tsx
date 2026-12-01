@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 import Box from '@material-ui/core/Box';
-import { makeStyles } from '@material-ui/core/styles';
 import TabUI, { TabProps } from '@material-ui/core/Tab';
 import Tabs from '@material-ui/core/Tabs';
 import {
@@ -39,6 +38,7 @@ export type HeaderTabsClassKey =
   | 'selected'
   | 'tabRoot';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     tabsWrapper: {
@@ -114,28 +114,34 @@ export function HeaderTabs(props: HeaderTabsProps) {
   }, [selectedIndex]);
 
   return (
-    <Box className={styles.tabsWrapper}>
-      <Tabs
-        indicatorColor="primary"
-        textColor="inherit"
-        variant="scrollable"
-        scrollButtons="auto"
-        aria-label="tabs"
-        onChange={handleChange}
-        value={selectedTab}
-      >
-        {tabs.map((tab, index) => (
-          <TabUI
-            data-testid={`header-tab-${index}`}
-            label={tab.label}
-            key={tab.id}
-            value={index}
-            className={styles.defaultTab}
-            classes={{ selected: styles.selected, root: styles.tabRoot }}
-            {...tab.tabProps}
-          />
-        ))}
-      </Tabs>
-    </Box>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box className={styles.tabsWrapper}>
+        <>
+          {/* TODO(backstage-codemod): verify custom tab orientation or selection logic manually */}
+          <Tabs
+            indicatorColor="primary"
+            textColor="inherit"
+            variant="scrollable"
+            scrollButtons="auto"
+            aria-label="tabs"
+            onChange={handleChange}
+            value={selectedTab}
+          >
+            {tabs.map((tab, index) => (
+              <TabUI
+                data-testid={`header-tab-${index}`}
+                label={tab.label}
+                key={tab.id}
+                value={index}
+                className={styles.defaultTab}
+                classes={{ selected: styles.selected, root: styles.tabRoot }}
+                {...tab.tabProps}
+              />
+            ))}
+          </Tabs>
+        </>
+      </Box>
+    </>
   );
 }

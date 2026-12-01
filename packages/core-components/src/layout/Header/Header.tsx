@@ -16,15 +16,12 @@
 
 import { configApiRef, useApi } from '@backstage/core-plugin-api';
 import Box from '@material-ui/core/Box';
-import Grid from '@material-ui/core/Grid';
-import { makeStyles } from '@material-ui/core/styles';
-import Tooltip from '@material-ui/core/Tooltip';
-import Typography from '@material-ui/core/Typography';
 import { CSSProperties, PropsWithChildren, ReactNode } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link } from '../../components/Link';
 import { Breadcrumbs } from '../Breadcrumbs';
 import { useContent } from '../Sidebar';
+import { Text, Tooltip, TooltipTrigger, Grid } from '@backstage/ui';
 
 /**
  * Style keys for {@link Header}.
@@ -42,6 +39,7 @@ export type HeaderClassKey =
   | 'breadcrumbType'
   | 'breadcrumbTitle';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     header: {
@@ -149,13 +147,17 @@ const TypeFragment = ({
   }
 
   if (!typeLink) {
-    return <Typography className={classes.type}>{type}</Typography>;
+    return (
+      <Text as="p" className={classes.type}>
+        {type}
+      </Text>
+    );
   }
 
   return (
     <Breadcrumbs className={classes.breadcrumb}>
       <Link to={typeLink}>{type}</Link>
-      <Typography>{pageTitle}</Typography>
+      <Text as="p">{pageTitle}</Text>
     </Breadcrumbs>
   );
 };
@@ -164,14 +166,15 @@ const TitleFragment = ({ pageTitle, classes, tooltip }: TitleFragmentProps) => {
   const { contentRef } = useContent();
 
   const FinalTitle = (
-    <Typography
+    <Text
+      variant="title-large"
+      as="h1"
       ref={contentRef}
       tabIndex={-1}
       className={classes.title}
-      variant="h1"
     >
       {pageTitle}
-    </Typography>
+    </Text>
   );
 
   if (!tooltip) {
@@ -179,9 +182,13 @@ const TitleFragment = ({ pageTitle, classes, tooltip }: TitleFragmentProps) => {
   }
 
   return (
-    <Tooltip title={tooltip} placement="top-start">
-      {FinalTitle}
-    </Tooltip>
+    <>
+      {/* TODO(backstage-codemod): verify Tooltip placement mapping manually */}
+      <TooltipTrigger>
+        {FinalTitle}
+        <Tooltip>{tooltip}</Tooltip>
+      </TooltipTrigger>
+    </>
   );
 };
 
@@ -195,13 +202,9 @@ const SubtitleFragment = ({ classes, subtitle }: SubtitleFragmentProps) => {
   }
 
   return (
-    <Typography
-      className={classes.subtitle}
-      variant="subtitle2"
-      component="span"
-    >
+    <Text variant="body-medium" as="span" className={classes.subtitle}>
       {subtitle}
-    </Typography>
+    </Text>
   );
 };
 /**
@@ -242,23 +245,30 @@ export function Header(props: PropsWithChildren<Props>) {
         className={classes.header}
         data-backstage-core-header=""
       >
-        <Box className={classes.leftItemsBox}>
-          <TypeFragment
-            classes={classes}
-            type={type}
-            typeLink={typeLink}
-            pageTitle={pageTitle}
-          />
-          <TitleFragment
-            classes={classes}
-            pageTitle={pageTitle}
-            tooltip={tooltip}
-          />
-          <SubtitleFragment classes={classes} subtitle={subtitle} />
-        </Box>
-        <Grid container className={classes.rightItemsBox} spacing={4}>
+        <>
+          {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+          <Box className={classes.leftItemsBox}>
+            <TypeFragment
+              classes={classes}
+              type={type}
+              typeLink={typeLink}
+              pageTitle={pageTitle}
+            />
+            <TitleFragment
+              classes={classes}
+              pageTitle={pageTitle}
+              tooltip={tooltip}
+            />
+            <SubtitleFragment classes={classes} subtitle={subtitle} />
+          </Box>
+        </>
+        <Grid.Root
+          columns={{ sm: '12' }}
+          gap="8"
+          className={classes.rightItemsBox}
+        >
           {children}
-        </Grid>
+        </Grid.Root>
       </header>
     </>
   );

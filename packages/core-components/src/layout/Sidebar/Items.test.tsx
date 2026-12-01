@@ -21,14 +21,16 @@ import {
 } from '@backstage/test-utils';
 import { createEvent, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import HomeIcon from '@material-ui/icons/Home';
+
 import CreateComponentIcon from '@material-ui/icons/AddCircleOutline';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import { Sidebar } from './Bar';
 import { SidebarItem, SidebarSearchField, SidebarExpandButton } from './Items';
 import { renderHook } from '@testing-library/react';
-import { makeStyles } from '@material-ui/core/styles';
 import { analyticsApiRef } from '@backstage/core-plugin-api';
+import { RiHomeLine as HomeIcon } from '@remixicon/react';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles({
   spotlight: {
     backgroundColor: '#2b2a2a',

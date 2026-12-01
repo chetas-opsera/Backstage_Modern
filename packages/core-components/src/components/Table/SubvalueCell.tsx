@@ -15,7 +15,6 @@
  */
 
 import Box from '@material-ui/core/Box';
-import { makeStyles } from '@material-ui/core/styles';
 import { ReactNode } from 'react';
 
 /**
@@ -24,6 +23,7 @@ import { ReactNode } from 'react';
  */
 export type SubvalueCellClassKey = 'value' | 'subvalue';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useSubvalueCellStyles = makeStyles(
   theme => ({
     value: {
@@ -54,8 +54,14 @@ export function SubvalueCell(props: SubvalueCellProps) {
 
   return (
     <>
-      <Box className={classes.value}>{value}</Box>
-      <Box className={classes.subvalue}>{subvalue}</Box>
+      <>
+        {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+        <Box className={classes.value}>{value}</Box>
+      </>
+      <>
+        {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+        <Box className={classes.subvalue}>{subvalue}</Box>
+      </>
     </>
   );
 }
