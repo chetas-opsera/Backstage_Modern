@@ -1,0 +1,10 @@
+{
+  "description": "100 teams across four team-list pages; first 30 teams need member overflow batches.",
+  "org": "my-org",
+  "teamsPageSize": 25,
+  "membersPageSize": 5,
+  "totalTeams": 100,
+  "overflowTeamCount": 30,
+  "teamsFixture": "batched-team-members-100-teams-overflow.json",
+  "overflowBatchFixture": "integration-100-teams-overflow-batch.json"
+}

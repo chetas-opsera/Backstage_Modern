@@ -1,0 +1,6 @@
+{
+  "description": "Full member lists for overflow teams in the 100-team integration scenario.",
+  "teamsFixture": "batched-team-members-100-teams-overflow.json",
+  "overflowTeamCount": 30,
+  "membersPageSize": 5
+}

@@ -1,0 +1,10 @@
+{
+  "description": "1000 teams at membersPageSize 500 triggers adaptive query partitioning.",
+  "org": "my-org",
+  "teamsPageSize": 25,
+  "membersPageSize": 500,
+  "listingMembersPageSize": 1,
+  "membersPerTeam": 2,
+  "totalTeams": 801,
+  "teamsFixture": "batched-team-members-500k-boundary.json"
+}
