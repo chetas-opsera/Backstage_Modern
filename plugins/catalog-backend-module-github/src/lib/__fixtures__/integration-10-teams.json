@@ -1,0 +1,7 @@
+{
+  "description": "Small org: 10 teams, every team fits in one members page.",
+  "org": "my-org",
+  "teamsPageSize": 25,
+  "membersPageSize": 50,
+  "teamsFixture": "batched-team-members-10-teams.json"
+}
