@@ -194,6 +194,13 @@ export type Connection<T> = {
  * @param excludeSuspendedUsers - Optional flag to exclude suspended users (only for GitHub Enterprise instances)
  * @param restClient - Optional Octokit REST client; when provided alongside excludeSuspendedUsers, the REST API is used instead of the GraphQL suspendedAt field
  */
+/**
+ * Gets all users (members with role) from a GitHub organisation.
+ *
+ * Uses queryWithPaging because the membersWithRole connection is a flat list
+ * of users with no nested team-member resolution — BatchedTeamMemberResolver
+ * is not applicable here and must not be introduced.
+ */
 export async function getOrganizationUsers(
   client: typeof graphql,
   org: string,
@@ -431,45 +438,12 @@ export async function getOrganizationTeamsFromUsers(
   }
 }`;
 
-  const materialisedTeams = async (
-    item: GithubTeamResponse,
-    ctx: TransformerContext,
-  ): Promise<Entity | undefined> => {
-    const memberNames: GithubUser[] = [];
-
-    if (!item.members.pageInfo.hasNextPage) {
-      // We got all the members in one go, run the fast path
-      for (const user of item.members.nodes) {
-        memberNames.push(user);
-      }
-    } else {
-      // There were more immediate members than page size - run the slow
-      // path of fetching them explicitly
-      const { members } = await getTeamMembers(
-        ctx.client,
-        ctx.org,
-        item.slug,
-        pageSizes,
-      );
-      for (const userLogin of members) {
-        memberNames.push(userLogin);
-      }
-    }
-
-    const team: GithubTeam = {
-      ...item,
-      members: memberNames,
-    };
-
-    return await teamTransformer(team, ctx);
-  };
-
-  const teams = await queryWithPaging({
+  const listedTeamsFromUsers = await queryWithPaging({
     client,
     query,
     org,
     connection: r => r.organization?.teams,
-    transformer: materialisedTeams,
+    transformer: async team => team,
     variables: {
       org,
       userLogins,
@@ -478,7 +452,16 @@ export async function getOrganizationTeamsFromUsers(
     },
   });
 
-  return { teams };
+  const teamsFromUsers = await materialiseListedTeams({
+    client,
+    org,
+    query,
+    pageSizes,
+    listedTeams: listedTeamsFromUsers,
+    teamTransformer,
+  });
+
+  return { teams: teamsFromUsers };
 }
 
 export async function getOrganizationTeamsForUser(
@@ -644,6 +627,13 @@ export async function getOrganizationTeam(
   return { team };
 }
 
+/**
+ * Gets all repositories from a GitHub organisation.
+ *
+ * Uses queryWithPaging because the repository connection is a flat list with
+ * no nested member resolution — BatchedTeamMemberResolver is not applicable
+ * here and must not be introduced.
+ */
 export async function getOrganizationRepositories(
   client: typeof graphql,
   org: string,

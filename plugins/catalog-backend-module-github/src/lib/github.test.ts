@@ -42,6 +42,7 @@ import {
   createGraphqlClient,
   createRestClient,
   getOrganizationTeamsForUser,
+  getOrganizationTeamsFromUsers,
   isSuspended,
   isGitHubEnterprise,
 } from './github';
@@ -60,6 +61,58 @@ describe('github', () => {
   registerMswTestHooks(server);
 
   const graphql = graphqlOctokit.defaults({});
+
+  describe('getOrganizationTeamsFromUsers', () => {
+    it('calls resolveAll once for teams with overflow members', async () => {
+      const resolveAll = jest
+        .spyOn(BatchedTeamMemberResolver.prototype, 'resolveAll')
+        .mockResolvedValue(
+          new Map([['overflow-team', [{ login: 'overflow-member' }]]]),
+        );
+      const team = (slug: string, overflow: boolean) => ({
+        slug,
+        combinedSlug: `a/${slug}`,
+        name: slug,
+        description: slug,
+        avatarUrl: '',
+        editTeamUrl: '',
+        parentTeam: undefined,
+        members: {
+          pageInfo: { hasNextPage: overflow },
+          nodes: [{ login: `${slug}-first` }],
+        },
+      });
+
+      server.use(
+        graphqlMsw.query('teams', () =>
+          HttpResponse.json({
+            data: {
+              organization: {
+                teams: {
+                  pageInfo: { hasNextPage: false },
+                  nodes: [team('keep', false), team('overflow-team', true)],
+                },
+              },
+            },
+          }),
+        ),
+      );
+
+      const { teams } = await getOrganizationTeamsFromUsers(graphql, 'a', [
+        'user1',
+      ]);
+
+      expect(resolveAll).toHaveBeenCalledTimes(1);
+      expect(resolveAll).toHaveBeenCalledWith(['overflow-team']);
+      const membersOf = (name: string) => {
+        const found = teams.find(t => t.metadata.name === name);
+        return (found?.spec as { members?: string[] }).members;
+      };
+      expect(membersOf('keep')).toEqual(['keep-first']);
+      expect(membersOf('overflow-team')).toEqual(['overflow-member']);
+      resolveAll.mockRestore();
+    });
+  });
 
   describe('getOrganizationTeamsForUser', () => {
     const org = 'my-org';
