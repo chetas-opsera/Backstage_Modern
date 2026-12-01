@@ -69,8 +69,16 @@ describe('createNotificationRoutes', () => {
   it('GET /notifications lists notifications', async () => {
     const app = buildApp(userHttpAuth);
     await request(app)
-      .get('/notifications?offset=0&limit=10')
+      .get('/notifications?offset=0&limit=10&orderField=created&topic=alerts')
       .expect(200, { totalCount: 1, notifications: [{ id: 'n1' }] });
+    expect(queryService.listNotifications).toHaveBeenCalledWith(
+      expect.objectContaining({
+        offset: '0',
+        limit: '10',
+        topic: 'alerts',
+        orderField: [{ field: 'created', order: undefined }],
+      }),
+    );
   });
 
   it('GET / mirrors list', async () => {

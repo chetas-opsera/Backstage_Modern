@@ -71,5 +71,22 @@
     "@types/supertest": "^2.0.8",
     "supertest": "^7.0.0"
   },
-  "configSchema": "config.d.ts"
+  "configSchema": "config.d.ts",
+  "jest": {
+    "collectCoverageFrom": [
+      "src/service/**/*.ts",
+      "!src/service/**/*.test.ts",
+      "!src/service/DefaultNotificationRecipientResolver.ts",
+      "!src/service/NotificationCleaner.ts",
+      "!src/service/parseEntityOrderFieldParams.ts"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 90,
+        "branches": 90,
+        "functions": 90,
+        "lines": 90
+      }
+    }
+  }
 }
