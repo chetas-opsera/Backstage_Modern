@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import Box from '@material-ui/core/Box';
+import { makeStyles } from '@material-ui/core/styles';
 import ArrowForwardIosIcon from '@material-ui/icons/ArrowForwardIos';
 /* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 

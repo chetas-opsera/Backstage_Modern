@@ -16,7 +16,7 @@
 
 import { useState } from 'react';
 import { makeStyles, createStyles, Theme } from '@material-ui/core/styles';
-import Drawer from '@material-ui/core/Drawer';
+import { Drawer } from './Drawer';
 import IconButton from '@material-ui/core/IconButton';
 
 import { RiCloseLine as Close } from '@remixicon/react';

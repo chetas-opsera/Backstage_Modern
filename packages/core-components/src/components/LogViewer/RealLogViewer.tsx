@@ -29,7 +29,7 @@ import { LogViewerControls } from './LogViewerControls';
 import { HEADER_SIZE, useStyles } from './styles';
 import { useLogViewerSearch } from './useLogViewerSearch';
 import { useLogViewerSelection } from './useLogViewerSelection';
-import Snackbar from '@material-ui/core/Snackbar';
+import { Snackbar } from '../Snackbar';
 import { RiFileCopyLine as CopyIcon } from '@remixicon/react';
 
 export interface RealLogViewerProps {

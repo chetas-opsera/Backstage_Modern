@@ -15,7 +15,8 @@
  */
 
 import { renderInTestApp } from '@backstage/test-utils';
-import Badge from '@material-ui/core/Badge';
+import { makeStyles } from '@material-ui/core/styles';
+import { NotificationBadge } from '../../components/Badge';
 import { PropsWithChildren, forwardRef } from 'react';
 import { HeaderTabs } from './HeaderTabs';
 import userEvent from '@testing-library/user-event';
@@ -58,7 +59,7 @@ describe('<HeaderTabs />', () => {
 
     const TextualBadge = forwardRef<HTMLSpanElement>(
       (props: PropsWithChildren<{}>, ref) => (
-        <Badge
+        <NotificationBadge
           classes={useStyles()}
           overlap="rectangular"
           color="secondary"
@@ -67,7 +68,7 @@ describe('<HeaderTabs />', () => {
           <span ref={ref} {...props}>
             {props.children}
           </span>
-        </Badge>
+        </NotificationBadge>
       ),
     );
     const iconTab = [
