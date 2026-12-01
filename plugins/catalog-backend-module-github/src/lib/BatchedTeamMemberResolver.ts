@@ -159,13 +159,28 @@ export class BatchedTeamMemberResolver {
       this.#buildVariables(batch),
     );
 
+    const errors = response.errors ?? [];
+    const partialErrors = this.#parsePartialErrors(errors, batch);
+    this.#logPartialErrors(partialErrors, errors, batch);
+
     const teams = response.organization;
     if (!teams) {
+      if (errors.length > 0) {
+        for (const { slug } of batch) {
+          result.set(slug, []);
+        }
+        return [];
+      }
       throw new Error(`Found no organization ${this.#org}`);
     }
 
     const overflow: TeamToFetch[] = [];
     batch.forEach(({ slug }, index) => {
+      if (partialErrors.has(slug)) {
+        result.set(slug, []);
+        return;
+      }
+
       const team = teams[`t${index}`];
       if (!team) {
         this.#logger.warn(`Found no team ${slug} in ${this.#org}`);
@@ -179,6 +194,83 @@ export class BatchedTeamMemberResolver {
       }
     });
     return overflow;
+  }
+
+  #parsePartialErrors(
+    errors: GraphqlResponseError[],
+    batch: TeamToFetch[],
+  ): Map<string, TeamPartialError> {
+    const bySlug = new Map<string, TeamPartialError>();
+    for (const error of errors) {
+      const index = this.#teamIndexFromErrorPath(error.path);
+      if (index === undefined || index < 0 || index >= batch.length) {
+        continue;
+      }
+      const slug = batch[index]!.slug;
+      if (!bySlug.has(slug)) {
+        bySlug.set(slug, {
+          message: error.message,
+          type: error.type,
+        });
+      }
+    }
+    return bySlug;
+  }
+
+  #teamIndexFromErrorPath(
+    path: ReadonlyArray<string | number> | undefined,
+  ): number | undefined {
+    if (!path?.length) {
+      return undefined;
+    }
+    const orgIndex = path.indexOf('organization');
+    if (orgIndex < 0 || orgIndex >= path.length - 1) {
+      return undefined;
+    }
+    const segment = path[orgIndex + 1];
+    if (typeof segment === 'string' && /^t(\d+)$/.test(segment)) {
+      return Number(segment.slice(1));
+    }
+    const nodesIndex = path.indexOf('nodes', orgIndex);
+    if (nodesIndex >= 0 && nodesIndex < path.length - 1) {
+      const teamIndex = path[nodesIndex + 1];
+      if (typeof teamIndex === 'number') {
+        return teamIndex;
+      }
+      if (typeof teamIndex === 'string' && /^\d+$/.test(teamIndex)) {
+        return Number(teamIndex);
+      }
+    }
+    return undefined;
+  }
+
+  #logPartialErrors(
+    partialErrors: Map<string, TeamPartialError>,
+    errors: GraphqlResponseError[],
+    batch: TeamToFetch[],
+  ): void {
+    for (const [slug, { message, type }] of partialErrors) {
+      this.#logger.warn(
+        `Could not read members of team ${slug} in ${this.#org}: ${message}`,
+        { slug, message, type, organization: this.#org },
+      );
+    }
+
+    const unmapped = errors.filter(
+      error => this.#teamIndexFromErrorPath(error.path) === undefined,
+    );
+    for (const error of unmapped) {
+      this.#logger.warn(
+        `GraphQL error while reading teams of ${this.#org}: ${error.message}`,
+        {
+          message: error.message,
+          type: error.type,
+          path: error.path,
+          organization: this.#org,
+          teamCount: batch.length,
+        },
+      );
+    }
   }
 
   #buildQuery(teamCount: number): string {
