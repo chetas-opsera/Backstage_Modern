@@ -45,10 +45,10 @@ import { markForStitching } from '../database/operations/stitcher/markForStitchi
 
 import { isQueryEntitiesInitialRequest } from './util';
 import { parseCursorParams } from './queryEntities/parseCursorParams';
+import { applyEntityOrdering } from './queryEntities/applyEntityOrdering';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { FilterPredicate } from '@backstage/filter-predicates';
 import { applyEntityFilterToQuery } from './request/applyEntityFilterToQuery';
-import { sortsAfterMatching } from './request/longInLists';
 import {
   applySetEntityFilterToQuery,
   needsSetFilter,
@@ -389,7 +389,6 @@ export class DefaultEntitiesCatalog implements EntitiesCatalog {
 
     const shouldComputeTotalItems =
       cursor.totalItems === undefined && totalItemsMode !== 'exclude';
-    const isFetchingBackwards = cursor.isPrevious;
 
     if (cursor.orderFields.length > 1) {
       this.logger.warn(`Only one sort field is supported, ignoring the rest`);
@@ -537,62 +536,17 @@ export class DefaultEntitiesCatalog implements EntitiesCatalog {
       applyPredicates(countQuery, { asSet: true });
     }
 
-    const isOrderingDescending = sortField?.order === 'desc';
-
-    // Move forward (or backward) in the set to the correct cursor position
-    if (cursor.orderFieldValues) {
-      if (cursor.orderFieldValues.length === 2) {
-        // The first will be the sortField value, the second the entity_id
-        const [first, second] = cursor.orderFieldValues;
-        dbQuery.andWhere(function nested() {
-          this.where(
-            'filtered.value',
-            isFetchingBackwards !== isOrderingDescending ? '<' : '>',
-            first,
-          )
-            .orWhere('filtered.value', '=', first)
-            .andWhere(
-              'filtered.entity_id',
-              isFetchingBackwards !== isOrderingDescending ? '<' : '>',
-              second,
-            );
-        });
-      } else if (cursor.orderFieldValues.length === 1) {
-        // This will be the entity_id
-        const [first] = cursor.orderFieldValues;
-        dbQuery.andWhere('entity_id', isFetchingBackwards ? '<' : '>', first);
-      }
-    }
-
-    let order = sortField?.order ?? 'asc';
-    if (isFetchingBackwards) {
-      order = invertOrder(order);
-    }
-    // With a sort field, a list that is matched as a set of entity IDs is
-    // sorted after matching, see `sortsAfterMatching`
-    const sortExpression =
-      sortField &&
-      this.database.client.config.client === 'pg' &&
-      combinedFilter &&
-      sortsAfterMatching(combinedFilter, {
-        smallPage: limit <= SMALL_PAGE_LIMIT,
-      })
-        ? this.database.raw(`("filtered"."value" || '')`)
-        : 'filtered.value';
-    dbQuery.orderBy([
-      ...(sortField ? [{ column: sortExpression, order }] : []),
-      { column: 'filtered.entity_id', order },
-    ]);
-
-    // Apply a manually set initial offset
-    if (
-      isQueryEntitiesInitialRequest(request) &&
-      request.offset !== undefined
-    ) {
-      dbQuery.offset(request.offset);
-    }
-    // fetch an extra item to check if there are more items.
-    dbQuery.limit(isFetchingBackwards ? limit : limit + 1);
+    const { isFetchingBackwards } = applyEntityOrdering(dbQuery, {
+      cursor,
+      sortField,
+      combinedFilter,
+      limit,
+      database: this.database,
+      initialOffset:
+        isQueryEntitiesInitialRequest(request) && request.offset !== undefined
+          ? request.offset
+          : undefined,
+    });
 
     // Run list and count queries concurrently
     const [rows, countResult] = await Promise.all([
@@ -901,10 +855,6 @@ export class DefaultEntitiesCatalog implements EntitiesCatalog {
       this.database.client.config.client === 'pg' && needsSetFilter(filter)
     );
   }
-}
-
-function invertOrder(order: EntityOrder['order']) {
-  return order === 'asc' ? 'desc' : 'asc';
 }
 
 function sortFieldsFromRow(
