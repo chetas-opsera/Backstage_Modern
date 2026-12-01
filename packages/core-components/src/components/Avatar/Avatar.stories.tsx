@@ -15,8 +15,8 @@
  */
 
 import { Avatar } from './Avatar';
-import { makeStyles } from '@material-ui/core/styles';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles({
   avatar: {
     width: '24px',

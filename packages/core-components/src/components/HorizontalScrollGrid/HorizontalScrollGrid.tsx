@@ -16,9 +16,7 @@
 import Box from '@material-ui/core/Box';
 import Grid from '@material-ui/core/Grid';
 import IconButton from '@material-ui/core/IconButton';
-import { makeStyles } from '@material-ui/core/styles';
-import ChevronLeftIcon from '@material-ui/icons/ChevronLeft';
-import ChevronRightIcon from '@material-ui/icons/ChevronRight';
+
 import classNames from 'classnames';
 import {
   MutableRefObject,
@@ -27,6 +25,10 @@ import {
   useRef,
   PropsWithChildren,
 } from 'react';
+import {
+  RiArrowLeftSLine as ChevronLeftIcon,
+  RiArrowRightSLine as ChevronRightIcon,
+} from '@remixicon/react';
 
 const generateGradientStops = (themeType: 'dark' | 'light') => {
   // 97% corresponds to the theme.palette.background.default for the light theme
@@ -74,6 +76,7 @@ export type HorizontalScrollGridClassKey =
   | 'buttonLeft'
   | 'buttonRight';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     root: {
@@ -233,44 +236,53 @@ export function HorizontalScrollGrid(props: PropsWithChildren<Props>) {
   };
 
   return (
-    <Box {...otherProps} className={classes.root}>
-      <Grid
-        container
-        direction="row"
-        wrap="nowrap"
-        className={classes.container}
-        ref={ref as any}
-      >
-        {children}
-      </Grid>
-      <Box
-        className={classNames(classes.fade, classes.fadeLeft, {
-          [classes.fadeHidden]: scrollLeft === 0,
-        })}
-      />
-      <Box
-        className={classNames(classes.fade, classes.fadeRight, {
-          [classes.fadeHidden]: scrollRight === 0,
-        })}
-      />
-      {scrollLeft > 0 && (
-        <IconButton
-          title="Scroll Left"
-          onClick={() => handleScrollClick(false)}
-          className={classNames(classes.button, classes.buttonLeft, {})}
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box {...otherProps} className={classes.root}>
+        <Grid
+          container
+          direction="row"
+          wrap="nowrap"
+          className={classes.container}
+          ref={ref as any}
         >
-          <ChevronLeftIcon />
-        </IconButton>
-      )}
-      {scrollRight > 0 && (
-        <IconButton
-          title="Scroll Right"
-          onClick={() => handleScrollClick(true)}
-          className={classNames(classes.button, classes.buttonRight, {})}
-        >
-          <ChevronRightIcon />
-        </IconButton>
-      )}
-    </Box>
+          {children}
+        </Grid>
+        <Box
+          className={classNames(classes.fade, classes.fadeLeft, {
+            [classes.fadeHidden]: scrollLeft === 0,
+          })}
+        />
+        <Box
+          className={classNames(classes.fade, classes.fadeRight, {
+            [classes.fadeHidden]: scrollRight === 0,
+          })}
+        />
+        {scrollLeft > 0 && (
+          <>
+            {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+            <IconButton
+              title="Scroll Left"
+              onClick={() => handleScrollClick(false)}
+              className={classNames(classes.button, classes.buttonLeft, {})}
+            >
+              <ChevronLeftIcon />
+            </IconButton>
+          </>
+        )}
+        {scrollRight > 0 && (
+          <>
+            {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+            <IconButton
+              title="Scroll Right"
+              onClick={() => handleScrollClick(true)}
+              className={classNames(classes.button, classes.buttonRight, {})}
+            >
+              <ChevronRightIcon />
+            </IconButton>
+          </>
+        )}
+      </Box>
+    </>
   );
 }

@@ -57,11 +57,14 @@ export const ConditionalButtons = (args: StepperProps) => {
           canNext: () => required,
         }}
       >
-        <TextField
-          variant="outlined"
-          placeholder="Required*"
-          onChange={e => setRequired(!!e.target.value)}
-        />
+        <>
+          {/* TODO(backstage-codemod): finish TextField migration manually (variant) */}
+          <TextField
+            variant="outlined"
+            placeholder="Required*"
+            onChange={e => setRequired(!!e.target.value)}
+          />
+        </>
       </SimpleStepperStep>
       <SimpleStepperStep title="Step 2">
         <div>This is the content for step 2</div>

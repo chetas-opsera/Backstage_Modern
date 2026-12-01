@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import Typography from '@material-ui/core/Typography';
-import Button from '@material-ui/core/Button';
 import { InfoCard } from '../InfoCard/InfoCard';
 import {
   ProviderComponent,
@@ -29,6 +27,7 @@ import { ForwardedError } from '@backstage/errors';
 import { UserIdentity } from './UserIdentity';
 import { coreComponentsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { Text, Button } from '@backstage/ui';
 
 const Component: ProviderComponent = ({
   config,
@@ -75,12 +74,14 @@ const Component: ProviderComponent = ({
         variant="fullHeight"
         title={title}
         actions={
-          <Button color="primary" variant="outlined" onClick={handleLogin}>
+          <Button variant="secondary" size="medium" onPress={handleLogin}>
             {t('signIn.title')}
           </Button>
         }
       >
-        <Typography variant="body1">{message}</Typography>
+        <Text variant="body-medium" as="p">
+          {message}
+        </Text>
       </InfoCard>
     </GridItem>
   );

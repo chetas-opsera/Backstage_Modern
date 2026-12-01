@@ -17,15 +17,20 @@
 import { renderInTestApp } from '@backstage/test-utils';
 import { mockBreakpoint } from '@backstage/core-components/testUtils';
 import CreateComponentIcon from '@material-ui/icons/AddCircleOutline';
-import HomeIcon from '@material-ui/icons/Home';
-import LayersIcon from '@material-ui/icons/Layers';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
+
 import LibraryBooks from '@material-ui/icons/LibraryBooks';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import { fireEvent } from '@testing-library/react';
 import { Sidebar } from './Bar';
 import { SidebarItem } from './Items';
 import { MobileSidebar } from './MobileSidebar';
 import { SidebarPage } from './Page';
 import { SidebarGroup } from './SidebarGroup';
+import {
+  RiHomeLine as HomeIcon,
+  RiStackLine as LayersIcon,
+} from '@remixicon/react';
 
 const MobileSidebarWithGroups = () => (
   <SidebarPage>

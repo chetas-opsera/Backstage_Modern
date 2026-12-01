@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import { makeStyles } from '@material-ui/core/styles';
 import type { Options } from 'react-markdown';
 import { lazy, Suspense } from 'react';
 
 export type MarkdownContentClassKey = 'markdown';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     markdown: {

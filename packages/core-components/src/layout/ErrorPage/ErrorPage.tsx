@@ -14,9 +14,6 @@
  * limitations under the License.
  */
 
-import Grid from '@material-ui/core/Grid';
-import { makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Link } from '../../components/Link';
@@ -25,6 +22,7 @@ import { MicDrop } from './MicDrop';
 import { StackDetails } from './StackDetails';
 import { coreComponentsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { Text, Grid } from '@backstage/ui';
 
 interface IErrorPageProps {
   status?: string;
@@ -37,6 +35,7 @@ interface IErrorPageProps {
 /** @public */
 export type ErrorPageClassKey = 'container' | 'title' | 'subtitle';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     container: {
@@ -79,32 +78,33 @@ export function ErrorPage(props: IErrorPageProps) {
   const { t } = useTranslationRef(coreComponentsTranslationRef);
 
   return (
-    <Grid container className={classes.container}>
-      <Grid item xs={12} sm={8} md={4}>
-        <Typography
+    <Grid.Root columns={{ sm: '12' }} className={classes.container}>
+      <Grid.Item colSpan={{ xs: '12', sm: '8', md: '4' }}>
+        <Text
+          variant="body-medium"
+          as="p"
           data-testid="error"
-          variant="body1"
           className={classes.subtitle}
         >
           {t('errorPage.subtitle', { status, statusMessage })}
-        </Typography>
-        <Typography variant="body1" className={classes.subtitle}>
+        </Text>
+        <Text variant="body-medium" as="p" className={classes.subtitle}>
           {additionalInfo}
-        </Typography>
-        <Typography variant="h2" className={classes.title}>
+        </Text>
+        <Text variant="title-medium" as="h2" className={classes.title}>
           {t('errorPage.title')}
-        </Typography>
-        <Typography variant="h6" className={classes.title}>
+        </Text>
+        <Text variant="title-small" as="h6" className={classes.title}>
           <Link to="#" data-testid="go-back-link" onClick={() => navigate(-1)}>
             {t('errorPage.goBack')}
           </Link>
           ... or please{' '}
           <Link to={supportUrl || support.url}>contact support</Link> if you
           think this is a bug.
-        </Typography>
+        </Text>
         {stack && <StackDetails stack={stack} />}
-      </Grid>
+      </Grid.Item>
       <MicDrop />
-    </Grid>
+    </Grid.Root>
   );
 }

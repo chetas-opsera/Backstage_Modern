@@ -15,11 +15,11 @@
  */
 import MaterialAvatar from '@material-ui/core/Avatar';
 import { makeStyles, Theme } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import { CSSProperties } from 'react';
 
 import { extractInitials, stringToColor } from './utils';
 import classNames from 'classnames';
+import { Text } from '@backstage/ui';
 
 /**
  * @public
@@ -28,6 +28,7 @@ import classNames from 'classnames';
  */
 export type AvatarClassKey = 'avatar';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   (theme: Theme) => ({
     avatar: {
@@ -110,22 +111,25 @@ export function Avatar(props: AvatarProps) {
   );
 
   return (
-    <MaterialAvatar
-      alt={displayName}
-      src={picture}
-      className={avatarClassNames}
-      style={styles}
-    >
-      {displayName && (
-        <Typography
-          variant="h6"
-          component="span"
-          className={avatarTextClassNames}
-          style={fontStyles}
-        >
-          {extractInitials(displayName)}
-        </Typography>
-      )}
-    </MaterialAvatar>
+    <>
+      {/* TODO(backstage-codemod): finish avatar migration manually (complex-name, unknown-size) */}
+      <MaterialAvatar
+        alt={displayName}
+        src={picture}
+        className={avatarClassNames}
+        style={styles}
+      >
+        {displayName && (
+          <Text
+            variant="title-small"
+            as="span"
+            className={avatarTextClassNames}
+            style={fontStyles}
+          >
+            {extractInitials(displayName)}
+          </Text>
+        )}
+      </MaterialAvatar>
+    </>
   );
 }

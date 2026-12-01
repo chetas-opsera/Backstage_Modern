@@ -16,8 +16,8 @@
 
 import { EmptyState } from './EmptyState';
 import { renderInTestApp } from '@backstage/test-utils';
-import Button from '@material-ui/core/Button';
 import { screen } from '@testing-library/react';
+import { Button } from '@backstage/ui';
 
 describe('<EmptyState />', () => {
   it('render EmptyState component with type annotation is missing', async () => {
@@ -25,7 +25,11 @@ describe('<EmptyState />', () => {
       <EmptyState
         missing="field"
         title="Your plugin is missing an annotation"
-        action={<Button aria-label="button">DOCS</Button>}
+        action={
+          <Button variant="tertiary" size="medium" aria-label="button">
+            DOCS
+          </Button>
+        }
       />,
     );
     expect(

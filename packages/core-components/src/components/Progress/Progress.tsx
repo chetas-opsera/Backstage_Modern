@@ -41,6 +41,9 @@ export function Progress(props: PropsWithChildren<LinearProgressProps>) {
       data-testid="progress"
     />
   ) : (
-    <Box display="none" data-testid="progress" />
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box display="none" data-testid="progress" />
+    </>
   );
 }

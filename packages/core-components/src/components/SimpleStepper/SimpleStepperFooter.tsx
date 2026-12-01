@@ -14,17 +14,17 @@
  * limitations under the License.
  */
 import Box from '@material-ui/core/Box';
-import Button from '@material-ui/core/Button';
-import { makeStyles } from '@material-ui/core/styles';
 import { PropsWithChildren, ReactNode, useContext } from 'react';
 
 import { VerticalStepperContext } from './SimpleStepper';
 import { StepActions } from './types';
 import { coreComponentsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { Button } from '@backstage/ui';
 
 export type SimpleStepperFooterClassKey = 'root';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     root: {
@@ -60,7 +60,9 @@ interface BackBtnProps extends CommonBtnProps {
 export const RestartBtn = ({ text, handleClick }: RestartBtnProps) => {
   const { t } = useTranslationRef(coreComponentsTranslationRef);
   return (
-    <Button onClick={handleClick}>{text || t('simpleStepper.reset')}</Button>
+    <Button variant="tertiary" size="medium" onPress={handleClick}>
+      {text || t('simpleStepper.reset')}
+    </Button>
   );
 };
 
@@ -74,11 +76,11 @@ const NextBtn = ({
   const { t } = useTranslationRef(coreComponentsTranslationRef);
   return (
     <Button
-      variant="contained"
-      color="primary"
-      disabled={disabled}
+      variant="primary"
+      isDisabled={disabled}
+      size="medium"
+      onPress={handleClick}
       data-testid={`nextButton-${stepIndex}`}
-      onClick={handleClick}
     >
       {text || (last ? t('simpleStepper.finish') : t('simpleStepper.next'))}
     </Button>
@@ -89,11 +91,11 @@ const SkipBtn = ({ text, handleClick, disabled, stepIndex }: SkipBtnProps) => {
   const { t } = useTranslationRef(coreComponentsTranslationRef);
   return (
     <Button
-      variant="outlined"
-      color="primary"
-      disabled={disabled}
+      variant="secondary"
+      isDisabled={disabled}
+      size="medium"
+      onPress={handleClick}
       data-testid={`skipButton-${stepIndex}`}
-      onClick={handleClick}
     >
       {text || t('simpleStepper.skip')}
     </Button>
@@ -104,9 +106,11 @@ const BackBtn = ({ text, handleClick, disabled, stepIndex }: BackBtnProps) => {
   const { t } = useTranslationRef(coreComponentsTranslationRef);
   return (
     <Button
-      onClick={handleClick}
+      variant="tertiary"
+      isDisabled={disabled}
+      size="medium"
+      onPress={handleClick}
       data-testid={`backButton-${stepIndex}`}
-      disabled={disabled}
     >
       {text || t('simpleStepper.back')}
     </Button>
@@ -161,45 +165,48 @@ export const SimpleStepperFooter = ({
   };
 
   return (
-    <Box className={classes.root}>
-      {[undefined, true].includes(actions.showBack) && stepIndex !== 0 && (
-        <BackBtn
-          text={actions.backText}
-          handleClick={handleBack}
-          disabled={stepIndex === 0}
-          stepIndex={stepIndex}
-        />
-      )}
-      {actions.showSkip && (
-        <SkipBtn
-          text={actions.skipText}
-          handleClick={handleNext}
-          disabled={
-            (!!stepperLength && stepIndex >= stepperLength) ||
-            (!!actions.canSkip && !actions.canSkip())
-          }
-          stepIndex={stepIndex}
-        />
-      )}
-      {[undefined, true].includes(actions.showNext) && (
-        <NextBtn
-          text={actions.nextText}
-          handleClick={handleNext}
-          disabled={
-            (!!stepperLength && stepIndex >= stepperLength) ||
-            (!!actions.canNext && !actions.canNext())
-          }
-          stepIndex={stepIndex}
-        />
-      )}
-      {actions.showRestart && stepIndex !== 0 && (
-        <RestartBtn
-          text={actions.restartText}
-          handleClick={handleRestart}
-          stepIndex={stepIndex}
-        />
-      )}
-      {children}
-    </Box>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box className={classes.root}>
+        {[undefined, true].includes(actions.showBack) && stepIndex !== 0 && (
+          <BackBtn
+            text={actions.backText}
+            handleClick={handleBack}
+            disabled={stepIndex === 0}
+            stepIndex={stepIndex}
+          />
+        )}
+        {actions.showSkip && (
+          <SkipBtn
+            text={actions.skipText}
+            handleClick={handleNext}
+            disabled={
+              (!!stepperLength && stepIndex >= stepperLength) ||
+              (!!actions.canSkip && !actions.canSkip())
+            }
+            stepIndex={stepIndex}
+          />
+        )}
+        {[undefined, true].includes(actions.showNext) && (
+          <NextBtn
+            text={actions.nextText}
+            handleClick={handleNext}
+            disabled={
+              (!!stepperLength && stepIndex >= stepperLength) ||
+              (!!actions.canNext && !actions.canNext())
+            }
+            stepIndex={stepIndex}
+          />
+        )}
+        {actions.showRestart && stepIndex !== 0 && (
+          <RestartBtn
+            text={actions.restartText}
+            handleClick={handleRestart}
+            stepIndex={stepIndex}
+          />
+        )}
+        {children}
+      </Box>
+    </>
   );
 };

@@ -29,6 +29,7 @@ export type GaugeClassKey =
   | 'circle'
   | 'colorUnknown';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     root: {
@@ -184,31 +185,34 @@ export function Gauge(props: GaugeProps) {
   }, [description, hoverRef]);
 
   return (
-    <Box {...{ ref: setHoverRef }} className={classes.root}>
-      <Circle
-        strokeLinecap="butt"
-        percent={asPercentage}
-        strokeWidth={12}
-        trailWidth={12}
-        strokeColor={getColor({
-          palette,
-          value: asPercentage,
-          inverse,
-          max: relativeToMax ? 100 : max,
-        })}
-        className={classes.circle}
-      />
-      {description && isHovering ? (
-        <Box className={classes.description}>{description}</Box>
-      ) : (
-        <Box
-          className={classNames(classes.overlay, {
-            [classes.overlaySmall]: size === 'small',
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box {...{ ref: setHoverRef }} className={classes.root}>
+        <Circle
+          strokeLinecap="butt"
+          percent={asPercentage}
+          strokeWidth={12}
+          trailWidth={12}
+          strokeColor={getColor({
+            palette,
+            value: asPercentage,
+            inverse,
+            max: relativeToMax ? 100 : max,
           })}
-        >
-          {isNaN(value) ? 'N/A' : `${asDisplay}${unit}`}
-        </Box>
-      )}
-    </Box>
+          className={classes.circle}
+        />
+        {description && isHovering ? (
+          <Box className={classes.description}>{description}</Box>
+        ) : (
+          <Box
+            className={classNames(classes.overlay, {
+              [classes.overlaySmall]: size === 'small',
+            })}
+          >
+            {isNaN(value) ? 'N/A' : `${asDisplay}${unit}`}
+          </Box>
+        )}
+      </Box>
+    </>
   );
 }

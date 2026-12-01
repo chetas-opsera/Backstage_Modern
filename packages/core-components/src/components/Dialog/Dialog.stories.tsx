@@ -14,15 +14,18 @@
  * limitations under the License.
  */
 
-import Button from '@material-ui/core/Button';
-import Dialog from '@material-ui/core/Dialog';
-import DialogActions from '@material-ui/core/DialogActions';
-import DialogContent from '@material-ui/core/DialogContent';
-import DialogTitle from '@material-ui/core/DialogTitle';
-import IconButton from '@material-ui/core/IconButton';
-import Typography from '@material-ui/core/Typography';
 import { makeStyles, createStyles, Theme } from '@material-ui/core/styles';
-import CloseIcon from '@material-ui/icons/Close';
+
+import { RiCloseLine as CloseIcon } from '@remixicon/react';
+import {
+  Text,
+  Button,
+  ButtonIcon,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+} from '@backstage/ui';
 
 const meta = {
   title: 'Layout/Dialog',
@@ -32,6 +35,7 @@ const meta = {
 
 export default meta;
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const styles = makeStyles((theme: Theme) =>
   createStyles({
     closeButton: {
@@ -52,47 +56,55 @@ export const Default = {
 
     return (
       <Dialog
+        isOpen={open}
         aria-labelledby="dialog-title"
         aria-describedby="dialog-description"
-        open={open}
       >
-        <DialogTitle id="dialog-title">
+        <DialogHeader>
           Dialog Box Title
-          <IconButton aria-label="close" className={classes.closeButton}>
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent>
-          <Typography>
+          <ButtonIcon
+            icon={<CloseIcon />}
+            variant="tertiary"
+            size="medium"
+            aria-label="close"
+            className={classes.closeButton}
+          />
+        </DialogHeader>
+        <DialogBody>
+          <Text as="p">
             This component is used whenever confirmation of some sort is needed,
             such as:
-          </Typography>
+          </Text>
           <ul>
             <li>
-              <Typography>
+              <Text as="p">
                 Consent to sensitive matters like GDPR, access, etc;
-              </Typography>
+              </Text>
             </li>
             <li>
-              <Typography>
+              <Text as="p">
                 Save, submit, cancel after a form is completed;
-              </Typography>
+              </Text>
             </li>
             <li>
-              <Typography>Alert message;</Typography>
+              <Text as="p">Alert message;</Text>
             </li>
             <li>
-              <Typography>Buttons are optional.</Typography>
+              <Text as="p">Buttons are optional.</Text>
             </li>
           </ul>
-          <Typography>
+          <Text as="p">
             The color for the secondary button is the same as the primary.
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button color="primary">Secondary action</Button>
-          <Button color="primary">Primary action</Button>
-        </DialogActions>
+          </Text>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="tertiary" size="medium">
+            Secondary action
+          </Button>
+          <Button variant="tertiary" size="medium">
+            Primary action
+          </Button>
+        </DialogFooter>
       </Dialog>
     );
   },

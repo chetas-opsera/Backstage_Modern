@@ -14,11 +14,10 @@
  * limitations under the License.
  */
 
-import Grid from '@material-ui/core/Grid';
-import Typography from '@material-ui/core/Typography';
 import { PropsWithChildren, useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { CardTab, TabbedCard } from './TabbedCard';
+import { Text, Grid } from '@backstage/ui';
 
 const cardContentStyle = { height: 200, width: 500 };
 
@@ -31,9 +30,12 @@ export default {
   component: TabbedCard,
   decorators: [
     (storyFn: () => JSX.Element) => (
-      <Grid container spacing={4}>
-        <Grid item>{storyFn()}</Grid>
-      </Grid>
+      <Grid.Root columns={{ sm: '12' }} gap="8">
+        <>
+          {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+          <Grid item>{storyFn()}</Grid>
+        </>
+      </Grid.Root>
     ),
   ],
   tags: ['!manifest'],
@@ -91,7 +93,7 @@ export const WithControlledTabValue = () => {
 
   return (
     <Wrapper>
-      <Typography component="span">Selected tab is {selectedTab}</Typography>
+      <Text as="span">Selected tab is {selectedTab}</Text>
 
       <TabbedCard
         value={selectedTab}

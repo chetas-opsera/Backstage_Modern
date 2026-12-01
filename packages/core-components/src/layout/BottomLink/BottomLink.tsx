@@ -14,13 +14,12 @@
  * limitations under the License.
  */
 
-import Box from '@material-ui/core/Box';
 import Divider from '@material-ui/core/Divider';
-import { makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
-import ArrowIcon from '@material-ui/icons/ArrowForward';
+
 import { MouseEvent } from 'react';
 import { Link } from '../../components/Link';
+import { RiArrowRightLine as ArrowIcon } from '@remixicon/react';
+import { Text, Flex } from '@backstage/ui';
 
 /**
  * @public
@@ -29,6 +28,7 @@ import { Link } from '../../components/Link';
  */
 export type BottomLinkClassKey = 'root' | 'boxTitle' | 'arrow';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     root: {
@@ -70,18 +70,21 @@ export function BottomLink(props: BottomLinkProps) {
   const classes = useStyles();
 
   return (
-    <Box>
-      <Divider />
-      <Link to={link} onClick={onClick} underline="none">
-        <Box display="flex" alignItems="center" className={classes.root}>
-          <Box className={classes.boxTitle} fontWeight="fontWeightBold" m={1}>
-            <Typography>
-              <strong>{title}</strong>
-            </Typography>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box>
+        <Divider />
+        <Link to={link} onClick={onClick} underline="none">
+          <Box display="flex" alignItems="center" className={classes.root}>
+            <Box className={classes.boxTitle} fontWeight="fontWeightBold" m={1}>
+              <Text as="p">
+                <strong>{title}</strong>
+              </Text>
+            </Box>
+            <ArrowIcon className={classes.arrow} />
           </Box>
-          <ArrowIcon className={classes.arrow} />
-        </Box>
-      </Link>
-    </Box>
+        </Link>
+      </Box>
+    </>
   );
 }

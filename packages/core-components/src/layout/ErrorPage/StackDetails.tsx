@@ -13,13 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import Typography from '@material-ui/core/Typography';
 import { useState } from 'react';
 import { Link } from '../../components/Link';
 import { CodeSnippet } from '../../components';
-import { makeStyles } from '@material-ui/core/styles';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { coreComponentsTranslationRef } from '../../translation';
+import { Text } from '@backstage/ui';
 
 interface IStackDetailsProps {
   stack: string;
@@ -28,6 +27,7 @@ interface IStackDetailsProps {
 /** @public */
 export type StackDetailsClassKey = 'title';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     title: {
@@ -56,21 +56,21 @@ export function StackDetails(props: IStackDetailsProps) {
 
   if (!detailsOpen) {
     return (
-      <Typography variant="h6" className={classes.title}>
+      <Text variant="title-small" as="h6" className={classes.title}>
         <Link to="#" onClick={() => setDetailsOpen(true)}>
           {t('errorPage.showMoreDetails')}
         </Link>
-      </Typography>
+      </Text>
     );
   }
 
   return (
     <>
-      <Typography variant="h6" className={classes.title}>
+      <Text variant="title-small" as="h6" className={classes.title}>
         <Link to="#" onClick={() => setDetailsOpen(false)}>
           {t('errorPage.showLessDetails')}
         </Link>
-      </Typography>
+      </Text>
       <CodeSnippet
         text={stack}
         language="text"

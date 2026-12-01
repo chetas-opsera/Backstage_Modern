@@ -18,11 +18,11 @@ import { ReactNode, useMemo } from 'react';
 import { useApi, storageApiRef } from '@backstage/core-plugin-api';
 import useObservable from 'react-use/esm/useObservable';
 import classNames from 'classnames';
-import { makeStyles } from '@material-ui/core/styles';
 import Snackbar from '@material-ui/core/Snackbar';
 import SnackbarContent from '@material-ui/core/SnackbarContent';
 import IconButton from '@material-ui/core/IconButton';
-import Close from '@material-ui/icons/Close';
+
+import { RiCloseLine as Close } from '@remixicon/react';
 
 /** @public */
 export type DismissableBannerClassKey =
@@ -40,6 +40,7 @@ export type DismissableBannerClassKey =
  */
 export type DismissbleBannerClassKey = DismissableBannerClassKey;
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     root: {
@@ -137,14 +138,17 @@ export const DismissableBanner = (props: Props) => {
         }}
         message={message}
         action={[
-          <IconButton
-            key="dismiss"
-            title="Permanently dismiss this message"
-            className={classes.button}
-            onClick={handleClick}
-          >
-            <Close className={classes.icon} />
-          </IconButton>,
+          <>
+            {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+            <IconButton
+              key="dismiss"
+              title="Permanently dismiss this message"
+              className={classes.button}
+              onClick={handleClick}
+            >
+              <Close className={classes.icon} />
+            </IconButton>
+          </>,
         ]}
       />
     </Snackbar>

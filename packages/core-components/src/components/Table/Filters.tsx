@@ -15,14 +15,13 @@
  */
 
 import Box from '@material-ui/core/Box';
-import Button from '@material-ui/core/Button';
-import { makeStyles } from '@material-ui/core/styles';
 import { useEffect, useState } from 'react';
 
 import { Select } from '../Select';
 import { SelectProps } from '../Select/Select';
 import { coreComponentsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { Button } from '@backstage/ui';
 
 export type TableFiltersClassKey =
   | 'root'
@@ -34,6 +33,7 @@ export type TableFiltersClassKey =
   | 'heder'
   | 'filters';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useFilterStyles = makeStyles(
   theme => ({
     root: {
@@ -112,30 +112,33 @@ export const Filters = (props: Props) => {
 
   // As material table doesn't provide a way to add a column filter tab we will make our own filter logic
   return (
-    <Box className={classes.root}>
-      <Box className={`${classes.header} ${classes.heder}`}>
-        <Box className={classes.value}>{t('table.filter.title')}</Box>
-        <Button color="primary" onClick={handleClick}>
-          {t('table.filter.clearAll')}
-        </Button>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box className={classes.root}>
+        <Box className={`${classes.header} ${classes.heder}`}>
+          <Box className={classes.value}>{t('table.filter.title')}</Box>
+          <Button variant="tertiary" size="medium" onPress={handleClick}>
+            {t('table.filter.clearAll')}
+          </Button>
+        </Box>
+        <Box className={classes.filters}>
+          {!!props.filters?.length &&
+            props.filters.map(filter => (
+              <Select
+                triggerReset={reset}
+                key={filter.element.label}
+                {...(filter.element as SelectProps)}
+                selected={selectedFilters[filter.element.label]}
+                onChange={el =>
+                  setSelectedFilters({
+                    ...selectedFilters,
+                    [filter.element.label]: el as any,
+                  })
+                }
+              />
+            ))}
+        </Box>
       </Box>
-      <Box className={classes.filters}>
-        {!!props.filters?.length &&
-          props.filters.map(filter => (
-            <Select
-              triggerReset={reset}
-              key={filter.element.label}
-              {...(filter.element as SelectProps)}
-              selected={selectedFilters[filter.element.label]}
-              onChange={el =>
-                setSelectedFilters({
-                  ...selectedFilters,
-                  [filter.element.label]: el as any,
-                })
-              }
-            />
-          ))}
-      </Box>
-    </Box>
+    </>
   );
 };

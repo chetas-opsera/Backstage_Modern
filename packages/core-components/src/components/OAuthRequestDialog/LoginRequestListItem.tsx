@@ -18,8 +18,6 @@ import { makeStyles } from '@material-ui/core/styles';
 import ListItem from '@material-ui/core/ListItem';
 import ListItemAvatar from '@material-ui/core/ListItemAvatar';
 import ListItemText from '@material-ui/core/ListItemText';
-import Typography from '@material-ui/core/Typography';
-import Button from '@material-ui/core/Button';
 import { createElement, isValidElement, useState } from 'react';
 import { toError } from '@backstage/errors';
 import {
@@ -30,7 +28,7 @@ import {
 } from '@backstage/core-plugin-api';
 import { coreComponentsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
-import Box from '@material-ui/core/Box';
+import { Text, Button, Flex } from '@backstage/ui';
 
 export type LoginRequestListItemClassKey = 'root';
 
@@ -83,43 +81,46 @@ const LoginRequestListItem = ({ request, busy, setBusy }: RowProps) => {
       : createElement(providerIcon as IconComponent, { fontSize: 'large' });
 
   return (
-    <ListItem disabled={busy} classes={{ root: classes.root }}>
-      <ListItemAvatar>{iconElement ?? <></>}</ListItemAvatar>
-      <Box display="flex" alignItems="center" flex={1}>
-        <Box flex={1}>
-          <ListItemText
-            primary={request.provider.title}
-            secondary={
-              <>
-                {message && (
-                  <Typography
-                    variant="subtitle2"
-                    component="span"
-                    display="block"
-                    color="textSecondary"
-                  >
-                    {message}
-                  </Typography>
-                )}
-                {error && (
-                  <Typography component="span" display="block" color="error">
-                    {error}
-                  </Typography>
-                )}
-              </>
-            }
-          />
-        </Box>
-        <Button
-          color="primary"
-          variant="contained"
-          onClick={handleContinue}
-          className={classes.button}
-        >
-          {t('oauthRequestDialog.login')}
-        </Button>
-      </Box>
-    </ListItem>
+    <>
+      {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+      <ListItem disabled={busy} classes={{ root: classes.root }}>
+        <ListItemAvatar>{iconElement ?? <></>}</ListItemAvatar>
+        <Flex align="center" flex={1}>
+          <Box flex={1}>
+            <ListItemText
+              primary={request.provider.title}
+              secondary={
+                <>
+                  {message && (
+                    <Text
+                      variant="body-medium"
+                      color="secondary"
+                      as="span"
+                      display="block"
+                    >
+                      {message}
+                    </Text>
+                  )}
+                  {error && (
+                    <Text color="danger" as="span" display="block">
+                      {error}
+                    </Text>
+                  )}
+                </>
+              }
+            />
+          </Box>
+          <Button
+            variant="primary"
+            size="medium"
+            onPress={handleContinue}
+            className={classes.button}
+          >
+            {t('oauthRequestDialog.login')}
+          </Button>
+        </Flex>
+      </ListItem>
+    </>
   );
 };
 

@@ -16,6 +16,7 @@
 
 import { IconComponent, useApp } from '@backstage/core-plugin-api';
 import MuiBrokenImageIcon from '@material-ui/icons/BrokenImage';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import { ComponentProps } from 'react';
 
 /**

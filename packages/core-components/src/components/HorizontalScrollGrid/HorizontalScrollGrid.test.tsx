@@ -35,8 +35,14 @@ describe('<HorizontalScrollGrid />', () => {
   it('renders without exploding', async () => {
     const rendered = await renderInTestApp(
       <HorizontalScrollGrid>
-        <Grid item>item1</Grid>
-        <Grid item>item2</Grid>
+        <>
+          {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+          <Grid item>item1</Grid>
+        </>
+        <>
+          {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+          <Grid item>item2</Grid>
+        </>
       </HorizontalScrollGrid>,
     );
     rendered.getByText('item1');
@@ -64,12 +70,18 @@ describe('<HorizontalScrollGrid />', () => {
 
     const rendered = await renderInTestApp(
       <HorizontalScrollGrid>
-        <Grid item style={{ minWidth: 200 }}>
-          item1
-        </Grid>
-        <Grid item style={{ minWidth: 200 }}>
-          item2
-        </Grid>
+        <>
+          {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+          <Grid item style={{ minWidth: 200 }}>
+            item1
+          </Grid>
+        </>
+        <>
+          {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+          <Grid item style={{ minWidth: 200 }}>
+            item2
+          </Grid>
+        </>
       </HorizontalScrollGrid>,
     );
 

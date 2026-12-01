@@ -16,8 +16,8 @@
 
 import { fireEvent, screen } from '@testing-library/react';
 import { renderInTestApp } from '@backstage/test-utils';
-import Typography from '@material-ui/core/Typography';
 import { WarningPanel, WarningProps } from './WarningPanel';
+import { Text } from '@backstage/ui';
 
 const propsTitle: WarningProps = { title: 'Mock title' };
 const propsTitleMessage: WarningProps = {
@@ -48,7 +48,7 @@ describe('<WarningPanel />', () => {
   it('renders title and children', async () => {
     await renderInTestApp(
       <WarningPanel {...propsTitle}>
-        <Typography>Java stacktrace</Typography>
+        <Text as="p">Java stacktrace</Text>
       </WarningPanel>,
     );
     expect(screen.getByText('Java stacktrace')).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('<WarningPanel />', () => {
   it('renders title, message, and children', async () => {
     await renderInTestApp(
       <WarningPanel {...propsTitleMessage}>
-        <Typography>Java stacktrace</Typography>
+        <Text as="p">Java stacktrace</Text>
       </WarningPanel>,
     );
     expect(screen.getByText('Warning: Mock title')).toBeInTheDocument();

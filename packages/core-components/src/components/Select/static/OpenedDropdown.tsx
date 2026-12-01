@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { makeStyles, createStyles } from '@material-ui/core/styles';
 import SvgIcon from '@material-ui/core/SvgIcon';
 
 /**
@@ -22,6 +21,7 @@ import SvgIcon from '@material-ui/core/SvgIcon';
  */
 export type OpenedDropdownClassKey = 'icon';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme =>
     createStyles({

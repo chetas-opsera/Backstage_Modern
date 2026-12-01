@@ -14,14 +14,13 @@
  * limitations under the License.
  */
 
-import Grid from '@material-ui/core/Grid';
-import { makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import { EmptyStateImage } from './EmptyStateImage';
+import { Text, Grid } from '@backstage/ui';
 
 /** @public */
 export type EmptyStateClassKey = 'root' | 'action' | 'imageContainer';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     root: {
@@ -55,34 +54,41 @@ export function EmptyState(props: Props) {
   const { title, description, missing, action } = props;
   const classes = useStyles();
   return (
-    <Grid
-      container
-      direction="row"
-      justifyContent="space-around"
-      alignItems="flex-start"
-      className={classes.root}
-      spacing={2}
-    >
-      <Grid item xs={12} md={6}>
-        <Grid container direction="column">
-          <Grid item xs>
-            <Typography variant="h5">{title}</Typography>
-          </Grid>
-          <Grid item xs>
-            <Typography variant="body1">{description}</Typography>
-          </Grid>
-          <Grid item xs className={classes.action}>
-            {action}
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Grid
+        container
+        direction="row"
+        justifyContent="space-around"
+        alignItems="flex-start"
+        className={classes.root}
+        spacing={2}
+      >
+        <Grid item xs={12} md={6}>
+          <Grid container direction="column">
+            <Grid item xs>
+              <Text variant="title-x-small" as="h5">
+                {title}
+              </Text>
+            </Grid>
+            <Grid item xs>
+              <Text variant="body-medium" as="p">
+                {description}
+              </Text>
+            </Grid>
+            <Grid item xs className={classes.action}>
+              {action}
+            </Grid>
           </Grid>
         </Grid>
+        <Grid item xs={12} md={6} className={classes.imageContainer}>
+          {typeof missing === 'string' ? (
+            <EmptyStateImage missing={missing} />
+          ) : (
+            missing.customImage
+          )}
+        </Grid>
       </Grid>
-      <Grid item xs={12} md={6} className={classes.imageContainer}>
-        {typeof missing === 'string' ? (
-          <EmptyStateImage missing={missing} />
-        ) : (
-          missing.customImage
-        )}
-      </Grid>
-    </Grid>
+    </>
   );
 }

@@ -16,18 +16,19 @@
 
 import { useContext, useState } from 'react';
 import { resolvePath, useLocation, useResolvedPath } from 'react-router-dom';
-import { makeStyles } from '@material-ui/core/styles';
 import Tooltip from '@material-ui/core/Tooltip';
-import Typography from '@material-ui/core/Typography';
 import { Link } from '../../components/Link';
 import { IconComponent } from '@backstage/core-plugin-api';
 import classnames from 'classnames';
-import ArrowDropDownIcon from '@material-ui/icons/ArrowDropDown';
-import ArrowDropUpIcon from '@material-ui/icons/ArrowDropUp';
+
 import { SidebarItemWithSubmenuContext } from './config';
 import { isLocationMatch } from './utils';
 import Box from '@material-ui/core/Box';
-import Button from '@material-ui/core/Button';
+import {
+  RiArrowDownSLine as ArrowDropDownIcon,
+  RiArrowUpSLine as ArrowDropUpIcon,
+} from '@remixicon/react';
+import { Text, Button } from '@backstage/ui';
 
 /** @public */
 export type SidebarSubmenuItemClassKey =
@@ -41,6 +42,7 @@ export type SidebarSubmenuItemClassKey =
   | 'dropdownItem'
   | 'textContent';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     item: {
@@ -179,104 +181,117 @@ export const SidebarSubmenuItem = (props: SidebarSubmenuItemProps) => {
       return isActive;
     });
     return (
-      <Box className={classes.itemContainer}>
-        <Tooltip title={title} enterDelay={500} enterNextDelay={500}>
-          <Button
-            role="button"
-            onClick={handleClickDropdown}
-            onTouchStart={e => e.stopPropagation()}
-            className={classnames(
-              classes.item,
-              classes.dropdownButton,
-              isActive ? classes.selected : undefined,
-            )}
-          >
-            {Icon && <Icon fontSize="small" />}
-            <Typography
-              variant="subtitle1"
-              component="span"
-              className={classes.label}
-            >
-              {title}
-              <br />
-              {subtitle && (
-                <Typography
-                  variant="caption"
-                  component="span"
-                  className={classes.subtitle}
-                >
-                  {subtitle}
-                </Typography>
-              )}
-            </Typography>
-            {showDropDown ? (
-              <ArrowDropUpIcon className={classes.dropdownArrow} />
-            ) : (
-              <ArrowDropDownIcon className={classes.dropdownArrow} />
-            )}
-          </Button>
-        </Tooltip>
-        {dropdownItems && showDropDown && (
-          <Box className={classes.dropdown}>
-            {dropdownItems.map((object, key) => (
-              <Tooltip
-                key={key}
-                title={object.title}
-                enterDelay={500}
-                enterNextDelay={500}
+      <>
+        {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+        <Box className={classes.itemContainer}>
+          <>
+            {/* TODO(backstage-codemod): finish tooltip migration manually */}
+            <Tooltip title={title} enterDelay={500} enterNextDelay={500}>
+              <Button
+                variant="tertiary"
+                size="medium"
+                onPress={handleClickDropdown}
+                role="button"
+                onTouchStart={e => e.stopPropagation()}
+                className={classnames(
+                  classes.item,
+                  classes.dropdownButton,
+                  isActive ? classes.selected : undefined,
+                )}
               >
-                <Link
-                  to={object.to}
-                  underline="none"
-                  className={classes.dropdownItem}
-                  onClick={closeSubmenu}
-                  onTouchStart={e => e.stopPropagation()}
+                {Icon && <Icon fontSize="small" />}
+                <Text
+                  variant="title-x-small"
+                  as="span"
+                  className={classes.label}
                 >
-                  <Typography component="span" className={classes.textContent}>
-                    {object.title}
-                  </Typography>
-                </Link>
-              </Tooltip>
-            ))}
-          </Box>
-        )}
-      </Box>
+                  {title}
+                  <br />
+                  {subtitle && (
+                    <Typography
+                      variant="caption"
+                      component="span"
+                      className={classes.subtitle}
+                    >
+                      {subtitle}
+                    </Typography>
+                  )}
+                </Text>
+                {showDropDown ? (
+                  <ArrowDropUpIcon className={classes.dropdownArrow} />
+                ) : (
+                  <ArrowDropDownIcon className={classes.dropdownArrow} />
+                )}
+              </Button>
+            </Tooltip>
+          </>
+          {dropdownItems && showDropDown && (
+            <Box className={classes.dropdown}>
+              {dropdownItems.map((object, key) => (
+                <>
+                  {/* TODO(backstage-codemod): finish tooltip migration manually */}
+                  <Tooltip
+                    key={key}
+                    title={object.title}
+                    enterDelay={500}
+                    enterNextDelay={500}
+                  >
+                    <Link
+                      to={object.to}
+                      underline="none"
+                      className={classes.dropdownItem}
+                      onClick={closeSubmenu}
+                      onTouchStart={e => e.stopPropagation()}
+                    >
+                      <Text as="span" className={classes.textContent}>
+                        {object.title}
+                      </Text>
+                    </Link>
+                  </Tooltip>
+                </>
+              ))}
+            </Box>
+          )}
+        </Box>
+      </>
     );
   }
 
   return (
-    <Box className={classes.itemContainer}>
-      <Tooltip title={title} enterDelay={500} enterNextDelay={500}>
-        <Link
-          to={to!}
-          underline="none"
-          className={classnames(
-            classes.item,
-            isActive ? classes.selected : undefined,
-          )}
-          onClick={closeSubmenu}
-          onTouchStart={e => e.stopPropagation()}
-        >
-          {Icon && <Icon fontSize="small" />}
-          <Typography
-            variant="subtitle1"
-            component="span"
-            className={classes.label}
-          >
-            {title}
-            <br />
-            {subtitle && (
-              <Typography
-                variant="caption"
-                component="span"
-                className={classes.subtitle}
-              >
-                {subtitle}
-              </Typography>
-            )}
-          </Typography>
-        </Link>
-      </Tooltip>
-    </Box>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box className={classes.itemContainer}>
+        <>
+          {/* TODO(backstage-codemod): finish tooltip migration manually */}
+          <Tooltip title={title} enterDelay={500} enterNextDelay={500}>
+            <Link
+              to={to!}
+              underline="none"
+              className={classnames(
+                classes.item,
+                isActive ? classes.selected : undefined,
+              )}
+              onClick={closeSubmenu}
+              onTouchStart={e => e.stopPropagation()}
+            >
+              {Icon && <Icon fontSize="small" />}
+              <Text variant="title-x-small" as="span" className={classes.label}>
+                {title}
+                <br />
+                {subtitle && (
+                  <Typography
+                    variant="caption"
+                    component="span"
+                    className={classes.subtitle}
+                  >
+                    {subtitle}
+                  </Typography>
+                )}
+              </Text>
+            </Link>
+          </Tooltip>
+        </>
+      </Box>
+    </>
   );
 };

@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import { makeStyles } from '@material-ui/core/styles';
 import List from '@material-ui/core/List';
 import ListItem from '@material-ui/core/ListItem';
 import ListItemText from '@material-ui/core/ListItemText';
@@ -25,6 +24,7 @@ import { WarningPanel } from '../WarningPanel';
 /** @public */
 export type ErrorPanelClassKey = 'text' | 'divider';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     text: {
@@ -58,33 +58,42 @@ const ErrorList = ({
 
   return (
     <List dense>
-      <ListItem alignItems="flex-start">
-        <ListItemText
-          classes={{ secondary: classes.text }}
-          primary="Error"
-          secondary={error}
-        />
-        <CopyTextButton text={error} />
-      </ListItem>
-
-      <ListItem alignItems="flex-start">
-        <ListItemText
-          classes={{ secondary: classes.text }}
-          primary="Message"
-          secondary={message}
-        />
-        <CopyTextButton text={message} />
-      </ListItem>
-
-      {stack && (
+      <>
+        {/* TODO(backstage-codemod): verify nonstandard list row manually */}
         <ListItem alignItems="flex-start">
           <ListItemText
             classes={{ secondary: classes.text }}
-            primary="Stack Trace"
-            secondary={stack}
+            primary="Error"
+            secondary={error}
           />
-          <CopyTextButton text={stack} />
+          <CopyTextButton text={error} />
         </ListItem>
+      </>
+
+      <>
+        {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+        <ListItem alignItems="flex-start">
+          <ListItemText
+            classes={{ secondary: classes.text }}
+            primary="Message"
+            secondary={message}
+          />
+          <CopyTextButton text={message} />
+        </ListItem>
+      </>
+
+      {stack && (
+        <>
+          {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+          <ListItem alignItems="flex-start">
+            <ListItemText
+              classes={{ secondary: classes.text }}
+              primary="Stack Trace"
+              secondary={stack}
+            />
+            <CopyTextButton text={stack} />
+          </ListItem>
+        </>
       )}
 
       {children}

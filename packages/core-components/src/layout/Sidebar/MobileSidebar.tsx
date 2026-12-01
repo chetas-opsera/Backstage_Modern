@@ -20,9 +20,7 @@ import Box from '@material-ui/core/Box';
 import IconButton from '@material-ui/core/IconButton';
 import { Theme, makeStyles } from '@material-ui/core/styles';
 import Drawer from '@material-ui/core/Drawer';
-import Typography from '@material-ui/core/Typography';
-import CloseIcon from '@material-ui/icons/Close';
-import MenuIcon from '@material-ui/icons/Menu';
+
 import { orderBy } from 'lodash';
 import {
   useEffect,
@@ -37,6 +35,11 @@ import { SidebarOpenStateProvider } from './SidebarOpenStateContext';
 import { SidebarGroup } from './SidebarGroup';
 import { SidebarConfigContext, SidebarConfig } from './config';
 import { MobileSidebarContext } from './MobileSidebarContext';
+import {
+  RiCloseLine as CloseIcon,
+  RiMenuLine as MenuIcon,
+} from '@remixicon/react';
+import { Text } from '@backstage/ui';
 
 /**
  * Props of MobileSidebar
@@ -57,6 +60,7 @@ type OverlayMenuProps = {
   children?: ReactNode;
 };
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles<Theme, { sidebarConfig: SidebarConfig }>(
   theme => ({
     root: {
@@ -132,16 +136,27 @@ const OverlayMenu = ({
         paperAnchorBottom: classes.overlay,
       }}
     >
-      <Box className={classes.overlayHeader}>
-        <Typography variant="h3">{label}</Typography>
-        <IconButton
-          onClick={onClose}
-          classes={{ root: classes.overlayHeaderClose }}
-        >
-          <CloseIcon />
-        </IconButton>
-      </Box>
-      <Box component="nav">{children}</Box>
+      <>
+        {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+        <Box className={classes.overlayHeader}>
+          <Text variant="title-small" as="h3">
+            {label}
+          </Text>
+          <>
+            {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+            <IconButton
+              onClick={onClose}
+              classes={{ root: classes.overlayHeaderClose }}
+            >
+              <CloseIcon />
+            </IconButton>
+          </>
+        </Box>
+      </>
+      <>
+        {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+        <Box component="nav">{children}</Box>
+      </>
     </Drawer>
   );
 };

@@ -18,15 +18,17 @@ import { KeyboardEvent } from 'react';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import IconButton from '@material-ui/core/IconButton';
 import TextField from '@material-ui/core/TextField';
-import Typography from '@material-ui/core/Typography';
-import ChevronLeftIcon from '@material-ui/icons/ChevronLeft';
-import ChevronRightIcon from '@material-ui/icons/ChevronRight';
-import FilterListIcon from '@material-ui/icons/FilterList';
-import GetApp from '@material-ui/icons/GetApp';
-import FileCopyIcon from '@material-ui/icons/FileCopy';
-import ToolTip from '@material-ui/core/Tooltip';
+
 import { coreComponentsTranslationRef } from '../../translation';
 import { LogViewerSearch } from './useLogViewerSearch';
+import {
+  RiArrowLeftSLine as ChevronLeftIcon,
+  RiArrowRightSLine as ChevronRightIcon,
+  RiDownloadLine as GetApp,
+  RiFileCopyLine as FileCopyIcon,
+  RiFilterLine as FilterListIcon,
+} from '@remixicon/react';
+import { Text, ButtonIcon, Tooltip, TooltipTrigger } from '@backstage/ui';
 
 export interface LogViewerControlsProps extends LogViewerSearch {
   onDownloadLog?: () => void;
@@ -52,53 +54,67 @@ export function LogViewerControls(props: LogViewerControlsProps) {
     <>
       {resultCount !== undefined && (
         <>
-          <IconButton size="small" onClick={() => resultIndexStep(true)}>
-            <ChevronLeftIcon />
-          </IconButton>
-          <Typography>
+          <>
+            {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+            <IconButton size="small" onClick={() => resultIndexStep(true)}>
+              <ChevronLeftIcon />
+            </IconButton>
+          </>
+          <Text as="p">
             {Math.min(resultIndex + 1, resultCount)}/{resultCount}
-          </Typography>
-          <IconButton size="small" onClick={() => resultIndexStep()}>
-            <ChevronRightIcon />
-          </IconButton>
+          </Text>
+          <>
+            {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+            <IconButton size="small" onClick={() => resultIndexStep()}>
+              <ChevronRightIcon />
+            </IconButton>
+          </>
         </>
       )}
-      <TextField
-        size="small"
-        variant="standard"
-        placeholder={t('logViewer.searchField.placeholder')}
-        value={props.searchInput}
-        onKeyPress={handleKeyPress}
-        onChange={e => props.setSearchInput(e.target.value)}
-      />
-      <IconButton size="small" onClick={toggleShouldFilter}>
-        {props.shouldFilter ? (
-          <FilterListIcon color="primary" />
-        ) : (
-          <FilterListIcon color="disabled" />
-        )}
-      </IconButton>
+      <>
+        {/* TODO(backstage-codemod): finish TextField migration manually (variant) */}
+        <TextField
+          size="small"
+          variant="standard"
+          placeholder={t('logViewer.searchField.placeholder')}
+          value={props.searchInput}
+          onKeyPress={handleKeyPress}
+          onChange={e => props.setSearchInput(e.target.value)}
+        />
+      </>
+      <>
+        {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+        <IconButton size="small" onClick={toggleShouldFilter}>
+          {props.shouldFilter ? (
+            <FilterListIcon color="primary" />
+          ) : (
+            <FilterListIcon color="disabled" />
+          )}
+        </IconButton>
+      </>
       {Boolean(props?.onCopyLog) ? (
-        <ToolTip title={t('logViewer.copyBtn.tooltip')}>
-          <IconButton
-            aria-label={t('logViewer.copyBtn.tooltip')}
+        <TooltipTrigger>
+          <ButtonIcon
+            icon={<FileCopyIcon />}
+            variant="tertiary"
             size="small"
-            onClick={props.onCopyLog}
-          >
-            <FileCopyIcon />
-          </IconButton>
-        </ToolTip>
+            aria-label={t('logViewer.copyBtn.tooltip')}
+            onPress={props.onCopyLog}
+          />
+          <Tooltip>logViewer.copyBtn.tooltip</Tooltip>
+        </TooltipTrigger>
       ) : null}
       {Boolean(props?.onDownloadLog) ? (
-        <ToolTip title={t('logViewer.downloadBtn.tooltip')}>
-          <IconButton
-            aria-label={t('logViewer.downloadBtn.tooltip')}
+        <TooltipTrigger>
+          <ButtonIcon
+            icon={<GetApp />}
+            variant="tertiary"
             size="small"
-            onClick={props.onDownloadLog}
-          >
-            <GetApp />
-          </IconButton>
-        </ToolTip>
+            aria-label={t('logViewer.downloadBtn.tooltip')}
+            onPress={props.onDownloadLog}
+          />
+          <Tooltip>logViewer.downloadBtn.tooltip</Tooltip>
+        </TooltipTrigger>
       ) : null}
     </>
   );

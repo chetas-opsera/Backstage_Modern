@@ -15,15 +15,17 @@
  */
 
 import Button from '@material-ui/core/Button';
-import Dialog from '@material-ui/core/Dialog';
-import DialogActions from '@material-ui/core/DialogActions';
-import DialogContent from '@material-ui/core/DialogContent';
-import DialogContentText from '@material-ui/core/DialogContentText';
-import DialogTitle from '@material-ui/core/DialogTitle';
 import { useEffect } from 'react';
 import { IIdleTimer } from 'react-idle-timer';
 import { coreComponentsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import {
+  Text,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+} from '@backstage/ui';
 
 export interface StillTherePromptProps {
   idleTimer: IIdleTimer;
@@ -67,27 +69,30 @@ export const StillTherePrompt = (props: StillTherePromptProps) => {
   const seconds = timeTillPrompt > 1 ? 'seconds' : 'second';
 
   return (
-    <Dialog open={open} data-testid="inactivity-prompt-dialog">
-      <DialogTitle>{t('autoLogout.stillTherePrompt.title')}</DialogTitle>
-      <DialogContent>
-        <DialogContentText>
+    <Dialog isOpen={open} data-testid="inactivity-prompt-dialog">
+      <DialogHeader>{t('autoLogout.stillTherePrompt.title')}</DialogHeader>
+      <DialogBody>
+        <Text as="p">
           You are about to be disconnected in{' '}
           <b>
             {Math.ceil(remainingTime / 1000)} {seconds}
           </b>
           . Are you still there?
-        </DialogContentText>
-      </DialogContent>
-      <DialogActions>
-        <Button
-          onClick={handleStillHere}
-          color="secondary"
-          variant="contained"
-          size="small"
-        >
-          {t('autoLogout.stillTherePrompt.buttonText')}
-        </Button>
-      </DialogActions>
+        </Text>
+      </DialogBody>
+      <DialogFooter>
+        <>
+          {/* TODO(backstage-codemod): verify Button intent manually (color-secondary) */}
+          <Button
+            onClick={handleStillHere}
+            color="secondary"
+            variant="contained"
+            size="small"
+          >
+            {t('autoLogout.stillTherePrompt.buttonText')}
+          </Button>
+        </>
+      </DialogFooter>
     </Dialog>
   );
 };

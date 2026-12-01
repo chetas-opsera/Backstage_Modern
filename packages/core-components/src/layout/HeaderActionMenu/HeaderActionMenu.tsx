@@ -23,8 +23,9 @@ import ListItemText, {
   ListItemTextProps,
 } from '@material-ui/core/ListItemText';
 import Popover from '@material-ui/core/Popover';
-import MoreVert from '@material-ui/icons/MoreVert';
+
 import { useTheme } from '@material-ui/core/styles';
+import { RiMore2Line as MoreVert } from '@remixicon/react';
 
 /**
  * @public
@@ -48,19 +49,22 @@ const ActionItem = ({
 }: HeaderActionMenuItem) => {
   return (
     <Fragment>
-      <ListItem
-        data-testid="header-action-item"
-        disabled={disabled}
-        button
-        onClick={event => {
-          if (onClick) {
-            onClick(event);
-          }
-        }}
-      >
-        {icon && <ListItemIcon>{icon}</ListItemIcon>}
-        <ListItemText primary={label} secondary={secondaryLabel} />
-      </ListItem>
+      <>
+        {/* TODO(backstage-codemod): verify nonstandard list row manually */}
+        <ListItem
+          data-testid="header-action-item"
+          disabled={disabled}
+          button
+          onClick={event => {
+            if (onClick) {
+              onClick(event);
+            }
+          }}
+        >
+          {icon && <ListItemIcon>{icon}</ListItemIcon>}
+          <ListItemText primary={label} secondary={secondaryLabel} />
+        </ListItem>
+      </>
     </Fragment>
   );
 };
@@ -92,35 +96,41 @@ export function HeaderActionMenu(props: HeaderActionMenuProps) {
 
   return (
     <Fragment>
-      <IconButton
-        onClick={() => setOpen(true)}
-        data-testid="header-action-menu"
-        ref={anchorElRef}
-        style={{
-          color: white,
-          height: 56,
-          width: 56,
-          marginRight: -4,
-          padding: 0,
-        }}
-      >
-        <MoreVert />
-      </IconButton>
-      <Popover
-        open={open}
-        anchorEl={anchorElRef.current}
-        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-        onClose={() => setOpen(false)}
-      >
-        <List>
-          {actionItems.map((actionItem, i) => {
-            return (
-              <ActionItem key={`header-action-menu-${i}`} {...actionItem} />
-            );
-          })}
-        </List>
-      </Popover>
+      <>
+        {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
+        <IconButton
+          onClick={() => setOpen(true)}
+          data-testid="header-action-menu"
+          ref={anchorElRef}
+          style={{
+            color: white,
+            height: 56,
+            width: 56,
+            marginRight: -4,
+            padding: 0,
+          }}
+        >
+          <MoreVert />
+        </IconButton>
+      </>
+      <>
+        {/* TODO(backstage-codemod): finish menu host migration manually (anchorOrigin, transformOrigin, anchorEl) */}
+        <Popover
+          open={open}
+          anchorEl={anchorElRef.current}
+          anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+          transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+          onClose={() => setOpen(false)}
+        >
+          <List>
+            {actionItems.map((actionItem, i) => {
+              return (
+                <ActionItem key={`header-action-menu-${i}`} {...actionItem} />
+              );
+            })}
+          </List>
+        </Popover>
+      </>
     </Fragment>
   );
 }

@@ -16,9 +16,13 @@
 
 import { renderInTestApp } from '@backstage/test-utils';
 import AcUnitIcon from '@material-ui/icons/AcUnit';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import CreateComponentIcon from '@material-ui/icons/AddCircleOutline';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import BuildRoundedIcon from '@material-ui/icons/BuildRounded';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import MenuBookIcon from '@material-ui/icons/MenuBook';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Sidebar } from './Bar';

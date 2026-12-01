@@ -39,6 +39,7 @@ const styles = (theme: Theme) =>
     },
   });
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(styles, { name: 'BackstageItemCardGrid' });
 
 /**
@@ -75,8 +76,11 @@ export function ItemCardGrid(props: ItemCardGridProps) {
   const { children, ...otherProps } = props;
   const classes = useStyles(otherProps);
   return (
-    <Box className={classes.root} {...otherProps}>
-      {children}
-    </Box>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box className={classes.root} {...otherProps}>
+        {children}
+      </Box>
+    </>
   );
 }

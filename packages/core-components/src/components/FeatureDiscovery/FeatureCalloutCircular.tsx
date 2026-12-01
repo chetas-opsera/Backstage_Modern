@@ -15,8 +15,6 @@
  */
 import Box from '@material-ui/core/Box';
 import ClickAwayListener from '@material-ui/core/ClickAwayListener';
-import { makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
 import {
   PropsWithChildren,
   useCallback,
@@ -29,6 +27,7 @@ import { createPortal } from 'react-dom';
 
 import { usePortal } from './lib/usePortal';
 import { useShowCallout } from './lib/useShowCallout';
+import { Text } from '@backstage/ui';
 
 /** @public */
 export type FeatureCalloutCircleClassKey =
@@ -40,6 +39,7 @@ export type FeatureCalloutCircleClassKey =
   | 'pulseCircle'
   | 'text';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     '@keyframes pulsateSlightly': {
@@ -169,47 +169,53 @@ export function FeatureCalloutCircular(props: PropsWithChildren<Props>) {
 
   return (
     <>
-      <Box className={classes.featureWrapper} {...{ ref: wrapperRef }}>
-        {children}
-      </Box>
+      <>
+        {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+        <Box className={classes.featureWrapper} {...{ ref: wrapperRef }}>
+          {children}
+        </Box>
+      </>
       {createPortal(
-        <Box className={classes.backdrop}>
-          <ClickAwayListener onClickAway={hide}>
-            <>
-              <Box
-                className={classes.dot}
-                data-testid="dot"
-                style={{
-                  left: placement?.dotLeft,
-                  top: placement?.dotTop,
-                  width: placement?.dotSize,
-                  height: placement?.dotSize,
-                  borderWidth: placement?.borderWidth,
-                }}
-                onClick={hide}
-                onKeyDown={hide}
-                role="button"
-                tabIndex={0}
-              >
-                <Box className={classes.pulseCircle} />
-              </Box>
-              <Box
-                className={classes.text}
-                data-testid="text"
-                style={{
-                  left: placement?.textLeft,
-                  top: placement?.textTop,
-                  width: placement?.textWidth,
-                }}
-              >
-                <Typography variant="h2" paragraph>
-                  {title}
-                </Typography>
-                <Typography>{description}</Typography>
-              </Box>
-            </>
-          </ClickAwayListener>
-        </Box>,
+        <>
+          {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+          <Box className={classes.backdrop}>
+            <ClickAwayListener onClickAway={hide}>
+              <>
+                <Box
+                  className={classes.dot}
+                  data-testid="dot"
+                  style={{
+                    left: placement?.dotLeft,
+                    top: placement?.dotTop,
+                    width: placement?.dotSize,
+                    height: placement?.dotSize,
+                    borderWidth: placement?.borderWidth,
+                  }}
+                  onClick={hide}
+                  onKeyDown={hide}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <Box className={classes.pulseCircle} />
+                </Box>
+                <Box
+                  className={classes.text}
+                  data-testid="text"
+                  style={{
+                    left: placement?.textLeft,
+                    top: placement?.textTop,
+                    width: placement?.textWidth,
+                  }}
+                >
+                  <Text variant="title-medium" as="h2" paragraph>
+                    {title}
+                  </Text>
+                  <Text as="p">{description}</Text>
+                </Box>
+              </>
+            </ClickAwayListener>
+          </Box>
+        </>,
         portalElement,
       )}
     </>

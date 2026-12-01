@@ -15,17 +15,17 @@
  */
 
 import { renderInTestApp } from '@backstage/test-utils';
-import Typography from '@material-ui/core/Typography';
 import { fireEvent } from '@testing-library/react';
 import { Link } from '../../components/Link';
 import { Breadcrumbs } from './Breadcrumbs';
+import { Text } from '@backstage/ui';
 
 describe('<Breadcrumbs/>', () => {
   it('should render', async () => {
     const rendered = await renderInTestApp(
       <Breadcrumbs>
         <Link to="/">General Page</Link>
-        <Typography>Current Page</Typography>
+        <Text as="p">Current Page</Text>
       </Breadcrumbs>,
     );
     expect(rendered.getByLabelText('breadcrumb')).toBeVisible();
@@ -40,7 +40,7 @@ describe('<Breadcrumbs/>', () => {
         <Link to="/">Second Page</Link>
         <Link to="/">Third Page</Link>
         <Link to="/">Fourth Page</Link>
-        <Typography>Current page</Typography>
+        <Text as="p">Current page</Text>
       </Breadcrumbs>,
     );
     expect(rendered.getByText('...')).toBeVisible();

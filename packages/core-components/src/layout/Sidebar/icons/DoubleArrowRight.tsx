@@ -14,9 +14,10 @@
  * limitations under the License.
  */
 import Box from '@material-ui/core/Box';
-import { makeStyles } from '@material-ui/core/styles';
 import ArrowForwardIosIcon from '@material-ui/icons/ArrowForwardIos';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles({
   iconContainer: {
     display: 'flex',
@@ -33,14 +34,17 @@ const DoubleArrowRight = () => {
   const classes = useStyles();
 
   return (
-    <Box className={classes.iconContainer}>
-      <Box className={classes.arrow1}>
-        <ArrowForwardIosIcon style={{ fontSize: '12px' }} />
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Box className={classes.iconContainer}>
+        <Box className={classes.arrow1}>
+          <ArrowForwardIosIcon style={{ fontSize: '12px' }} />
+        </Box>
+        <Box>
+          <ArrowForwardIosIcon style={{ fontSize: '12px' }} />
+        </Box>
       </Box>
-      <Box>
-        <ArrowForwardIosIcon style={{ fontSize: '12px' }} />
-      </Box>
-    </Box>
+    </>
   );
 };
 

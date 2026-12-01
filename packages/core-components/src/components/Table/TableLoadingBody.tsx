@@ -25,17 +25,20 @@ export function TableLoadingBody(props: { colSpan?: number }) {
     <tbody data-testid="loading-indicator">
       <tr>
         <td colSpan={props.colSpan}>
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              width: '100%',
-              minHeight: '15rem',
-            }}
-          >
-            <CircularProgress size="5rem" />
-          </Box>
+          <>
+            {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                width: '100%',
+                minHeight: '15rem',
+              }}
+            >
+              <CircularProgress size="5rem" />
+            </Box>
+          </>
         </td>
       </tr>
     </tbody>

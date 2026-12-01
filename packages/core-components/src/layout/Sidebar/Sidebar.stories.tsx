@@ -16,13 +16,19 @@
 import { createRouteRef } from '@backstage/core-plugin-api';
 import { wrapInTestApp } from '@backstage/test-utils';
 import AddCircleOutlineIcon from '@material-ui/icons/AddCircleOutline';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import HomeOutlinedIcon from '@material-ui/icons/HomeOutlined';
-import MenuIcon from '@material-ui/icons/Menu';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
+
 import BuildRoundedIcon from '@material-ui/icons/BuildRounded';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import MenuBookIcon from '@material-ui/icons/MenuBook';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import CloudQueueIcon from '@material-ui/icons/CloudQueue';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
 import AcUnitIcon from '@material-ui/icons/AcUnit';
-import AppsIcon from '@material-ui/icons/Apps';
+/* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */
+
 import { ComponentType, PropsWithChildren } from 'react';
 import { SidebarPage } from './Page';
 import { Sidebar } from './Bar';
@@ -36,6 +42,10 @@ import {
 } from './Items';
 import { SidebarSubmenu } from './SidebarSubmenu';
 import { SidebarSubmenuItem } from './SidebarSubmenuItem';
+import {
+  RiApps2Line as AppsIcon,
+  RiMenuLine as MenuIcon,
+} from '@remixicon/react';
 
 const routeRef = createRouteRef({
   id: 'storybook.test-route',

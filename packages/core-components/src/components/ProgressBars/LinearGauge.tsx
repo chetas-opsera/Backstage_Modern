@@ -15,11 +15,10 @@
  */
 
 import { useTheme } from '@material-ui/core/styles';
-import Tooltip from '@material-ui/core/Tooltip';
-import Typography from '@material-ui/core/Typography';
 import { Line } from 'rc-progress';
 
 import { GaugePropsGetColor, getProgressColor } from './Gauge';
+import { Text, Tooltip, TooltipTrigger } from '@backstage/ui';
 
 type Props = {
   /**
@@ -48,15 +47,16 @@ export function LinearGauge(props: Props) {
     max: 100,
   });
   return (
-    <Tooltip title={`${percent}%`}>
-      <Typography component="span">
+    <TooltipTrigger>
+      <Text as="span">
         <Line
           percent={percent}
           strokeWidth={lineWidth}
           trailWidth={lineWidth}
           strokeColor={strokeColor}
         />
-      </Typography>
-    </Tooltip>
+      </Text>
+      <Tooltip>{`${percent}%`}</Tooltip>
+    </TooltipTrigger>
   );
 }

@@ -14,16 +14,13 @@
  * limitations under the License.
  */
 
-import Card from '@material-ui/core/Card';
-import CardActions from '@material-ui/core/CardActions';
-import CardContent from '@material-ui/core/CardContent';
-import CardHeader, { CardHeaderProps } from '@material-ui/core/CardHeader';
+import { CardHeaderProps } from '@material-ui/core/CardHeader';
 import Divider from '@material-ui/core/Divider';
-import { makeStyles, withStyles } from '@material-ui/core/styles';
 import classNames from 'classnames';
 import { ReactNode } from 'react';
 import { BottomLink, BottomLinkProps } from '../BottomLink';
 import { ErrorBoundary, ErrorBoundaryProps } from '../ErrorBoundary';
+import { Card } from '@backstage/ui';
 
 /** @public */
 export type InfoCardClassKey =
@@ -35,6 +32,7 @@ export type InfoCardClassKey =
   | 'headerAction'
   | 'headerContent';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     noPadding: {
@@ -69,6 +67,7 @@ const useStyles = makeStyles(
 /** @public */
 export type CardActionsTopRightClassKey = 'root';
 
+// TODO(backstage-codemod): migrate withStyles to CSS Modules manually
 const CardActionsTopRight = withStyles(
   theme => ({
     root: {

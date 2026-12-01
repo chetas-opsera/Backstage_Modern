@@ -14,9 +14,8 @@
  * limitations under the License.
  */
 
-import { makeStyles } from '@material-ui/core/styles';
 import Tooltip, { TooltipProps } from '@material-ui/core/Tooltip';
-import Typography from '@material-ui/core/Typography';
+import { Text } from '@backstage/ui';
 
 type Props = {
   text?: string | undefined;
@@ -32,6 +31,7 @@ type Props = {
  */
 export type OverflowTooltipClassKey = 'container';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   {
     container: {
@@ -59,14 +59,18 @@ export function OverflowTooltip(props: Props) {
   const classes = useStyles(props);
 
   return (
-    <Tooltip
-      title={props.title ?? (props.text || '')}
-      placement={props.placement}
-      classes={props.tooltipClasses}
-    >
-      <Typography className={classes.typo} variant="inherit">
-        {props.text}
-      </Typography>
-    </Tooltip>
+    <>
+      {/* TODO(backstage-codemod): finish tooltip migration manually */}
+      <Tooltip
+        title={props.title ?? (props.text || '')}
+        placement={props.placement}
+        classes={props.tooltipClasses}
+      >
+        <>
+          {/* TODO(backstage-codemod): verify Text variant manually */}
+          <Text className={classes.typo}>{props.text}</Text>
+        </>
+      </Tooltip>
+    </>
   );
 }

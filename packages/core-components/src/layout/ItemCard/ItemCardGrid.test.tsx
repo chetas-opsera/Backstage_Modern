@@ -15,9 +15,9 @@
  */
 
 import { renderInTestApp } from '@backstage/test-utils';
-import Card from '@material-ui/core/Card';
 import { screen } from '@testing-library/react';
 import { ItemCardGrid } from './ItemCardGrid';
+import { Card } from '@backstage/ui';
 
 describe('<ItemCardGrid />', () => {
   it('renders default without exploding', async () => {

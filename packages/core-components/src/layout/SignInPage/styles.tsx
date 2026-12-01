@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { makeStyles } from '@material-ui/core/styles';
 import Grid from '@material-ui/core/Grid';
 
 export type SignInPageClassKey = 'container' | 'item';
 
-export const useStyles = makeStyles(
+export // TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
+const useStyles = makeStyles(
   {
     container: {
       padding: 0,
@@ -40,8 +40,11 @@ export const GridItem = ({ children }: { children: JSX.Element }) => {
   const classes = useStyles();
 
   return (
-    <Grid component="li" item classes={classes}>
-      {children}
-    </Grid>
+    <>
+      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+      <Grid component="li" item classes={classes}>
+        {children}
+      </Grid>
+    </>
   );
 };

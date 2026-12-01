@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import { makeStyles } from '@material-ui/core/styles';
 import { ReactNode } from 'react';
 import { Link } from '../Link';
 import { SubvalueCell } from './SubvalueCell';
@@ -26,6 +25,7 @@ export default {
   tags: ['!manifest'],
 };
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(theme => ({
   container: {
     width: 850,

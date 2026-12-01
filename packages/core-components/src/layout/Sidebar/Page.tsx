@@ -37,6 +37,7 @@ export type SidebarPageClassKey = 'root';
 
 type StyleProps = { sidebarConfig: SidebarConfig; isPinned: boolean };
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles<Theme, StyleProps>(
   theme => ({
     root: {
@@ -126,7 +127,10 @@ export function SidebarPage(props: SidebarPageProps) {
       }}
     >
       <PageContext.Provider value={pageContext}>
-        <Box className={classes.root}>{props.children}</Box>
+        <>
+          {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
+          <Box className={classes.root}>{props.children}</Box>
+        </>
       </PageContext.Provider>
     </SidebarPinStateProvider>
   );

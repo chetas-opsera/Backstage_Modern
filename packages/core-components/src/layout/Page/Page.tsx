@@ -25,6 +25,7 @@ import classNames from 'classnames';
  */
 export type PageClassKey = 'root';
 
+// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
 const useStyles = makeStyles(
   theme => ({
     root: {

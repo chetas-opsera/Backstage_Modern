@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import Typography from '@material-ui/core/Typography';
 import { PropsWithChildren, ComponentClass, Component, ErrorInfo } from 'react';
 import { LinkButton } from '../../components/LinkButton';
 import { ErrorPanel } from '../../components/ErrorPanel';
 import { coreComponentsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { Text } from '@backstage/ui';
 
 type SlackChannel = {
   name: string;
@@ -44,16 +44,14 @@ const SlackLink = (props: { slackChannel?: string | SlackChannel }) => {
   if (!slackChannel) {
     return null;
   } else if (typeof slackChannel === 'string') {
-    return (
-      <Typography>{t('errorBoundary.title', { slackChannel })}</Typography>
-    );
+    return <Text as="p">{t('errorBoundary.title', { slackChannel })}</Text>;
   } else if (!slackChannel.href) {
     return (
-      <Typography>
+      <Text as="p">
         {t('errorBoundary.title', {
           slackChannel: slackChannel.name,
         })}
-      </Typography>
+      </Text>
     );
   }
 
