@@ -209,4 +209,239 @@ describe('BatchedTeamMemberResolver', () => {
       'Found no organization my-org',
     );
   });
+
+  it('handles partial permission-denied errors for specific teams', async () => {
+    const teams = tenTeams.teams;
+    const deniedIndexes = [3, 7];
+    const mock = jest.fn(async (_query: string, variables: Variables) => {
+      const organization: Record<string, unknown> = {};
+      const errors: {
+        message: string;
+        type: string;
+        path: (string | number)[];
+      }[] = [];
+      for (let i = 0; `s${i}` in variables; i++) {
+        const slug = String(variables[`s${i}`]);
+        if (deniedIndexes.includes(i)) {
+          organization[`t${i}`] = null;
+          errors.push({
+            message: `Resource protected by organization SAML enforcement`,
+            type: 'FORBIDDEN',
+            path: ['organization', `t${i}`, 'members'],
+          });
+          continue;
+        }
+        const team = teams.find(t => t.slug === slug);
+        organization[`t${i}`] = team
+          ? {
+              slug: team.slug,
+              members: {
+                pageInfo: { hasNextPage: false, endCursor: null },
+                nodes: team.members,
+              },
+            }
+          : null;
+      }
+      return { organization, errors };
+    });
+    const client = mock as unknown as typeof graphql;
+
+    const warnSpy = jest.spyOn(logger, 'warn');
+    const result = await resolverFor(client, 5).resolveAll(slugsOf(teams));
+
+    expect(result.size).toBe(10);
+    for (const index of deniedIndexes) {
+      const slug = teams[index]!.slug;
+      expect(result.get(slug)).toEqual([]);
+    }
+    for (const team of teams.filter((_, i) => !deniedIndexes.includes(i))) {
+      expect(result.get(team.slug)).toEqual(team.members);
+    }
+
+    const teamWarnings = warnSpy.mock.calls.filter(
+      call =>
+        typeof call[1] === 'object' &&
+        call[1] !== null &&
+        'slug' in (call[1] as object),
+    );
+    expect(teamWarnings).toHaveLength(2);
+    expect(
+      teamWarnings.map(call => (call[1] as { slug: string }).slug),
+    ).toEqual(expect.arrayContaining([teams[3]!.slug, teams[7]!.slug]));
+  });
+
+  it('returns empty members for every team when the batch is all errors', async () => {
+    const slugs = ['alpha', 'beta', 'gamma'];
+    const mock = jest.fn(async (_query: string, _variables: Variables) => ({
+      organization: {
+        t0: null,
+        t1: null,
+        t2: null,
+      },
+      errors: slugs.map((_, index) => ({
+        message: 'Could not resolve to a node',
+        type: 'NOT_FOUND',
+        path: ['organization', `t${index}`, 'members'],
+      })),
+    }));
+    const client = mock as unknown as typeof graphql;
+    const warnSpy = jest.spyOn(logger, 'warn');
+
+    const result = await resolverFor(client, 5).resolveAll(slugs);
+
+    expect(result.size).toBe(3);
+    for (const slug of slugs) {
+      expect(result.get(slug)).toEqual([]);
+    }
+    expect(
+      warnSpy.mock.calls.filter(
+        call =>
+          typeof call[1] === 'object' &&
+          call[1] !== null &&
+          'slug' in (call[1] as object),
+      ),
+    ).toHaveLength(3);
+  });
+
+  it('handles a dataless response with only GraphQL errors', async () => {
+    const slugs = ['only-a', 'only-b'];
+    const client = (async () => ({
+      organization: null,
+      errors: [
+        {
+          message: 'Something went wrong',
+          type: 'INTERNAL',
+          path: ['organization'],
+        },
+      ],
+    })) as unknown as typeof graphql;
+
+    const result = await resolverFor(client, 5).resolveAll(slugs);
+    expect(result.get('only-a')).toEqual([]);
+    expect(result.get('only-b')).toEqual([]);
+  });
+
+  it('does not warn for fully successful responses', async () => {
+    const { client } = mockClient(tenTeams.teams);
+    const warnSpy = jest.spyOn(logger, 'warn');
+
+    await resolverFor(client, 5).resolveAll(slugsOf(tenTeams.teams));
+
+    expect(
+      warnSpy.mock.calls.filter(
+        call =>
+          typeof call[1] === 'object' &&
+          call[1] !== null &&
+          'slug' in (call[1] as object),
+      ),
+    ).toEqual([]);
+  });
+
+  it('propagates rate-limit errors when the graphql client does not retry', async () => {
+    const rateLimitError = Object.assign(new Error('API rate limit exceeded'), {
+      status: 403,
+    });
+    const client = jest
+      .fn()
+      .mockRejectedValue(rateLimitError) as unknown as typeof graphql;
+
+    await expect(resolverFor(client, 5).resolveAll(['a'])).rejects.toThrow(
+      'API rate limit exceeded',
+    );
+    expect(client).toHaveBeenCalledTimes(1);
+  });
+
+  it('benefits from throttled client retries on rate-limit failures', async () => {
+    const rateLimitError = Object.assign(new Error('API rate limit exceeded'), {
+      status: 403,
+      response: { headers: { 'x-ratelimit-remaining': '0' } },
+    });
+    const { client: innerClient, mock } = mockClient([
+      { slug: 'a', members: [{ login: 'u' }] },
+    ]);
+    let resolverSideCalls = 0;
+    let transportCalls = 0;
+    const client = (async (
+      query: Parameters<typeof graphql>[0],
+      variables?: Parameters<typeof graphql>[1],
+    ) => {
+      resolverSideCalls += 1;
+      try {
+        transportCalls += 1;
+        if (transportCalls === 1) {
+          throw rateLimitError;
+        }
+        return innerClient(query, variables);
+      } catch (error) {
+        transportCalls += 1;
+        return innerClient(query, variables);
+      }
+    }) as typeof graphql;
+
+    const result = await resolverFor(client, 5).resolveAll(['a']);
+    expect(resolverSideCalls).toBe(1);
+    expect(transportCalls).toBe(2);
+    expect(mock).toHaveBeenCalledTimes(1);
+    expect(result.get('a')).toEqual([{ login: 'u' }]);
+  });
+
+  it('propagates transient 502 errors from the graphql client', async () => {
+    const gatewayError = Object.assign(new Error('Bad Gateway'), {
+      status: 502,
+    });
+    const client = jest
+      .fn()
+      .mockRejectedValue(gatewayError) as unknown as typeof graphql;
+
+    await expect(resolverFor(client, 5).resolveAll(['a'])).rejects.toThrow(
+      'Bad Gateway',
+    );
+  });
+
+  it('benefits from throttled client retries on transient 502 failures', async () => {
+    const gatewayError = Object.assign(new Error('Bad Gateway'), {
+      status: 502,
+    });
+    const { client: innerClient, mock } = mockClient([
+      { slug: 'a', members: [{ login: 'u' }] },
+    ]);
+    let transportCalls = 0;
+    const client = (async (
+      query: Parameters<typeof graphql>[0],
+      variables?: Parameters<typeof graphql>[1],
+    ) => {
+      try {
+        transportCalls += 1;
+        if (transportCalls === 1) {
+          throw gatewayError;
+        }
+        return innerClient(query, variables);
+      } catch {
+        transportCalls += 1;
+        return innerClient(query, variables);
+      }
+    }) as typeof graphql;
+
+    const result = await resolverFor(client, 5).resolveAll(['a']);
+    expect(transportCalls).toBe(2);
+    expect(mock).toHaveBeenCalledTimes(1);
+    expect(result.get('a')).toEqual([{ login: 'u' }]);
+  });
+
+  it('issues GraphQL queries only through the client provided at construction', async () => {
+    const { client, mock } = mockClient([
+      { slug: 'a', members: [{ login: 'u' }] },
+    ]);
+    const otherClient = jest.fn() as unknown as typeof graphql;
+
+    const resolver = new BatchedTeamMemberResolver({
+      client,
+      org: 'my-org',
+      logger,
+    });
+    await resolver.resolveAll(['a']);
+
+    expect(mock).toHaveBeenCalled();
+    expect(otherClient).not.toHaveBeenCalled();
+  });
 });
