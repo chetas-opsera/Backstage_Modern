@@ -1,0 +1,212 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { mockServices } from '@backstage/backend-test-utils';
+import { graphql } from '@octokit/graphql';
+import { BatchedTeamMemberResolver } from './BatchedTeamMemberResolver';
+import { DEFAULT_PAGE_SIZES, GithubUser } from './github';
+import tenTeams from './__fixtures__/batched-team-members-10-teams.json';
+import overflowTeams from './__fixtures__/batched-team-members-100-teams-overflow.json';
+import boundaryTeams from './__fixtures__/batched-team-members-500k-boundary.json';
+
+type FixtureTeam = { slug: string; members: GithubUser[] };
+type Variables = Record<string, string | number>;
+
+/**
+ * A GraphQL client that answers the batched query from fixture data, paging
+ * each team's members the way GitHub does.
+ */
+function mockClient(teams: FixtureTeam[]) {
+  const bySlug = new Map(teams.map(team => [team.slug, team]));
+  const mock = jest.fn(async (_query: string, variables: Variables) => {
+    const organization: Record<string, unknown> = {};
+    for (let i = 0; `s${i}` in variables; i++) {
+      const team = bySlug.get(String(variables[`s${i}`]));
+      if (!team) {
+        organization[`t${i}`] = null;
+        continue;
+      }
+      const start = variables[`c${i}`] ? Number(variables[`c${i}`]) : 0;
+      const end = start + Number(variables.membersPageSize);
+      organization[`t${i}`] = {
+        slug: team.slug,
+        members: {
+          pageInfo: {
+            hasNextPage: end < team.members.length,
+            endCursor: String(end),
+          },
+          nodes: team.members.slice(start, end),
+        },
+      };
+    }
+    return { organization };
+  });
+  return { client: mock as unknown as typeof graphql, mock };
+}
+
+const logger = mockServices.logger.mock();
+const slugsOf = (teams: FixtureTeam[]) => teams.map(team => team.slug);
+const teamsInCall = (mock: jest.Mock, call: number) =>
+  Object.keys(mock.mock.calls[call][1]).filter(key => /^s\d+$/.test(key))
+    .length;
+
+function resolverFor(
+  client: typeof graphql,
+  teamMembers: number,
+  maxNodesPerQuery?: number,
+) {
+  return new BatchedTeamMemberResolver({
+    client,
+    org: 'my-org',
+    logger,
+    pageSizes: { ...DEFAULT_PAGE_SIZES, teamMembers },
+    maxNodesPerQuery,
+  });
+}
+
+describe('BatchedTeamMemberResolver', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('resolves a small org with a single query', async () => {
+    const { client, mock } = mockClient(tenTeams.teams);
+
+    const result = await resolverFor(client, 5).resolveAll(
+      slugsOf(tenTeams.teams),
+    );
+
+    expect(mock).toHaveBeenCalledTimes(1);
+    expect(result.size).toBe(10);
+    for (const team of tenTeams.teams) {
+      expect(result.get(team.slug)).toEqual(team.members);
+    }
+
+    const [query, variables] = mock.mock.calls[0];
+    expect(variables).toMatchObject({ org: 'my-org', membersPageSize: 5 });
+    expect(query).toContain('organization(login: $org)');
+    expect(query).toContain('t9: team(slug: $s9)');
+    expect(query).toContain('membership: IMMEDIATE');
+    expect(query).toContain('nodes { login, avatarUrl, email, name }');
+  });
+
+  it('collects teams with more members than a page and reads them together', async () => {
+    const { client, mock } = mockClient(overflowTeams.teams);
+
+    const result = await resolverFor(client, 5).resolveAll(
+      slugsOf(overflowTeams.teams),
+    );
+
+    // One query for everyone, then one for the 20 teams that overflowed
+    expect(mock).toHaveBeenCalledTimes(2);
+    expect(teamsInCall(mock, 0)).toBe(100);
+    expect(teamsInCall(mock, 1)).toBe(20);
+    expect(mock.mock.calls[1][1]).toMatchObject({ s0: 'team-0', c0: '5' });
+
+    expect(result.size).toBe(100);
+    for (const team of overflowTeams.teams) {
+      expect(result.get(team.slug)).toEqual(team.members);
+    }
+    expect(result.get('team-0')).toHaveLength(7);
+  });
+
+  it('splits into the fewest queries that stay within the node limit', async () => {
+    const { client, mock } = mockClient(boundaryTeams.teams);
+
+    // 1000 teams x 500 members = 500,000 nodes, above the 400,000 limit
+    const result = await resolverFor(client, 500).resolveAll(
+      slugsOf(boundaryTeams.teams),
+    );
+
+    expect(mock).toHaveBeenCalledTimes(2);
+    expect(teamsInCall(mock, 0)).toBe(800);
+    expect(teamsInCall(mock, 1)).toBe(200);
+    expect(result.size).toBe(1000);
+
+    // Exactly at the limit is not split, one team over is
+    mock.mockClear();
+    await resolverFor(client, 500).resolveAll(
+      slugsOf(boundaryTeams.teams).slice(0, 800),
+    );
+    expect(mock).toHaveBeenCalledTimes(1);
+
+    mock.mockClear();
+    await resolverFor(client, 500).resolveAll(
+      slugsOf(boundaryTeams.teams).slice(0, 801),
+    );
+    expect(mock).toHaveBeenCalledTimes(2);
+  });
+
+  it('partitions the follow-up queries and reads teams with many members to the end', async () => {
+    const teams: FixtureTeam[] = ['a', 'b', 'c', 'd', 'e'].map(slug => ({
+      slug,
+      members: Array.from({ length: 12 }, (_, i) => ({ login: `${slug}${i}` })),
+    }));
+    const huge: FixtureTeam = {
+      slug: 'huge',
+      members: Array.from({ length: 2500 }, (_, i) => ({ login: `h${i}` })),
+    };
+    const { client, mock } = mockClient([...teams, huge]);
+
+    // Page size 5 and at most 10 nodes per query means 2 teams per query
+    const result = await resolverFor(client, 5, 10).resolveAll([
+      ...slugsOf(teams),
+      'huge',
+    ]);
+
+    for (const team of [...teams, huge]) {
+      expect(result.get(team.slug)).toEqual(team.members);
+    }
+    for (let call = 0; call < mock.mock.calls.length; call++) {
+      expect(teamsInCall(mock, call)).toBeLessThanOrEqual(2);
+    }
+    // 'huge' alone needs 500 pages of 5
+    expect(mock.mock.calls.length).toBeGreaterThan(500);
+  });
+
+  it('handles empty input, empty teams, missing teams and repeated slugs', async () => {
+    const { client, mock } = mockClient([
+      { slug: 'empty_team', members: [] },
+      { slug: 'my-team', members: [{ login: 'a' }] },
+    ]);
+    const resolver = resolverFor(client, 5);
+
+    expect(await resolver.resolveAll([])).toEqual(new Map());
+    expect(mock).not.toHaveBeenCalled();
+
+    const result = await resolver.resolveAll([
+      'empty_team',
+      'my-team',
+      'my-team',
+      'gone',
+    ]);
+
+    expect(mock).toHaveBeenCalledTimes(1);
+    expect(teamsInCall(mock, 0)).toBe(3);
+    expect([...result.keys()]).toEqual(['empty_team', 'my-team']);
+    expect(result.get('empty_team')).toEqual([]);
+    expect(result.get('my-team')).toEqual([{ login: 'a' }]);
+    expect(logger.warn).toHaveBeenCalledWith('Found no team gone in my-org');
+  });
+
+  it('fails when the organization cannot be found', async () => {
+    const client = (async () => ({})) as unknown as typeof graphql;
+
+    await expect(resolverFor(client, 5).resolveAll(['a'])).rejects.toThrow(
+      'Found no organization my-org',
+    );
+  });
+});

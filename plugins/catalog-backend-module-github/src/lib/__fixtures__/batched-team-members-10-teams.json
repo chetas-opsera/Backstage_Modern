@@ -1,0 +1,234 @@
+{
+  "teams": [
+    {
+      "slug": "team-0",
+      "members": [
+        {
+          "login": "team-0-user-0",
+          "avatarUrl": "https://avatars.example.com/team-0-user-0",
+          "email": "team-0-user-0@example.com",
+          "name": "User 0 of team-0"
+        }
+      ]
+    },
+    {
+      "slug": "team-1",
+      "members": [
+        {
+          "login": "team-1-user-0",
+          "avatarUrl": "https://avatars.example.com/team-1-user-0",
+          "email": "team-1-user-0@example.com",
+          "name": "User 0 of team-1"
+        },
+        {
+          "login": "team-1-user-1",
+          "avatarUrl": "https://avatars.example.com/team-1-user-1",
+          "email": "team-1-user-1@example.com",
+          "name": "User 1 of team-1"
+        }
+      ]
+    },
+    {
+      "slug": "team-2",
+      "members": [
+        {
+          "login": "team-2-user-0",
+          "avatarUrl": "https://avatars.example.com/team-2-user-0",
+          "email": "team-2-user-0@example.com",
+          "name": "User 0 of team-2"
+        },
+        {
+          "login": "team-2-user-1",
+          "avatarUrl": "https://avatars.example.com/team-2-user-1",
+          "email": "team-2-user-1@example.com",
+          "name": "User 1 of team-2"
+        },
+        {
+          "login": "team-2-user-2",
+          "avatarUrl": "https://avatars.example.com/team-2-user-2",
+          "email": "team-2-user-2@example.com",
+          "name": "User 2 of team-2"
+        }
+      ]
+    },
+    {
+      "slug": "team-3",
+      "members": [
+        {
+          "login": "team-3-user-0",
+          "avatarUrl": "https://avatars.example.com/team-3-user-0",
+          "email": "team-3-user-0@example.com",
+          "name": "User 0 of team-3"
+        },
+        {
+          "login": "team-3-user-1",
+          "avatarUrl": "https://avatars.example.com/team-3-user-1",
+          "email": "team-3-user-1@example.com",
+          "name": "User 1 of team-3"
+        },
+        {
+          "login": "team-3-user-2",
+          "avatarUrl": "https://avatars.example.com/team-3-user-2",
+          "email": "team-3-user-2@example.com",
+          "name": "User 2 of team-3"
+        },
+        {
+          "login": "team-3-user-3",
+          "avatarUrl": "https://avatars.example.com/team-3-user-3",
+          "email": "team-3-user-3@example.com",
+          "name": "User 3 of team-3"
+        }
+      ]
+    },
+    {
+      "slug": "team-4",
+      "members": [
+        {
+          "login": "team-4-user-0",
+          "avatarUrl": "https://avatars.example.com/team-4-user-0",
+          "email": "team-4-user-0@example.com",
+          "name": "User 0 of team-4"
+        },
+        {
+          "login": "team-4-user-1",
+          "avatarUrl": "https://avatars.example.com/team-4-user-1",
+          "email": "team-4-user-1@example.com",
+          "name": "User 1 of team-4"
+        },
+        {
+          "login": "team-4-user-2",
+          "avatarUrl": "https://avatars.example.com/team-4-user-2",
+          "email": "team-4-user-2@example.com",
+          "name": "User 2 of team-4"
+        },
+        {
+          "login": "team-4-user-3",
+          "avatarUrl": "https://avatars.example.com/team-4-user-3",
+          "email": "team-4-user-3@example.com",
+          "name": "User 3 of team-4"
+        },
+        {
+          "login": "team-4-user-4",
+          "avatarUrl": "https://avatars.example.com/team-4-user-4",
+          "email": "team-4-user-4@example.com",
+          "name": "User 4 of team-4"
+        }
+      ]
+    },
+    {
+      "slug": "team-5",
+      "members": [
+        {
+          "login": "team-5-user-0",
+          "avatarUrl": "https://avatars.example.com/team-5-user-0",
+          "email": "team-5-user-0@example.com",
+          "name": "User 0 of team-5"
+        }
+      ]
+    },
+    {
+      "slug": "team-6",
+      "members": [
+        {
+          "login": "team-6-user-0",
+          "avatarUrl": "https://avatars.example.com/team-6-user-0",
+          "email": "team-6-user-0@example.com",
+          "name": "User 0 of team-6"
+        },
+        {
+          "login": "team-6-user-1",
+          "avatarUrl": "https://avatars.example.com/team-6-user-1",
+          "email": "team-6-user-1@example.com",
+          "name": "User 1 of team-6"
+        }
+      ]
+    },
+    {
+      "slug": "team-7",
+      "members": [
+        {
+          "login": "team-7-user-0",
+          "avatarUrl": "https://avatars.example.com/team-7-user-0",
+          "email": "team-7-user-0@example.com",
+          "name": "User 0 of team-7"
+        },
+        {
+          "login": "team-7-user-1",
+          "avatarUrl": "https://avatars.example.com/team-7-user-1",
+          "email": "team-7-user-1@example.com",
+          "name": "User 1 of team-7"
+        },
+        {
+          "login": "team-7-user-2",
+          "avatarUrl": "https://avatars.example.com/team-7-user-2",
+          "email": "team-7-user-2@example.com",
+          "name": "User 2 of team-7"
+        }
+      ]
+    },
+    {
+      "slug": "team-8",
+      "members": [
+        {
+          "login": "team-8-user-0",
+          "avatarUrl": "https://avatars.example.com/team-8-user-0",
+          "email": "team-8-user-0@example.com",
+          "name": "User 0 of team-8"
+        },
+        {
+          "login": "team-8-user-1",
+          "avatarUrl": "https://avatars.example.com/team-8-user-1",
+          "email": "team-8-user-1@example.com",
+          "name": "User 1 of team-8"
+        },
+        {
+          "login": "team-8-user-2",
+          "avatarUrl": "https://avatars.example.com/team-8-user-2",
+          "email": "team-8-user-2@example.com",
+          "name": "User 2 of team-8"
+        },
+        {
+          "login": "team-8-user-3",
+          "avatarUrl": "https://avatars.example.com/team-8-user-3",
+          "email": "team-8-user-3@example.com",
+          "name": "User 3 of team-8"
+        }
+      ]
+    },
+    {
+      "slug": "team-9",
+      "members": [
+        {
+          "login": "team-9-user-0",
+          "avatarUrl": "https://avatars.example.com/team-9-user-0",
+          "email": "team-9-user-0@example.com",
+          "name": "User 0 of team-9"
+        },
+        {
+          "login": "team-9-user-1",
+          "avatarUrl": "https://avatars.example.com/team-9-user-1",
+          "email": "team-9-user-1@example.com",
+          "name": "User 1 of team-9"
+        },
+        {
+          "login": "team-9-user-2",
+          "avatarUrl": "https://avatars.example.com/team-9-user-2",
+          "email": "team-9-user-2@example.com",
+          "name": "User 2 of team-9"
+        },
+        {
+          "login": "team-9-user-3",
+          "avatarUrl": "https://avatars.example.com/team-9-user-3",
+          "email": "team-9-user-3@example.com",
+          "name": "User 3 of team-9"
+        },
+        {
+          "login": "team-9-user-4",
+          "avatarUrl": "https://avatars.example.com/team-9-user-4",
+          "email": "team-9-user-4@example.com",
+          "name": "User 4 of team-9"
+        }
+      ]
+    }
+  ]
+}

@@ -25,6 +25,7 @@ import { http, HttpResponse } from 'msw';
 import { graphql as mswGraphql } from 'msw/graphql';
 import { setupServer } from 'msw/node';
 import { TeamTransformer, UserTransformer } from './defaultTransformers';
+import { BatchedTeamMemberResolver } from './BatchedTeamMemberResolver';
 import {
   getOrganizationsFromUser,
   getOrganizationTeams,
@@ -720,6 +721,66 @@ describe('github', () => {
       );
 
       await expect(getOrganizationTeams(graphql, 'a')).resolves.toEqual(output);
+    });
+
+    it('reads overflow members with one batched call', async () => {
+      const resolveAll = jest
+        .spyOn(BatchedTeamMemberResolver.prototype, 'resolveAll')
+        .mockResolvedValue(
+          new Map([
+            ['overflow-a', [{ login: 'a-member' }]],
+            ['overflow-b', [{ login: 'b-member' }]],
+          ]),
+        );
+      const team = (slug: string, overflow: boolean) => ({
+        slug,
+        combinedSlug: `a/${slug}`,
+        name: slug,
+        description: slug,
+        avatarUrl: '',
+        editTeamUrl: '',
+        parentTeam: undefined,
+        members: {
+          pageInfo: { hasNextPage: overflow },
+          nodes: [{ login: `${slug}-first` }],
+        },
+      });
+
+      server.use(
+        graphqlMsw.query('teams', () =>
+          HttpResponse.json({
+            data: {
+              organization: {
+                teams: {
+                  pageInfo: { hasNextPage: false },
+                  nodes: [
+                    team('keep-1', false),
+                    team('overflow-a', true),
+                    team('keep-2', false),
+                    team('overflow-b', true),
+                    team('keep-3', false),
+                  ],
+                },
+              },
+            },
+          }),
+        ),
+      );
+
+      const { teams } = await getOrganizationTeams(graphql, 'a');
+
+      expect(resolveAll).toHaveBeenCalledTimes(1);
+      expect(resolveAll).toHaveBeenCalledWith(['overflow-a', 'overflow-b']);
+      const membersOf = (name: string) => {
+        const found = teams.find(item => item.metadata.name === name);
+        return (found?.spec as { members?: string[] }).members;
+      };
+      expect(membersOf('keep-1')).toEqual(['keep-1-first']);
+      expect(membersOf('keep-2')).toEqual(['keep-2-first']);
+      expect(membersOf('keep-3')).toEqual(['keep-3-first']);
+      expect(membersOf('overflow-a')).toEqual(['a-member']);
+      expect(membersOf('overflow-b')).toEqual(['b-member']);
+      resolveAll.mockRestore();
     });
   });
 
