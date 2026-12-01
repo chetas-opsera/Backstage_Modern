@@ -14,25 +14,20 @@
  * limitations under the License.
  */
 
-import Box from '@material-ui/core/Box';
-import LinearProgress, {
-  LinearProgressProps,
-} from '@material-ui/core/LinearProgress';
-import { useTheme } from '@material-ui/core/styles';
+import { Box } from '@backstage/ui';
 import { PropsWithChildren, useEffect, useState } from 'react';
+import { LinearProgress, LinearProgressProps } from './LinearProgress';
+
+const SHORT_TRANSITION_MS = 250;
 
 export function Progress(props: PropsWithChildren<LinearProgressProps>) {
   const { 'aria-label': ariaLabel, ...progressProps } = props;
-  const theme = useTheme();
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const handle = setTimeout(
-      () => setIsVisible(true),
-      theme.transitions.duration.short,
-    );
+    const handle = setTimeout(() => setIsVisible(true), SHORT_TRANSITION_MS);
     return () => clearTimeout(handle);
-  }, [theme.transitions.duration.short]);
+  }, []);
 
   return isVisible ? (
     <LinearProgress
@@ -41,9 +36,6 @@ export function Progress(props: PropsWithChildren<LinearProgressProps>) {
       data-testid="progress"
     />
   ) : (
-    <>
-      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
-      <Box display="none" data-testid="progress" />
-    </>
+    <Box style={{ display: 'none' }} data-testid="progress" />
   );
 }

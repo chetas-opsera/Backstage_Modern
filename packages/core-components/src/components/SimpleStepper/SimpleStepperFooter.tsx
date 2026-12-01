@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import Box from '@material-ui/core/Box';
+import { makeStyles } from '@material-ui/core/styles';
 import { PropsWithChildren, ReactNode, useContext } from 'react';
 
 import { VerticalStepperContext } from './SimpleStepper';

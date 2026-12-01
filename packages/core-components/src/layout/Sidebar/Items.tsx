@@ -19,7 +19,7 @@ import {
   useAnalytics,
   useElementFilter,
 } from '@backstage/core-plugin-api';
-import Badge from '@material-ui/core/Badge';
+import { NotificationBadge } from '../../components/Badge';
 import Box from '@material-ui/core/Box';
 import { makeStyles, styled, Theme } from '@material-ui/core/styles';
 import {
@@ -430,7 +430,7 @@ const SidebarItemBase = forwardRef<
   );
 
   const itemIcon = (
-    <Badge
+    <NotificationBadge
       color="secondary"
       variant="dot"
       overlap="circular"
@@ -438,7 +438,7 @@ const SidebarItemBase = forwardRef<
       className={classnames({ [classes.closedItemIcon]: !isOpen })}
     >
       {displayItemIcon}
-    </Badge>
+    </NotificationBadge>
   );
 
   const openContent = (

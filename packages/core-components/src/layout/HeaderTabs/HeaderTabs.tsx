@@ -16,6 +16,7 @@
 import Box from '@material-ui/core/Box';
 import TabUI, { TabProps } from '@material-ui/core/Tab';
 import Tabs from '@material-ui/core/Tabs';
+import { makeStyles } from '@material-ui/core/styles';
 import {
   ElementType,
   ChangeEvent,

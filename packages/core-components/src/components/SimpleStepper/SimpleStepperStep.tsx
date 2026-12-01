@@ -13,58 +13,41 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import Box from '@material-ui/core/Box';
-import MuiStep from '@material-ui/core/Step';
-import StepContent from '@material-ui/core/StepContent';
-import StepLabel from '@material-ui/core/StepLabel';
-import { makeStyles } from '@material-ui/core/styles';
+import { Box, Text } from '@backstage/ui';
 import { PropsWithChildren } from 'react';
 
+import {
+  VerticalStep,
+  VerticalStepContent,
+  VerticalStepLabel,
+} from '../Stepper';
 import { SimpleStepperFooter } from './SimpleStepperFooter';
 import { StepProps } from './types';
-import { Text } from '@backstage/ui';
 
 export type SimpleStepperStepClassKey = 'end';
 
-const useStyles = makeStyles(
-  theme => ({
-    end: {
-      padding: theme.spacing(3),
-    },
-  }),
-  { name: 'SimpleStepperStep' },
-);
-
 export function SimpleStepperStep(props: PropsWithChildren<StepProps>) {
   const { title, children, end, actions, ...muiProps } = props;
-  const classes = useStyles();
 
-  // The end step is not a part of the stepper
-  // It simply is the final screen with an option to have buttons such as reset or back
   return end ? (
-    <>
-      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
-      <Box className={classes.end}>
-        <Text variant="title-small" as="h6">
-          {title}
-        </Text>
-        {children}
-        <SimpleStepperFooter
-          actions={{ ...(actions || {}), showNext: false }}
-        />
-      </Box>
-    </>
+    <Box style={{ padding: 'var(--bui-spacing-6, 24px)' }}>
+      <Text variant="title-small" as="h6">
+        {title}
+      </Text>
+      {children}
+      <SimpleStepperFooter actions={{ ...(actions || {}), showNext: false }} />
+    </Box>
   ) : (
-    <MuiStep {...muiProps}>
-      <StepLabel>
+    <VerticalStep {...muiProps}>
+      <VerticalStepLabel>
         <Text variant="title-small" as="h6">
           {title}
         </Text>
-      </StepLabel>
-      <StepContent>
+      </VerticalStepLabel>
+      <VerticalStepContent>
         {children}
         <SimpleStepperFooter actions={actions} />
-      </StepContent>
-    </MuiStep>
+      </VerticalStepContent>
+    </VerticalStep>
   );
 }

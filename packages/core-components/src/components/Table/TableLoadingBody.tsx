@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import Box from '@material-ui/core/Box';
-import CircularProgress from '@material-ui/core/CircularProgress';
+import { Flex } from '@backstage/ui';
+import { CircularProgress } from '../Progress/CircularProgress';
 
 /**
  * @internal
@@ -27,17 +27,13 @@ export function TableLoadingBody(props: { colSpan?: number }) {
         <td colSpan={props.colSpan}>
           <>
             {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
-            <Box
-              sx={{
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                width: '100%',
-                minHeight: '15rem',
-              }}
+            <Flex
+              justify="center"
+              align="center"
+              style={{ width: '100%', minHeight: '15rem' }}
             >
               <CircularProgress size="5rem" />
-            </Box>
+            </Flex>
           </>
         </td>
       </tr>

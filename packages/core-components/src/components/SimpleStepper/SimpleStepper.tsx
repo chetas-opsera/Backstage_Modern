@@ -22,7 +22,7 @@ import {
   useEffect,
   PropsWithChildren,
 } from 'react';
-import MuiStepper from '@material-ui/core/Stepper';
+import { VerticalStepper } from '../Stepper';
 
 type InternalState = {
   stepperLength: number;
@@ -93,13 +93,13 @@ export function SimpleStepper(props: PropsWithChildren<StepperProps>) {
           stepperLength: Children.count(children),
         }}
       >
-        <MuiStepper
+        <VerticalStepper
           activeStep={stepIndex}
           orientation="vertical"
           elevation={elevated ? 2 : 0}
         >
           {steps}
-        </MuiStepper>
+        </VerticalStepper>
       </VerticalStepperContext.Provider>
       {stepIndex >= Children.count(children) - 1 && endStep}
     </>

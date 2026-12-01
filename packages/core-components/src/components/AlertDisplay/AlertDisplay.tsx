@@ -16,17 +16,12 @@
 import { alertApiRef, AlertMessage, useApi } from '@backstage/core-plugin-api';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 
+import { Alert, ButtonIcon, Text } from '@backstage/ui';
 import { useEffect, useState } from 'react';
 import { coreComponentsTranslationRef } from '../../translation';
 import { RiCloseLine as CloseIcon } from '@remixicon/react';
-import { Text } from '@backstage/ui';
+import { Snackbar } from '../Snackbar';
 
-/**
- * Properties for {@link AlertDisplay}
- *
- * @public
- * @deprecated Legacy alert display props. See {@link AlertDisplay} for migration guidance.
- */
 export type AlertDisplayProps = {
   anchorOrigin?: {
     vertical: 'top' | 'bottom';
@@ -35,35 +30,22 @@ export type AlertDisplayProps = {
   transientTimeoutMs?: number;
 };
 
-/**
- * Displays alerts from {@link @backstage/core-plugin-api#AlertApi}
- *
- * @public
- * @deprecated Legacy alert display, superseded for new frontend development.
- * The new frontend system app already supplies an alert/toast display through
- * its `app-root-element:app/alert-display` extension. Rely on that display rather
- * than mounting another one. There is no replacement component to import.
- * @remarks
- *
- * Shown as SnackBar at the center top of the page by default. Configurable with props.
- *
- * @param anchorOrigin - The `vertical` property will set the vertical orientation of where the AlertDisplay will be located
- * and the `horizontal` property will set the horizontal orientation of where the AlertDisplay will be located
- * @param transientTimeoutMs - Number of milliseconds a transient alert will stay open for. Default value is 5000
- *
- * @example
- * Here's some examples:
- * ```
- * // This example shows the default usage, the SnackBar will show up at the top in the center and any transient messages will stay open for 5000ms
- * <AlertDisplay />
- *
- * // With this example the SnackBar will show up in the bottom right hand corner and any transient messages will stay open for 2500ms
- * <AlertDisplay transientTimeoutMs={2500} anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}/>
- *
- * // If you want to just set the time a transientTimeoutMs, you can do that like this:
- * <AlertDisplay transientTimeoutMs={10000} />
- * ```
- */
+function severityToStatus(
+  severity: AlertMessage['severity'] | undefined,
+): 'info' | 'success' | 'warning' | 'danger' {
+  switch (severity) {
+    case 'success':
+      return 'success';
+    case 'warning':
+      return 'warning';
+    case 'error':
+      return 'danger';
+    default:
+      return 'info';
+  }
+}
+
+/** @public @deprecated See package MIGRATION.md and AlertDisplay JSDoc in source history. */
 export function AlertDisplay(props: AlertDisplayProps) {
   const [messages, setMessages] = useState<Array<AlertMessage>>([]);
   const alertApi = useApi(alertApiRef);
@@ -79,10 +61,7 @@ export function AlertDisplay(props: AlertDisplayProps) {
     const subscription = alertApi
       .alert$()
       .subscribe(message => setMessages(msgs => msgs.concat(message)));
-
-    return () => {
-      subscription.unsubscribe();
-    };
+    return () => subscription.unsubscribe();
   }, [alertApi]);
 
   const [firstMessage] = messages;
@@ -110,37 +89,29 @@ export function AlertDisplay(props: AlertDisplayProps) {
 
   return (
     <Snackbar open anchorOrigin={anchorOrigin}>
-      <>
-        {/* TODO(backstage-codemod): migrate Alert actions or complex children manually */}
-        <Alert
-          action={
-            <>
-              {/* TODO(backstage-codemod): verify ButtonIcon accessibility manually */}
-              <IconButton
-                color="inherit"
-                size="small"
-                onClick={handleClose}
-                data-testid="error-button-close"
-              >
-                <CloseIcon />
-              </IconButton>
-            </>
-          }
-          severity={firstMessage.severity}
-        >
+      <Alert
+        status={severityToStatus(firstMessage.severity)}
+        icon
+        customActions={
+          <ButtonIcon
+            icon={<CloseIcon />}
+            label="Close alert"
+            onPress={handleClose}
+            data-testid="error-button-close"
+          />
+        }
+        title={
           <Text as="span">
             {String(firstMessage.message)}
             {messages.length > 1 && (
               <em>
                 {' '}
-                {t('alertDisplay.message', {
-                  count: messages.length - 1,
-                })}
+                {t('alertDisplay.message', { count: messages.length - 1 })}
               </em>
             )}
           </Text>
-        </Alert>
-      </>
+        }
+      />
     </Snackbar>
   );
 }
