@@ -17,9 +17,8 @@
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { InputError, NotFoundError } from '@backstage/errors';
 import { Knex } from 'knex';
-import { chunk as lodashChunk, isEqual } from 'lodash';
+import { chunk as lodashChunk } from 'lodash';
 import {
-  Cursor,
   EntitiesBatchRequest,
   EntitiesBatchResponse,
   EntitiesCatalog,
@@ -46,6 +45,7 @@ import { markForStitching } from '../database/operations/stitcher/markForStitchi
 import { isQueryEntitiesInitialRequest } from './util';
 import { parseCursorParams } from './queryEntities/parseCursorParams';
 import { applyEntityOrdering } from './queryEntities/applyEntityOrdering';
+import { transformQueryResults } from './queryEntities/transformQueryResults';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { FilterPredicate } from '@backstage/filter-predicates';
 import { applyEntityFilterToQuery } from './request/applyEntityFilterToQuery';
@@ -548,79 +548,21 @@ export class DefaultEntitiesCatalog implements EntitiesCatalog {
           : undefined,
     });
 
-    // Run list and count queries concurrently
     const [rows, countResult] = await Promise.all([
       limit > 0 ? dbQuery : Promise.resolve([]),
       countQuery ?? Promise.resolve(undefined),
     ]);
 
-    let totalItems: number;
-    if (cursor.totalItems !== undefined) {
-      totalItems = cursor.totalItems;
-    } else if (totalItemsMode === 'exclude') {
-      totalItems = 0;
-    } else if (countResult?.[0]) {
-      totalItems = Number(countResult[0].count);
-    } else {
-      totalItems = 0;
-    }
-
-    if (isFetchingBackwards) {
-      rows.reverse();
-    }
-    const hasMoreResults =
-      limit > 0 && (isFetchingBackwards || rows.length > limit);
-
-    // discard the extra item only when fetching forward.
-    if (rows.length > limit) {
-      rows.length -= 1;
-    }
-
-    const isInitialRequest = cursor.firstSortFieldValues === undefined;
-
-    const firstRow = rows[0];
-    const lastRow = rows[rows.length - 1];
-
-    const firstSortFieldValues =
-      cursor.firstSortFieldValues || sortFieldsFromRow(firstRow, sortField);
-
-    const nextCursor: Cursor | undefined = hasMoreResults
-      ? {
-          ...cursor,
-          orderFieldValues: sortFieldsFromRow(lastRow, sortField),
-          firstSortFieldValues,
-          isPrevious: false,
-          totalItems,
-        }
-      : undefined;
-
-    const prevCursor: Cursor | undefined =
-      !isInitialRequest &&
-      rows.length > 0 &&
-      !isEqual(
-        sortFieldsFromRow(firstRow, sortField),
-        cursor.firstSortFieldValues,
-      )
-        ? {
-            ...cursor,
-            orderFieldValues: sortFieldsFromRow(firstRow, sortField),
-            firstSortFieldValues: cursor.firstSortFieldValues,
-            isPrevious: true,
-            totalItems,
-          }
-        : undefined;
-
-    return {
-      items: await processRawEntitiesResult(
-        rows.map(r => r.final_entity!),
-        request.fields,
-      ),
-      pageInfo: {
-        ...(!!prevCursor && { prevCursor }),
-        ...(!!nextCursor && { nextCursor }),
-      },
-      totalItems,
-    };
+    return transformQueryResults({
+      rows,
+      countResult,
+      cursor,
+      totalItemsMode,
+      limit,
+      isFetchingBackwards,
+      sortField,
+      fields: request.fields,
+    });
   }
 
   async removeEntityByUid(uid: string): Promise<void> {
@@ -855,11 +797,4 @@ export class DefaultEntitiesCatalog implements EntitiesCatalog {
       this.database.client.config.client === 'pg' && needsSetFilter(filter)
     );
   }
-}
-
-function sortFieldsFromRow(
-  row: DbSearchRow & DbFinalEntitiesRow,
-  sortField?: EntityOrder | undefined,
-) {
-  return sortField ? [row?.value, row?.entity_id] : [row?.entity_id];
 }
