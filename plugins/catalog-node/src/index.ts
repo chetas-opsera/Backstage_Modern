@@ -38,3 +38,7 @@ export {
   catalogProcessingExtensionPoint,
   catalogAnalysisExtensionPoint,
 } from './extensions';
+export type {
+  LegacyEntityCardConversionContract,
+  LegacyEntityLayoutFilter,
+} from './legacyEntityLayoutContracts';

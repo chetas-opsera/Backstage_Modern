@@ -29,3 +29,12 @@ export * from './input';
 export * from './monorepo';
 export * from './roles';
 export * from './yarn';
+export type {
+  CliCommandEntry,
+  CliPackageCommandEntry,
+  CliCommandRegistration,
+  CommandLeafNodeMarker,
+  CommandNodeMarker,
+  CommandTreeNodeMarker,
+  UnwrappedCliPackageCommand,
+} from './cliCommandRegistration';

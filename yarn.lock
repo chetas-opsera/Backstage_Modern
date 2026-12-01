@@ -2787,6 +2787,7 @@ __metadata:
     "@material-ui/icons": "npm:^4.9.1"
     "@material-ui/lab": "npm:4.0.0-alpha.61"
     "@react-hookz/web": "npm:^24.0.0"
+    "@remixicon/react": "npm:^4.9.0"
     "@testing-library/dom": "npm:^10.0.0"
     "@testing-library/jest-dom": "npm:^6.0.0"
     "@testing-library/react": "npm:^16.0.0"
@@ -5386,6 +5387,15 @@ __metadata:
     express: "npm:^4.22.0"
     msw: "npm:^3.0.4"
     uri-template: "npm:^2.0.0"
+  languageName: unknown
+  linkType: soft
+
+"@backstage/plugin-frontend-node@workspace:plugins/frontend-node":
+  version: 0.0.0-use.local
+  resolution: "@backstage/plugin-frontend-node@workspace:plugins/frontend-node"
+  dependencies:
+    "@backstage/backend-test-utils": "workspace:^"
+    "@backstage/cli": "workspace:^"
   languageName: unknown
   linkType: soft
 
