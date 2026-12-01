@@ -201,6 +201,33 @@ jobs:
         with:
           config: typos.toml
 
+  # Blocks on any high or critical CVEs in the dependency tree.
+  security-audit:
+    runs-on: ubuntu-latest
+
+    name: Security Audit
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@v7
+
+      - name: use node.js 24.x
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.1'
+          registry-url: https://registry.npmjs.org/
+
+      - name: yarn install
+        uses: backstage/actions/yarn-install@v0.7.13
+        with:
+          cache-prefix: ${{ runner.os }}-v24.x
+
+      - name: audit for high and critical CVEs
+        run: yarn npm audit --severity high
+
   # The test job runs all tests as well as any verification step that
   # requires a diff towards master.
   test:
