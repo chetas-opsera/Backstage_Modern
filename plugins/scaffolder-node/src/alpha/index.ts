@@ -28,6 +28,10 @@ export * from './filters';
 export * from './globals';
 export * from './types';
 export * from './checkpoints';
+export type {
+  ScaffolderFormDecoratorContextContract,
+  ScaffolderFormDecoratorMarker,
+} from './formDecoratorContracts';
 
 /**
  * Extension point for replacing the scaffolder task broker.

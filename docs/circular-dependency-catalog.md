@@ -47,6 +47,20 @@ When a cycle touches a plugin family that already has a `-node` package, prefer 
 - `packages/cli-node`
 - `packages/connections-node`
 - `packages/integration-aws-node`
+- `plugins/frontend-node` (added in **WO-012** for `frontend-plugin-api` ↔ `frontend-internal` dependency inversion)
+
+## WO-012 interface package inventory
+
+New or extended `-node` contracts (consumers rewired in WO-022):
+
+| Catalog cycles                | Interface package                                        | Exported contracts                                                                                                       |
+| ----------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| #68, #69                      | `@backstage/cli-node` (extended)                         | `CliCommandEntry`, `CliPackageCommandEntry`, `CliCommandRegistration`, `CommandNodeMarker`, `UnwrappedCliPackageCommand` |
+| #88, #89                      | `@backstage/plugin-scaffolder-node` (extended, `/alpha`) | `ScaffolderFormDecoratorMarker`, `ScaffolderFormDecoratorContextContract`                                                |
+| #92                           | `@backstage/plugin-catalog-node` (extended)              | `LegacyEntityLayoutFilter`, `LegacyEntityCardConversionContract`                                                         |
+| #2–#66 (dependency inversion) | `@backstage/plugin-frontend-node` (new)                  | `AnyRouteRefParams`, `ExternalRouteRefMarker`, `RouteRefMarker`, `SubRouteRefMarker`, `InternalRouteRefContract`         |
+
+Cycles #68–#69, #88–#89, and #92 retain strategy **interface package** with **reuse** of existing `-node` libraries; WO-012 adds the contracts above without changing importers yet.
 
 ## Summary by resolution strategy
 
@@ -1305,7 +1319,7 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/cli-internal/src/index.ts`
   - `packages/cli-internal/src/InternalCliModule.ts`
 - **Proposed resolution strategy:** interface package
-- **Notes:** Reuse existing interface package(s): packages/cli-node rather than creating a new one.
+- **Notes:** Reuse existing interface package(s): packages/cli-node rather than creating a new one. **WO-012:** contracts in `@backstage/cli-node` (`CliCommandEntry`, `CliCommandRegistration`, `CommandNodeMarker`).
 
 ### Cycle #69
 
@@ -1318,7 +1332,7 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/cli-internal/src/index.ts`
   - `packages/cli-internal/src/InternalCommandNode.ts`
 - **Proposed resolution strategy:** interface package
-- **Notes:** Reuse existing interface package(s): packages/cli-node rather than creating a new one.
+- **Notes:** Reuse existing interface package(s): packages/cli-node rather than creating a new one. **WO-012:** `CommandNodeMarker` types exported from `@backstage/cli-node`.
 
 ### Cycle #88
 
@@ -1335,7 +1349,7 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/scaffolder-internal/src/wiring/index.ts`
   - `packages/scaffolder-internal/src/wiring/InternalFormDecorator.ts`
 - **Proposed resolution strategy:** interface package
-- **Notes:** Reuse existing interface package(s): plugins/scaffolder-node rather than creating a new one.
+- **Notes:** Reuse existing interface package(s): plugins/scaffolder-node rather than creating a new one. **WO-012:** `ScaffolderFormDecoratorMarker` in `@backstage/plugin-scaffolder-node/alpha`.
 
 ### Cycle #89
 
@@ -1352,7 +1366,7 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/scaffolder-internal/src/wiring/index.ts`
   - `packages/scaffolder-internal/src/wiring/InternalFormField.ts`
 - **Proposed resolution strategy:** interface package
-- **Notes:** Reuse existing interface package(s): plugins/scaffolder-node rather than creating a new one.
+- **Notes:** Reuse existing interface package(s): plugins/scaffolder-node rather than creating a new one. **WO-012:** shares `ScaffolderFormDecoratorMarker` with cycle #88.
 
 ### Cycle #90
 
@@ -1387,7 +1401,7 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/core-compat-api/src/collectLegacyRoutes.tsx`
   - `packages/core-compat-api/src/collectEntityPageContents.ts`
 - **Proposed resolution strategy:** interface package
-- **Notes:** Reuse existing interface package(s): plugins/catalog-node rather than creating a new one.
+- **Notes:** Reuse existing interface package(s): plugins/catalog-node rather than creating a new one. **WO-012:** `LegacyEntityCardConversionContract` in `@backstage/plugin-catalog-node`.
 
 ### Cycle #93
 
