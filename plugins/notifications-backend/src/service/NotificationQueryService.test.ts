@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
+import { mockServices } from '@backstage/backend-test-utils';
 import { InputError, NotFoundError } from '@backstage/errors';
-import { SignalsService } from '@backstage/plugin-signals-node';
 import { NotificationsStore } from '../database';
 import { NotificationQueryService } from './NotificationQueryService.ts';
 
 describe('NotificationQueryService', () => {
   let store: jest.Mocked<NotificationsStore>;
-  let signals: jest.Mocked<SignalsService>;
+  let signals: ReturnType<typeof mockServices.signals.mock>;
   let service: NotificationQueryService;
 
   beforeEach(() => {
@@ -35,7 +35,7 @@ describe('NotificationQueryService', () => {
       markSaved: jest.fn(),
       markUnsaved: jest.fn(),
     } as unknown as jest.Mocked<NotificationsStore>;
-    signals = { publish: jest.fn() } as jest.Mocked<SignalsService>;
+    signals = mockServices.signals.mock();
     service = new NotificationQueryService({ store, signals });
   });
 
@@ -86,6 +86,71 @@ describe('NotificationQueryService', () => {
         { user: 'user:default/a' },
       ),
     ).toThrow(InputError);
+  });
+
+  it('appendCommonOptions maps read, saved, and severity query values', () => {
+    const opts: { user: string; read?: boolean; saved?: boolean } = {
+      user: 'user:default/a',
+    };
+    service.appendCommonOptions(
+      {
+        query: {
+          read: 'false',
+          saved: 'true',
+          minimumSeverity: 'critical',
+        },
+      } as Parameters<NotificationQueryService['appendCommonOptions']>[0],
+      opts,
+    );
+    expect(opts.read).toBe(false);
+    expect(opts.saved).toBe(true);
+    expect(opts).toMatchObject({ minimumSeverity: 'critical' });
+  });
+
+  it('appendCommonOptions clears saved when saved=false', () => {
+    const opts: { user: string; saved?: boolean } = { user: 'user:default/a' };
+    service.appendCommonOptions(
+      { query: { saved: 'false' } } as Parameters<
+        NotificationQueryService['appendCommonOptions']
+      >[0],
+      opts,
+    );
+    expect(opts.saved).toBe(false);
+  });
+
+  it('getTopics and getStatus delegate to the store', async () => {
+    await expect(
+      service.getTopics({ user: 'user:default/a' }),
+    ).resolves.toEqual([]);
+    await expect(service.getStatus('user:default/a')).resolves.toEqual({
+      unread: 2,
+    });
+    expect(store.getTopics).toHaveBeenCalledWith({ user: 'user:default/a' });
+    expect(store.getStatus).toHaveBeenCalledWith({ user: 'user:default/a' });
+  });
+
+  it('updateNotifications can mark unread and unsaved without signals', async () => {
+    const withoutSignals = new NotificationQueryService({ store });
+    await withoutSignals.updateNotifications(
+      'user:default/a',
+      ['n1'],
+      false,
+      false,
+    );
+    expect(store.markUnread).toHaveBeenCalled();
+    expect(store.markUnsaved).toHaveBeenCalled();
+    expect(signals.publish).not.toHaveBeenCalled();
+  });
+
+  it('updateNotifications publishes unread and saved signals', async () => {
+    await service.updateNotifications('user:default/a', ['n1'], false, true);
+    expect(store.markUnread).toHaveBeenCalled();
+    expect(store.markSaved).toHaveBeenCalled();
+    expect(signals.publish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.objectContaining({ action: 'notification_unread' }),
+      }),
+    );
   });
 
   it('updateNotifications publishes signals and marks state', async () => {

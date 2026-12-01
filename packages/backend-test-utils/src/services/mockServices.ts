@@ -58,6 +58,10 @@ import {
 } from '@backstage/backend-plugin-api';
 import { ConfigReader } from '@backstage/config';
 import { EventsService, eventsServiceRef } from '@backstage/plugin-events-node';
+import {
+  SignalsService,
+  signalsServiceRef,
+} from '@backstage/plugin-signals-node';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { JsonObject } from '@backstage/types';
 import { Knex } from 'knex';
@@ -67,6 +71,7 @@ import { MockRootLoggerService } from './MockRootLoggerService';
 import { MockUserInfoService } from './MockUserInfoService';
 import { mockCredentials } from './mockCredentials';
 import { MockEventsService } from './MockEventsService';
+import { MockSignalsService } from './MockSignalsService';
 import { MockPermissionsService } from './MockPermissionsService';
 import { createServiceMock, ServiceMock } from './createServiceMock';
 import { MockSchedulerService } from './MockSchedulerService';
@@ -180,6 +185,8 @@ const mockPermissions = (options?: {
 const mockScheduler = (): SchedulerService => new MockSchedulerService();
 
 const mockEvents = (): EventsService => new MockEventsService();
+
+const mockSignals = (): SignalsService => new MockSignalsService();
 
 const mockRootInstanceMetadata = (): RootInstanceMetadataService => ({
   getId: () => 'mock',
@@ -515,6 +522,24 @@ export interface MockServices {
     readonly mock: (
       partialImpl?: Partial<EventsService>,
     ) => ServiceMock<EventsService>;
+  };
+
+  /**
+   * Mocks for the
+   * {@link @backstage/plugin-signals-node#signalsServiceRef | signals service}.
+   * Calling it, or using its `factory`, creates a functional mock
+   * implementation.
+   */
+  readonly signals: {
+    (): SignalsService;
+    readonly factory: () => ServiceFactory<
+      SignalsService,
+      'plugin',
+      'singleton'
+    >;
+    readonly mock: (
+      partialImpl?: Partial<SignalsService>,
+    ) => ServiceMock<SignalsService>;
   };
 
   /**
@@ -866,6 +891,15 @@ export const mockServices: MockServices = Object.freeze({
       mock: createServiceMock(eventsServiceRef, () => ({
         publish: jest.fn(),
         subscribe: jest.fn(),
+      })),
+    }),
+  ),
+
+  signals: Object.freeze(
+    Object.assign(mockSignals, {
+      factory: simpleFactoryWithOptions(signalsServiceRef, mockSignals),
+      mock: createServiceMock(signalsServiceRef, () => ({
+        publish: jest.fn(),
       })),
     }),
   ),

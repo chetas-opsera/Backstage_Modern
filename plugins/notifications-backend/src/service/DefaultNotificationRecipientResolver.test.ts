@@ -24,6 +24,33 @@ import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { DefaultNotificationRecipientResolver } from './DefaultNotificationRecipientResolver.ts';
 
 describe('getUsersForEntityRef', () => {
+  it('skips excluded entities returned from the catalog', async () => {
+    const catalog = catalogServiceMock({
+      entities: [
+        {
+          apiVersion: 'backstage.io/v1alpha1',
+          kind: 'User',
+          metadata: { name: 'included' },
+        },
+        {
+          apiVersion: 'backstage.io/v1alpha1',
+          kind: 'User',
+          metadata: { name: 'excluded' },
+        },
+      ],
+    });
+    const resolver = new DefaultNotificationRecipientResolver(
+      mockServices.auth(),
+      catalog,
+    );
+    await expect(
+      resolver.resolveNotificationRecipients({
+        entityRefs: ['user:default/included', 'user:default/excluded'],
+        excludedEntityRefs: ['user:default/excluded'],
+      }),
+    ).resolves.toEqual({ userEntityRefs: ['user:default/included'] });
+  });
+
   it('should resolve users without calling catalog', async () => {
     const catalog = catalogServiceMock();
     jest.spyOn(catalog, 'getEntitiesByRefs');

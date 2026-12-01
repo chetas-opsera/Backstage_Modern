@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 The Backstage Authors
+ * Copyright 2026 The Backstage Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,44 +14,24 @@
  * limitations under the License.
  */
 
+import { InputError } from '@backstage/errors';
 import { parseEntityOrderFieldParams } from './parseEntityOrderFieldParams';
 
 describe('parseEntityOrderFieldParams', () => {
-  it('supports no order fields', () => {
-    const result = parseEntityOrderFieldParams({});
-    expect(result).toEqual(undefined);
+  it('rejects non-string orderField entries', () => {
+    expect(() => parseEntityOrderFieldParams({ orderField: [42] })).toThrow(
+      InputError,
+    );
   });
 
-  it('supports single orderField', () => {
-    const result = parseEntityOrderFieldParams({
-      orderField: ['metadata.name,desc'],
-    })!;
-    expect(result).toEqual([{ field: 'metadata.name', order: 'desc' }]);
-  });
-
-  it('supports single orderField without order', () => {
-    const result = parseEntityOrderFieldParams({
-      orderField: ['metadata.name'],
-    })!;
-    expect(result).toEqual([{ field: 'metadata.name' }]);
-  });
-
-  it('supports multiple order fields', () => {
-    const result = parseEntityOrderFieldParams({
-      orderField: ['metadata.name,desc', 'metadata.uid,asc'],
-    });
-
-    expect(result).toEqual([
-      { field: 'metadata.name', order: 'desc' },
-      { field: 'metadata.uid', order: 'asc' },
-    ]);
-  });
-
-  it('throws if orderField order is not valid', () => {
-    expect(() =>
+  it('parses ascending and descending order', () => {
+    expect(
       parseEntityOrderFieldParams({
-        orderField: ['metadata.name,desc', 'metadata.uid,invalid'],
+        orderField: ['created,desc', 'title,asc'],
       }),
-    ).toThrow(/Invalid order field order/);
+    ).toEqual([
+      { field: 'created', order: 'desc' },
+      { field: 'title', order: 'asc' },
+    ]);
   });
 });

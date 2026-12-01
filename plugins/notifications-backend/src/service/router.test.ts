@@ -17,7 +17,6 @@
 import express from 'express';
 import request from 'supertest';
 import { createRouter } from './router';
-import { SignalsService } from '@backstage/plugin-signals-node';
 import {
   mockCredentials,
   mockErrorHandler,
@@ -51,9 +50,7 @@ describe.each(databases.eachSupportedId())('createRouter (%s)', databaseId => {
   let app: express.Express;
   let database: DatabaseService;
 
-  const signalService: jest.Mocked<SignalsService> = {
-    publish: jest.fn(),
-  };
+  const signalService = mockServices.signals.mock();
 
   const userInfo = mockServices.userInfo();
 

@@ -85,6 +85,28 @@ describe('NotificationCleaner', () => {
   });
 
   describe('clearNotifications', () => {
+    it('surfaces database errors from the task fn', async () => {
+      mockDatabase.clearNotifications = jest
+        .fn()
+        .mockRejectedValue(new Error('db down'));
+      const mockTaskRunner = {
+        run: jest.fn().mockImplementation(async ({ fn }) => fn()),
+      };
+      mockScheduler.createScheduledTaskRunner = jest
+        .fn()
+        .mockReturnValue(mockTaskRunner);
+
+      const cleaner = new NotificationCleaner(
+        mockConfig,
+        mockScheduler,
+        mockLogger,
+        mockDatabase,
+      );
+      await expect(cleaner.initTaskRunner()).rejects.toThrow(
+        'Notification cleaner task failed',
+      );
+    });
+
     it('should clear notifications', async () => {
       mockDatabase.clearNotifications = jest
         .fn()

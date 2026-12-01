@@ -42,6 +42,7 @@ import { RootSystemMetadataService } from '@backstage/backend-plugin-api';
 import { SchedulerService } from '@backstage/backend-plugin-api';
 import { ServiceFactory } from '@backstage/backend-plugin-api';
 import { ServiceRef } from '@backstage/backend-plugin-api';
+import { SignalsService } from '@backstage/plugin-signals-node';
 import { UrlReaderService } from '@backstage/backend-plugin-api';
 import { UserInfoService } from '@backstage/backend-plugin-api';
 
@@ -383,6 +384,17 @@ export interface MockServices {
     readonly mock: (
       partialImpl?: Partial<SchedulerService>,
     ) => ServiceMock<SchedulerService>;
+  };
+  readonly signals: {
+    (): SignalsService;
+    readonly factory: () => ServiceFactory<
+      SignalsService,
+      'plugin',
+      'singleton'
+    >;
+    readonly mock: (
+      partialImpl?: Partial<SignalsService>,
+    ) => ServiceMock<SignalsService>;
   };
   readonly urlReader: {
     readonly factory: () => ServiceFactory<
