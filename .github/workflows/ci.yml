@@ -184,6 +184,57 @@ jobs:
             exit 1
           fi
 
+  circular-deps:
+    runs-on: ubuntu-latest
+
+    needs: install
+
+    # Warning-only: report cycle count but do not block the PR
+    continue-on-error: true
+
+    name: Circular Dependency Check
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@v7
+
+      - name: use node.js 24.x
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.1'
+          registry-url: https://registry.npmjs.org/
+
+      - name: yarn install
+        uses: backstage/actions/yarn-install@v0.7.13
+        with:
+          cache-prefix: ${{ runner.os }}-v24.x
+
+      - name: check circular dependencies
+        id: circular
+        # madge exits non-zero when cycles are found; capture output for annotation
+        run: |
+          set +e
+          OUTPUT=$(yarn lint:circular-deps 2>&1)
+          EXIT_CODE=$?
+          echo "$OUTPUT"
+          CYCLE_COUNT=$(echo "$OUTPUT" | grep -c 'Circular' || true)
+          echo "cycle_count=${CYCLE_COUNT}" >> "$GITHUB_OUTPUT"
+          echo "### Circular dependency check" >> "$GITHUB_STEP_SUMMARY"
+          if [ $EXIT_CODE -ne 0 ]; then
+            echo "⚠️  Found ${CYCLE_COUNT} circular dependency cycle(s). This is a warning only — the CI is not blocked." >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            echo "$OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "✅  No circular dependencies detected." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit 0
+
   typos:
     runs-on: ubuntu-latest
 
@@ -200,6 +251,33 @@ jobs:
         uses: crate-ci/typos@v1.52.2
         with:
           config: typos.toml
+
+  # Blocks on any high or critical CVEs in the dependency tree.
+  security-audit:
+    runs-on: ubuntu-latest
+
+    name: Security Audit
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@v7
+
+      - name: use node.js 24.x
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.1'
+          registry-url: https://registry.npmjs.org/
+
+      - name: yarn install
+        uses: backstage/actions/yarn-install@v0.7.13
+        with:
+          cache-prefix: ${{ runner.os }}-v24.x
+
+      - name: audit for high and critical CVEs
+        run: yarn npm audit --severity high
 
   # The test job runs all tests as well as any verification step that
   # requires a diff towards master.
