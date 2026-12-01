@@ -32,7 +32,6 @@ import {
   EntityPagination,
   QueryEntitiesRequest,
   QueryEntitiesResponse,
-  TotalItemsMode,
 } from '../catalog/types';
 import {
   DbFinalEntitiesRow,
@@ -44,10 +43,8 @@ import {
 } from '../database/tables';
 import { markForStitching } from '../database/operations/stitcher/markForStitching';
 
-import {
-  isQueryEntitiesCursorRequest,
-  isQueryEntitiesInitialRequest,
-} from './util';
+import { isQueryEntitiesInitialRequest } from './util';
+import { parseCursorParams } from './queryEntities/parseCursorParams';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { FilterPredicate } from '@backstage/filter-predicates';
 import { applyEntityFilterToQuery } from './request/applyEntityFilterToQuery';
@@ -388,14 +385,7 @@ export class DefaultEntitiesCatalog implements EntitiesCatalog {
   ): Promise<QueryEntitiesResponse> {
     const limit = request.limit ?? DEFAULT_LIMIT;
 
-    const { totalItemsMode, ...cursor } = {
-      orderFields: [] as EntityOrder[],
-      isPrevious: false,
-      ...parseCursorFromRequest(request),
-    } satisfies Omit<Cursor, 'orderFieldValues'> & {
-      orderFieldValues?: (string | null)[];
-      totalItemsMode: TotalItemsMode;
-    };
+    const { cursor, totalItemsMode } = parseCursorParams(request);
 
     const shouldComputeTotalItems =
       cursor.totalItems === undefined && totalItemsMode !== 'exclude';
@@ -911,36 +901,6 @@ export class DefaultEntitiesCatalog implements EntitiesCatalog {
       this.database.client.config.client === 'pg' && needsSetFilter(filter)
     );
   }
-}
-
-function parseCursorFromRequest(
-  request?: QueryEntitiesRequest,
-): Partial<Cursor> & { totalItemsMode: TotalItemsMode } {
-  if (isQueryEntitiesInitialRequest(request)) {
-    const {
-      filter,
-      orderFields: sortFields = [],
-      fullTextFilter,
-      totalItems: totalItemsMode = 'include',
-    } = request;
-    return {
-      query: filter,
-      orderFields: sortFields,
-      fullTextFilter,
-      totalItemsMode,
-    };
-  }
-  if (isQueryEntitiesCursorRequest(request)) {
-    return {
-      ...request.cursor,
-      // Doesn't matter — cursor already carries the computed totalItems
-      // number from the first page, so the count query is skipped regardless.
-      totalItemsMode: 'exclude',
-    };
-  }
-  return {
-    totalItemsMode: 'include',
-  };
 }
 
 function invertOrder(order: EntityOrder['order']) {
