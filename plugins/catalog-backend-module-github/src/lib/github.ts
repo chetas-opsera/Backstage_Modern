@@ -30,6 +30,7 @@ import {
   UserTransformer,
 } from './defaultTransformers';
 import { withLocations } from './withLocations';
+import { BatchedTeamMemberResolver } from './BatchedTeamMemberResolver';
 
 import { DeferredEntity } from '@backstage/plugin-catalog-node';
 import { Octokit } from '@octokit/core';
@@ -307,45 +308,12 @@ export async function getOrganizationTeams(
       }
     }`;
 
-  const materialisedTeams = async (
-    item: GithubTeamResponse,
-    ctx: TransformerContext,
-  ): Promise<Entity | undefined> => {
-    const memberNames: GithubUser[] = [];
-
-    if (!item.members.pageInfo.hasNextPage) {
-      // We got all the members in one go, run the fast path
-      for (const user of item.members.nodes) {
-        memberNames.push(user);
-      }
-    } else {
-      // There were more immediate members than page size - run the slow
-      // path of fetching them explicitly
-      const { members } = await getTeamMembers(
-        ctx.client,
-        ctx.org,
-        item.slug,
-        pageSizes,
-      );
-      for (const userLogin of members) {
-        memberNames.push(userLogin);
-      }
-    }
-
-    const team: GithubTeam = {
-      ...item,
-      members: memberNames,
-    };
-
-    return await teamTransformer(team, ctx);
-  };
-
-  const teams = await queryWithPaging({
+  const listedTeams = await queryWithPaging({
     client,
     query,
     org,
     connection: r => r.organization?.teams,
-    transformer: materialisedTeams,
+    transformer: async team => team,
     variables: {
       org,
       teamsPageSize: pageSizes.teams,
@@ -353,7 +321,68 @@ export async function getOrganizationTeams(
     },
   });
 
+  const teams = await materialiseListedTeams({
+    client,
+    org,
+    query,
+    pageSizes,
+    listedTeams,
+    teamTransformer,
+  });
+
   return { teams };
+}
+
+const silentLogger: LoggerService = {
+  error() {},
+  warn() {},
+  info() {},
+  debug() {},
+  child() {
+    return silentLogger;
+  },
+};
+
+/**
+ * Fills in team members, using one batched query for every team whose members
+ * did not fit in the first page.
+ */
+async function materialiseListedTeams(options: {
+  client: typeof graphql;
+  org: string;
+  query: string;
+  pageSizes: GithubPageSizes;
+  listedTeams: GithubTeamResponse[];
+  teamTransformer: TeamTransformer;
+}): Promise<Entity[]> {
+  const { client, org, query, pageSizes, listedTeams, teamTransformer } =
+    options;
+  const overflowSlugs = listedTeams
+    .filter(team => team.members.pageInfo.hasNextPage)
+    .map(team => team.slug);
+
+  const resolvedMembers =
+    overflowSlugs.length === 0
+      ? new Map<string, GithubUser[]>()
+      : await new BatchedTeamMemberResolver({
+          client,
+          org,
+          logger: silentLogger,
+          pageSizes,
+        }).resolveAll(overflowSlugs);
+
+  const entities: Entity[] = [];
+  for (const item of listedTeams) {
+    const members = item.members.pageInfo.hasNextPage
+      ? resolvedMembers.get(item.slug) ?? []
+      : item.members.nodes;
+    const team: GithubTeam = { ...item, members };
+    const entity = await teamTransformer(team, { client, query, org });
+    if (entity) {
+      entities.push(entity);
+    }
+  }
+  return entities;
 }
 
 export async function getOrganizationTeamsFromUsers(
