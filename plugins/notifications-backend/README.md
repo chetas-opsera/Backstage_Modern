@@ -2,6 +2,12 @@
 
 Welcome to the notifications backend plugin!
 
+## Internal module layout
+
+The HTTP router was split into service classes and route modules. If you
+deep-import internal symbols from `router.ts`, see
+[MIGRATION.md](./MIGRATION.md) for the new import paths.
+
 ## Getting started
 
 To install, please refer the [Getting Started](https://backstage.io/docs/notifications) Backstage Notifications and Signals documentation section.

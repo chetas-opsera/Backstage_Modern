@@ -117,3 +117,56 @@ export async function createRouter(
 
   return router;
 }
+
+/**
+ * @deprecated Import from `./NotificationDeliveryService` instead. See `MIGRATION.md` in the package root.
+ */
+export {
+  NotificationDeliveryService,
+  type NotificationDeliveryServiceOptions,
+} from './NotificationDeliveryService.ts';
+
+/**
+ * @deprecated Import from `./NotificationSettingsService` instead. See `MIGRATION.md` in the package root.
+ */
+export {
+  NotificationSettingsService,
+  type NotificationSettingsServiceOptions,
+} from './NotificationSettingsService.ts';
+
+/**
+ * @deprecated Import from `./NotificationQueryService` instead. See `MIGRATION.md` in the package root.
+ */
+export {
+  NotificationQueryService,
+  type NotificationQueryServiceOptions,
+} from './NotificationQueryService.ts';
+
+/**
+ * @deprecated Import from `./notificationRoutes` instead. See `MIGRATION.md` in the package root.
+ */
+export {
+  createNotificationRoutes,
+  type CreateNotificationRoutesOptions,
+} from './notificationRoutes.ts';
+
+/**
+ * @deprecated Import from `./settingsRoutes` instead. See `MIGRATION.md` in the package root.
+ */
+export {
+  createSettingsRoutes,
+  type CreateSettingsRoutesOptions,
+} from './settingsRoutes.ts';
+
+/**
+ * @deprecated Import from `./topicsRoutes` instead. See `MIGRATION.md` in the package root.
+ */
+export {
+  createTopicsRoutes,
+  type CreateTopicsRoutesOptions,
+} from './topicsRoutes.ts';
+
+/**
+ * @deprecated Import from `./DefaultNotificationRecipientResolver` instead. See `MIGRATION.md` in the package root.
+ */
+export { DefaultNotificationRecipientResolver } from './DefaultNotificationRecipientResolver.ts';
