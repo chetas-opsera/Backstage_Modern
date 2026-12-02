@@ -33,3 +33,13 @@ Monolithic `createRouter` was split into composable route modules (WO-008/009/01
 ## ForgeScore
 
 Compare project ForgeScore on the Forge dashboard before F1–F5 vs after this tip. Export JSON/screenshots into the release notes PR if product requires a numeric delta; structural decomposition above is the code evidence for WO-037.
+
+## ForgeScore snapshot (2026-12-02)
+
+| Metric          | Value                                                               |
+| --------------- | ------------------------------------------------------------------- |
+| Composite score | **66**                                                              |
+| Maturity        | Established                                                         |
+| Source          | `get_forge_score` on project `e888933a-47b7-403d-8e82-a0040e67b133` |
+
+Notable remaining findings still call out GitHub N+1 / queryEntities complexity in the score narrative; code on this fork already landed BatchedTeamMemberResolver + queryEntities decomposition — treat the score text as lagging until the next Forge re-analysis.
