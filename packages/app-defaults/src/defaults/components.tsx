@@ -15,7 +15,6 @@
  */
 
 import { ReactNode } from 'react';
-import Button from '@material-ui/core/Button';
 import { ErrorPanel, Progress, ErrorPage } from '@backstage/core-components';
 import {
   MemoryRouter,
@@ -27,6 +26,7 @@ import {
   BootErrorPageProps,
   ErrorBoundaryFallbackProps,
 } from '@backstage/core-plugin-api';
+import { Button } from '@backstage/ui';
 
 export function OptionallyWrapInRouter({ children }: { children: ReactNode }) {
   if (useInRouterContext()) {
@@ -65,7 +65,7 @@ const DefaultErrorBoundaryFallback = ({
       defaultExpanded
       error={error}
     >
-      <Button variant="outlined" onClick={resetError}>
+      <Button variant="secondary" size="medium" onPress={resetError}>
         Retry
       </Button>
     </ErrorPanel>

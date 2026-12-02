@@ -15,57 +15,59 @@
  */
 
 import { IconComponent } from '@backstage/core-plugin-api';
-import MuiApartmentIcon from '@material-ui/icons/Apartment';
-import MuiBrokenImageIcon from '@material-ui/icons/BrokenImage';
-import MuiCategoryIcon from '@material-ui/icons/Category';
-import MuiCreateNewFolderIcon from '@material-ui/icons/CreateNewFolder';
-import MuiSubjectIcon from '@material-ui/icons/Subject';
-import MuiSearchIcon from '@material-ui/icons/Search';
-import MuiChatIcon from '@material-ui/icons/Chat';
-import MuiDashboardIcon from '@material-ui/icons/Dashboard';
-import MuiDocsIcon from '@material-ui/icons/Description';
-import MuiEmailIcon from '@material-ui/icons/Email';
-import MuiExtensionIcon from '@material-ui/icons/Extension';
-import MuiGitHubIcon from '@material-ui/icons/GitHub';
-import MuiHelpIcon from '@material-ui/icons/Help';
-import MuiLocationOnIcon from '@material-ui/icons/LocationOn';
-import MuiMemoryIcon from '@material-ui/icons/Memory';
-import MuiMenuBookIcon from '@material-ui/icons/MenuBook';
-import MuiPeopleIcon from '@material-ui/icons/People';
-import MuiPersonIcon from '@material-ui/icons/Person';
-import MuiWarningIcon from '@material-ui/icons/Warning';
-import MuiStorageIcon from '@material-ui/icons/Storage';
-import MuiFeaturedPlayListIcon from '@material-ui/icons/FeaturedPlayList';
-import Star from '@material-ui/icons/Star';
-import StarBorder from '@material-ui/icons/StarBorder';
-import OpenInNew from '@material-ui/icons/OpenInNew';
+import {
+  RiAlertLine,
+  RiArticleLine,
+  RiBookOpenLine,
+  RiBuilding2Line,
+  RiChat1Line,
+  RiCpuLine,
+  RiDashboardLine,
+  RiDatabase2Line,
+  RiExternalLinkLine,
+  RiFileTextLine,
+  RiFolderAddLine,
+  RiGithubLine,
+  RiGridLine,
+  RiGroupLine,
+  RiImageBrokenLine,
+  RiMailLine,
+  RiMapPinLine,
+  RiPlayListAddLine,
+  RiPuzzleLine,
+  RiQuestionLine,
+  RiSearchLine,
+  RiStarFill,
+  RiStarLine,
+  RiUserLine,
+} from '@remixicon/react';
 
 export const icons = {
-  brokenImage: MuiBrokenImageIcon as IconComponent,
+  brokenImage: RiImageBrokenLine as IconComponent,
   // To be confirmed: see https://github.com/backstage/backstage/issues/4970
-  catalog: MuiMenuBookIcon as IconComponent,
-  scaffolder: MuiCreateNewFolderIcon as IconComponent,
-  techdocs: MuiSubjectIcon as IconComponent,
-  search: MuiSearchIcon as IconComponent,
-  chat: MuiChatIcon as IconComponent,
-  dashboard: MuiDashboardIcon as IconComponent,
-  docs: MuiDocsIcon as IconComponent,
-  email: MuiEmailIcon as IconComponent,
-  github: MuiGitHubIcon as IconComponent,
-  group: MuiPeopleIcon as IconComponent,
-  help: MuiHelpIcon as IconComponent,
-  'kind:api': MuiExtensionIcon as IconComponent,
-  'kind:component': MuiMemoryIcon as IconComponent,
-  'kind:domain': MuiApartmentIcon as IconComponent,
-  'kind:group': MuiPeopleIcon as IconComponent,
-  'kind:location': MuiLocationOnIcon as IconComponent,
-  'kind:system': MuiCategoryIcon as IconComponent,
-  'kind:user': MuiPersonIcon as IconComponent,
-  'kind:resource': MuiStorageIcon as IconComponent,
-  'kind:template': MuiFeaturedPlayListIcon as IconComponent,
-  user: MuiPersonIcon as IconComponent,
-  warning: MuiWarningIcon as IconComponent,
-  star: Star as IconComponent,
-  unstarred: StarBorder as IconComponent,
-  externalLink: OpenInNew as IconComponent,
+  catalog: RiBookOpenLine as IconComponent,
+  scaffolder: RiFolderAddLine as IconComponent,
+  techdocs: RiArticleLine as IconComponent,
+  search: RiSearchLine as IconComponent,
+  chat: RiChat1Line as IconComponent,
+  dashboard: RiDashboardLine as IconComponent,
+  docs: RiFileTextLine as IconComponent,
+  email: RiMailLine as IconComponent,
+  github: RiGithubLine as IconComponent,
+  group: RiGroupLine as IconComponent,
+  help: RiQuestionLine as IconComponent,
+  'kind:api': RiPuzzleLine as IconComponent,
+  'kind:component': RiCpuLine as IconComponent,
+  'kind:domain': RiBuilding2Line as IconComponent,
+  'kind:group': RiGroupLine as IconComponent,
+  'kind:location': RiMapPinLine as IconComponent,
+  'kind:system': RiGridLine as IconComponent,
+  'kind:user': RiUserLine as IconComponent,
+  'kind:resource': RiDatabase2Line as IconComponent,
+  'kind:template': RiPlayListAddLine as IconComponent,
+  user: RiUserLine as IconComponent,
+  warning: RiAlertLine as IconComponent,
+  star: RiStarFill as IconComponent,
+  unstarred: RiStarLine as IconComponent,
+  externalLink: RiExternalLinkLine as IconComponent,
 };
