@@ -189,9 +189,9 @@ jobs:
 
     needs: install
 
-    # Warning-only: report cycle count but do not block the PR
-    continue-on-error: true
-
+    # WO-028: blocking ratchet — fail when cycle count exceeds the post-WO-022 baseline.
+    # Full zero-cycle enforcement remains blocked on remaining madge cycles outside the
+    # WO-022 phase-1 set; regressions above the baseline are rejected.
     name: Circular Dependency Check
 
     steps:
@@ -215,7 +215,8 @@ jobs:
 
       - name: check circular dependencies
         id: circular
-        # madge exits non-zero when cycles are found; capture output for annotation
+        env:
+          CIRCULAR_DEPS_BASELINE: '148'
         run: |
           set +e
           OUTPUT=$(yarn lint:circular-deps 2>&1)
@@ -224,12 +225,16 @@ jobs:
           CYCLE_COUNT=$(echo "$OUTPUT" | grep -c 'Circular' || true)
           echo "cycle_count=${CYCLE_COUNT}" >> "$GITHUB_OUTPUT"
           echo "### Circular dependency check" >> "$GITHUB_STEP_SUMMARY"
-          if [ $EXIT_CODE -ne 0 ]; then
-            echo "⚠️  Found ${CYCLE_COUNT} circular dependency cycle(s). This is a warning only — the CI is not blocked." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$CYCLE_COUNT" -gt "$CIRCULAR_DEPS_BASELINE" ]; then
+            echo "❌  Found ${CYCLE_COUNT} circular dependency cycle(s) (baseline $CIRCULAR_DEPS_BASELINE). CI blocked." >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             echo "$OUTPUT" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [ $EXIT_CODE -ne 0 ]; then
+            echo "⚠️  Found ${CYCLE_COUNT} cycle(s) at or under baseline $CIRCULAR_DEPS_BASELINE — allowed until remaining cycles are cleared." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "✅  No circular dependencies detected." >> "$GITHUB_STEP_SUMMARY"
           fi
