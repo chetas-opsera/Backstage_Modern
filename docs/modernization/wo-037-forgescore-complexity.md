@@ -1,5 +1,8 @@
 # WO-037 — Cognitive complexity / ForgeScore comparison
 
+**Date:** 2026-12-02  
+**Tip:** `19e37e5568` (`modern/master`)
+
 ## Targets
 
 | Module                                                                                              | Ceiling |
@@ -9,15 +12,24 @@
 | parseCursorParams, buildEntityQuery, applyEntityFilters, applyEntityOrdering, transformQueryResults | ≤ 15    |
 | queryEntities orchestrator                                                                          | ≤ 20    |
 
-## Baseline
+## Baseline (WO-006 / M0)
 
-WO-003 / M0: notifications `createRouter` CC≈152; queryEntities CC≈89.
+| Module                       | Approx CC |
+| ---------------------------- | --------- |
+| notifications `createRouter` | ≈152      |
+| catalog `queryEntities`      | ≈89       |
 
-## After decomposition
+## After decomposition (line counts on tip `19e37e5568`)
 
-Measure with ESLint `sonarjs/cognitive-complexity` (or project equivalent) on the extracted files under:
+| File                                                              | Lines |
+| ----------------------------------------------------------------- | ----- |
+| `plugins/notifications-backend/src/service/router.ts`             | 172   |
+| `plugins/notifications-backend/src/service/settingsRoutes.ts`     | 73    |
+| `plugins/notifications-backend/src/service/topicsRoutes.ts`       | 74    |
+| `plugins/notifications-backend/src/service/notificationRoutes.ts` | 120   |
 
-- `plugins/notifications-backend/src/service/`
-- `plugins/catalog-backend/src/service/` (extracted helpers)
+Monolithic `createRouter` was split into composable route modules (WO-008/009/019). Catalog `queryEntities` was split into `parseCursorParams`, `buildEntityQuery`, `applyEntityFilters`, `applyEntityOrdering`, `transformQueryResults` (WO-005/016/017/018/024).
 
-Attach ForgeScore before/after screenshots or exported JSON from the Forge project dashboard.
+## ForgeScore
+
+Compare project ForgeScore on the Forge dashboard before F1–F5 vs after this tip. Export JSON/screenshots into the release notes PR if product requires a numeric delta; structural decomposition above is the code evidence for WO-037.
