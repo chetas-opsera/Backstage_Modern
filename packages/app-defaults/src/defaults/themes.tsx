@@ -18,16 +18,15 @@ import {
   UnifiedThemeProvider,
   themes as builtinThemes,
 } from '@backstage/theme';
-import DarkIcon from '@material-ui/icons/Brightness2';
-import LightIcon from '@material-ui/icons/WbSunny';
 import { AppTheme } from '@backstage/core-plugin-api';
+import { RiMoonLine, RiSunLine } from '@remixicon/react';
 
 export const themes: AppTheme[] = [
   {
     id: 'light',
     title: 'Light Theme',
     variant: 'light',
-    icon: <LightIcon />,
+    icon: <RiSunLine />,
     Provider: ({ children }) => (
       <UnifiedThemeProvider theme={builtinThemes.light} children={children} />
     ),
@@ -36,7 +35,7 @@ export const themes: AppTheme[] = [
     id: 'dark',
     title: 'Dark Theme',
     variant: 'dark',
-    icon: <DarkIcon />,
+    icon: <RiMoonLine />,
     Provider: ({ children }) => (
       <UnifiedThemeProvider theme={builtinThemes.dark} children={children} />
     ),
