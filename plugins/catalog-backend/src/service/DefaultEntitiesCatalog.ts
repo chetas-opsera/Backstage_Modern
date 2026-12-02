@@ -46,6 +46,7 @@ import { isQueryEntitiesInitialRequest } from './util';
 import { parseCursorParams } from './queryEntities/parseCursorParams';
 import { applyEntityOrdering } from './queryEntities/applyEntityOrdering';
 import { transformQueryResults } from './queryEntities/transformQueryResults';
+import { buildEntityQuery } from './queryEntities/buildEntityQuery';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { FilterPredicate } from '@backstage/filter-predicates';
 import { applyEntityFilterToQuery } from './request/applyEntityFilterToQuery';
@@ -413,128 +414,17 @@ export class DefaultEntitiesCatalog implements EntitiesCatalog {
     const combinedFilter: FilterPredicate | undefined =
       cursorFilters.length > 1 ? { $all: cursorFilters } : cursorFilters[0];
 
-    // Shared predicate logic applied to both the list CTE and the
-    // standalone count query so they stay in sync. The `searchInScope`
-    // flag indicates whether a `search` table is already joined in the
-    // target query (true for the list CTE when a sort field is set),
-    // enabling a fast-path LIKE on the already-joined row.
-    const applyPredicates = (
-      q: Knex.QueryBuilder,
-      options?: { searchInScope?: boolean; asSet?: boolean },
-    ) => {
-      const applyFilter = (filter: FilterPredicate) => {
-        const filterOptions = {
-          filter,
-          targetQuery: q,
-          onEntityIdField: 'final_entities.entity_id',
-          knex: this.database,
-          // A small page can stop early, so long lists that are not direct
-          // conditions are cheaper to probe per row there. The count has no
-          // limit and reads every match, so it is never a small page.
-          smallPage: !options?.asSet && limit <= SMALL_PAGE_LIMIT,
-        };
-        if (options?.asSet && this.useSetFilter(filter)) {
-          applySetEntityFilterToQuery(filterOptions);
-        } else {
-          applyEntityFilterToQuery(filterOptions);
-        }
-      };
-      if (combinedFilter) {
-        applyFilter(combinedFilter);
-      }
-
-      if (normalizedFullTextFilterTerm) {
-        if (
-          options?.searchInScope &&
-          sortField &&
-          textFilterFields.length === 1 &&
-          textFilterFields[0] === sortKey
-        ) {
-          q.andWhereRaw(
-            'search.value like ?',
-            `%${normalizedFullTextFilterTerm.toLowerCase()}%`,
-          );
-        } else {
-          const matchQuery = this.database<DbSearchRow>('search')
-            .select('search.entity_id')
-            .whereIn(
-              'search.key',
-              textFilterFields.map(field => field.toLowerCase()),
-            )
-            .andWhere(function keyFilter() {
-              this.andWhereRaw(
-                'search.value like ?',
-                `%${normalizedFullTextFilterTerm.toLowerCase()}%`,
-              );
-            });
-          q.andWhere('final_entities.entity_id', 'in', matchQuery);
-        }
-      }
-    };
-
-    // The list CTE. When a sort field is specified, the search table for
-    // that key drives the query via INNER JOIN so that the covering index
-    // walks rows in sort order, letting LIMIT short-circuit. Entities
-    // that lack the sort field are excluded — this aligns totalItems with
-    // the set reachable through cursor pagination.
-    const dbQuery = this.database.with(
-      'filtered',
-      ['entity_id', 'final_entity', ...(sortField ? ['value'] : [])],
-      inner => {
-        if (sortField) {
-          inner
-            .from('search')
-            .innerJoin(
-              'final_entities',
-              'final_entities.entity_id',
-              'search.entity_id',
-            )
-            .where('search.key', sortKey!)
-            .whereNotNull('search.value')
-            .whereNotNull('final_entities.final_entity')
-            .select({
-              entity_id: 'final_entities.entity_id',
-              final_entity: 'final_entities.final_entity',
-              value: 'search.value',
-            });
-        } else {
-          inner
-            .from<DbFinalEntitiesRow>('final_entities')
-            .whereNotNull('final_entity')
-            .select({
-              entity_id: 'final_entities.entity_id',
-              final_entity: 'final_entities.final_entity',
-            });
-        }
-
-        applyPredicates(inner, { searchInScope: !!sortField });
-      },
-    );
-
-    // The list query references the CTE exactly once, allowing Postgres
-    // 12+ to inline it and short-circuit on LIMIT.
-    dbQuery.from('filtered').select('*');
-
-    // Standalone count query — runs concurrently with the list so the
-    // CTE stays single-referenced and inlineable.
-    let countQuery: Knex.QueryBuilder | undefined;
-    if (shouldComputeTotalItems) {
-      countQuery = this.database('final_entities')
-        .whereNotNull('final_entities.final_entity')
-        .count('*', { as: 'count' });
-
-      if (sortField) {
-        countQuery.whereExists(
-          this.database('search')
-            .select(this.database.raw(1))
-            .whereRaw('search.entity_id = final_entities.entity_id')
-            .where('search.key', sortKey!)
-            .whereNotNull('search.value'),
-        );
-      }
-
-      applyPredicates(countQuery, { asSet: true });
-    }
+    const { dbQuery, countQuery } = buildEntityQuery(this.database, {
+      sortField,
+      shouldComputeTotalItems,
+      combinedFilter,
+      normalizedFullTextFilterTerm,
+      textFilterFields,
+      sortKey,
+      limit,
+      knex: this.database,
+      database: this.database,
+    });
 
     const { isFetchingBackwards } = applyEntityOrdering(dbQuery, {
       cursor,
