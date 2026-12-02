@@ -42,11 +42,11 @@ import {
 } from '../database/tables';
 import { markForStitching } from '../database/operations/stitcher/markForStitching';
 
-import { isQueryEntitiesInitialRequest } from './util';
 import { parseCursorParams } from './queryEntities/parseCursorParams';
 import { applyEntityOrdering } from './queryEntities/applyEntityOrdering';
 import { transformQueryResults } from './queryEntities/transformQueryResults';
 import { buildEntityQuery } from './queryEntities/buildEntityQuery';
+import { resolveQueryEntitiesPipelineContext } from './queryEntities/resolveQueryEntitiesPipelineContext';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { FilterPredicate } from '@backstage/filter-predicates';
 import { applyEntityFilterToQuery } from './request/applyEntityFilterToQuery';
@@ -54,7 +54,6 @@ import {
   applySetEntityFilterToQuery,
   needsSetFilter,
 } from './request/applySetEntityFilterToQuery';
-import { entityFilterToFilterPredicate } from './request/entityFilterToFilterPredicate';
 import { processRawEntitiesResult } from './response';
 
 /**
@@ -384,73 +383,46 @@ export class DefaultEntitiesCatalog implements EntitiesCatalog {
   async queryEntities(
     request: QueryEntitiesRequest,
   ): Promise<QueryEntitiesResponse> {
-    const limit = request.limit ?? DEFAULT_LIMIT;
-
-    const { cursor, totalItemsMode } = parseCursorParams(request);
-
-    const shouldComputeTotalItems =
-      cursor.totalItems === undefined && totalItemsMode !== 'exclude';
-
-    if (cursor.orderFields.length > 1) {
-      this.logger.warn(`Only one sort field is supported, ignoring the rest`);
-    }
-
-    const sortField = cursor.orderFields.at(0);
-    const sortKey = sortField?.field.toLowerCase();
-
-    const normalizedFullTextFilterTerm = cursor.fullTextFilter?.term?.trim();
-    const textFilterFields = cursor.fullTextFilter?.fields ?? [
-      sortKey || 'metadata.uid',
-    ];
-
-    // Cursors of permissioned requests carry the permission filter and the
-    // request filter separately. They are applied as one filter, the same way
-    // the first page combines them, since how a long `$in` list is matched
-    // depends on its siblings (see `request/longInLists.ts`).
-    const cursorFilters = [
-      ...(cursor.filter ? [entityFilterToFilterPredicate(cursor.filter)] : []),
-      ...(cursor.query ? [cursor.query] : []),
-    ];
-    const combinedFilter: FilterPredicate | undefined =
-      cursorFilters.length > 1 ? { $all: cursorFilters } : cursorFilters[0];
+    const parsed = parseCursorParams(request);
+    const ctx = resolveQueryEntitiesPipelineContext(request, parsed, {
+      logger: this.logger,
+      defaultLimit: DEFAULT_LIMIT,
+    });
 
     const { dbQuery, countQuery } = buildEntityQuery(this.database, {
-      sortField,
-      shouldComputeTotalItems,
-      combinedFilter,
-      normalizedFullTextFilterTerm,
-      textFilterFields,
-      sortKey,
-      limit,
+      sortField: ctx.sortField,
+      shouldComputeTotalItems: ctx.shouldComputeTotalItems,
+      combinedFilter: ctx.combinedFilter,
+      normalizedFullTextFilterTerm: ctx.normalizedFullTextFilterTerm,
+      textFilterFields: [...ctx.textFilterFields],
+      sortKey: ctx.sortKey,
+      limit: ctx.limit,
       knex: this.database,
       database: this.database,
     });
 
     const { isFetchingBackwards } = applyEntityOrdering(dbQuery, {
-      cursor,
-      sortField,
-      combinedFilter,
-      limit,
+      cursor: ctx.cursor,
+      sortField: ctx.sortField,
+      combinedFilter: ctx.combinedFilter,
+      limit: ctx.limit,
       database: this.database,
-      initialOffset:
-        isQueryEntitiesInitialRequest(request) && request.offset !== undefined
-          ? request.offset
-          : undefined,
+      initialOffset: ctx.initialOffset,
     });
 
     const [rows, countResult] = await Promise.all([
-      limit > 0 ? dbQuery : Promise.resolve([]),
+      ctx.limit > 0 ? dbQuery : Promise.resolve([]),
       countQuery ?? Promise.resolve(undefined),
     ]);
 
     return transformQueryResults({
       rows,
       countResult,
-      cursor,
-      totalItemsMode,
-      limit,
+      cursor: ctx.cursor,
+      totalItemsMode: ctx.totalItemsMode,
+      limit: ctx.limit,
       isFetchingBackwards,
-      sortField,
+      sortField: ctx.sortField,
       fields: request.fields,
     });
   }
