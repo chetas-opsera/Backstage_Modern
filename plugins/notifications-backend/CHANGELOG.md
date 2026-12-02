@@ -4,6 +4,10 @@
 
 ### Patch Changes
 
+- The notifications backend router was decomposed into dedicated service classes
+  and route modules. The public plugin API is unchanged. Internal import paths
+  are documented in [MIGRATION.md](./MIGRATION.md); deprecated re-exports remain
+  on `router.ts` for one release cycle.
 - Updated dependencies
   - @backstage/backend-openapi-utils@0.7.5-next.0
   - @backstage/backend-plugin-api@1.12.1-next.0
