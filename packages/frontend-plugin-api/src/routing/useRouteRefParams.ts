@@ -16,15 +16,12 @@
 
 import { useMemo } from 'react';
 import { RouteContext, useRouterContext } from './reactRouterContext';
-import {
-  APP_ROOT_PATH,
-  OpaqueRouteRef,
-  OpaqueSubRouteRef,
-  joinRoutePath,
-  matchPath,
-  useAppHistoryLocation,
-  useRouteMatches,
-} from '@internal/frontend';
+import { APP_ROOT_PATH } from '@internal/frontend/routing/AppRouting';
+import { OpaqueRouteRef } from '@internal/frontend/routing/OpaqueRouteRef';
+import { OpaqueSubRouteRef } from '@internal/frontend/routing/OpaqueSubRouteRef';
+import { joinRoutePath, matchPath } from '@internal/frontend/routing/routePattern';
+import { useAppHistoryLocation } from '@internal/frontend/routing/useAppHistoryLocation';
+import { useRouteMatches } from '@internal/frontend/routing/useRouteMatches';
 import { AnyRouteRefParams } from './types';
 import { RouteRef } from './RouteRef';
 import { SubRouteRef } from './SubRouteRef';

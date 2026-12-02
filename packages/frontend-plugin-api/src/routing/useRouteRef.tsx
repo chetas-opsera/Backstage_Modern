@@ -15,7 +15,8 @@
  */
 
 import { useMemo, useSyncExternalStore } from 'react';
-import { APP_ROOT_PATH, useAppHistoryLocation } from '@internal/frontend';
+import { APP_ROOT_PATH } from '@internal/frontend/routing/AppRouting';
+import { useAppHistoryLocation } from '@internal/frontend/routing/useAppHistoryLocation';
 import { AnyRouteRefParams } from './types';
 import { RouteRef } from './RouteRef';
 import { SubRouteRef } from './SubRouteRef';

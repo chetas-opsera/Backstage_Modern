@@ -14,20 +14,13 @@
  * limitations under the License.
  */
 
-import { CliModule, CliCommand, CliPackageContext } from '@backstage/cli-node';
+import type { CliCommand, CliModule, CliPackageContext } from '@backstage/cli-node/cli-module/types';
+import type { CommandLeafNodeMarker, CommandNodeMarker, CommandTreeNodeMarker } from '@backstage/cli-node/cliCommandRegistration';
 import { OpaqueType } from '@internal/opaque';
 
-/** @internal */
-export interface CommandTreeNode {
-  readonly $$type: '@backstage/CommandTreeNode';
-}
-
-/** @internal */
-export interface CommandLeafNode {
-  readonly $$type: '@backstage/CommandLeafNode';
-}
-
-export type CommandNode = CommandTreeNode | CommandLeafNode;
+export type CommandTreeNode = CommandTreeNodeMarker;
+export type CommandLeafNode = CommandLeafNodeMarker;
+export type CommandNode = CommandNodeMarker;
 
 export const OpaqueCommandTreeNode = OpaqueType.create<{
   public: CommandTreeNode;

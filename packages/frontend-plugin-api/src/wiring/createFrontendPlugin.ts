@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { OpaqueFrontendPlugin } from '@internal/frontend';
+import { OpaqueFrontendPlugin } from '@internal/frontend/wiring/InternalFrontendPlugin';
 import {
   ExtensionDefinition,
   OverridableExtensionDefinition,

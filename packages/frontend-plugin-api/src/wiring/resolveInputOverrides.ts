@@ -16,7 +16,7 @@
 
 import { AppNode } from '../apis';
 import { Expand } from '@backstage/types';
-import { createExtensionDataContainer } from '@internal/frontend';
+import { createExtensionDataContainer } from '@internal/frontend/wiring/createExtensionDataContainer';
 import {
   ExtensionDataRefToValue,
   ExtensionDataValue,

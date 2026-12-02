@@ -14,21 +14,22 @@
  * limitations under the License.
  */
 
-import { ApiHolder, AppNode } from '../apis';
+import type { AppNode } from '../apis/definitions/AppTreeApi';
+import type { ApiHolder } from '../apis/system/types';
 import { Expand } from '@backstage/types';
 import {
   ResolvedInputValueOverrides,
   resolveInputOverrides,
 } from './resolveInputOverrides';
-import {
-  createExtensionDataContainer,
-  OpaqueExtensionInput,
-} from '@internal/frontend';
+import { createExtensionDataContainer } from '@internal/frontend/wiring/createExtensionDataContainer';
+import { OpaqueExtensionInput } from '@internal/frontend/wiring/InternalExtensionInput';
 import { ExtensionDataRef, ExtensionDataValue } from './createExtensionDataRef';
 import { ExtensionInput } from './createExtensionInput';
 import { createConfigSchema } from '../schema/createPortableSchema';
 import { type StandardSchemaV1 } from '@standard-schema/spec';
-import { OpaqueExtensionDefinition } from '@internal/frontend';
+import { OpaqueExtensionDefinition } from '@internal/frontend/wiring/InternalExtensionDefinition';
+import { ResolvedExtensionInputs } from './resolvedExtensionInputs';
+export type { ResolvedExtensionInputs } from './resolvedExtensionInputs';
 import { ExtensionDataContainer } from './types';
 import {
   ExtensionBlueprint,
@@ -44,31 +45,6 @@ import { assertNoLegacyConfigSchema } from '../schema/assertNoLegacyConfigSchema
  * @internal
  */
 export const ctxParamsSymbol = Symbol('params');
-
-/** @ignore */
-type ResolvedExtensionInput<TExtensionInput extends ExtensionInput> =
-  TExtensionInput['extensionData'] extends Array<ExtensionDataRef>
-    ? {
-        node: AppNode;
-      } & ExtensionDataContainer<TExtensionInput['extensionData'][number]>
-    : never;
-
-/**
- * Converts an extension input map into a matching collection of resolved inputs.
- *
- * @ignore
- */
-export type ResolvedExtensionInputs<
-  TInputs extends {
-    [name in string]: ExtensionInput;
-  },
-> = {
-  [InputName in keyof TInputs]: false extends TInputs[InputName]['config']['singleton']
-    ? Array<Expand<ResolvedExtensionInput<TInputs[InputName]>>>
-    : false extends TInputs[InputName]['config']['optional']
-    ? Expand<ResolvedExtensionInput<TInputs[InputName]>>
-    : Expand<ResolvedExtensionInput<TInputs[InputName]> | undefined>;
-};
 
 type ToIntersection<U> = (U extends any ? (k: U) => void : never) extends (
   k: infer I,

@@ -10,7 +10,7 @@ Produced for **WO-003** (documentation only — no cycles resolved in this story
 | Tool                             | `madge` ^8.0.0 via `yarn lint:circular-deps` (`madge --circular .`)                                                       |
 | Config                           | root `package.json` `madge` block (`fileExtensions: ts,tsx,js,jsx`, `skipTypeImports: true`, `tsConfig: ./tsconfig.json`) |
 | Scope                            | Repository root (primarily `packages/*` and `plugins/*` as traversed by madge)                                            |
-| Cycles reported                  | **125**                                                                                                                   |
+| Cycles reported                  | **125** (WO-003 baseline); **179** pre-WO-022 on `modern/master`; **148** after WO-022 dependency-inversion batch (2026-12-02) |
 | Source cycles (non-`dist-types`) | **99**                                                                                                                    |
 | `dist-types/` echo cycles        | **26**                                                                                                                    |
 
@@ -61,6 +61,12 @@ New or extended `-node` contracts (consumers rewired in WO-022):
 | #2–#66 (dependency inversion) | `@backstage/plugin-frontend-node` (new)                  | `AnyRouteRefParams`, `ExternalRouteRefMarker`, `RouteRefMarker`, `SubRouteRefMarker`, `InternalRouteRefContract`         |
 
 Cycles #68–#69, #88–#89, and #92 retain strategy **interface package** with **reuse** of existing `-node` libraries; WO-012 adds the contracts above without changing importers yet.
+
+### WO-022 applied (2026-12-02)
+
+- **Status:** Partial — frontend `frontend-plugin-api` ↔ `frontend-internal` dependency inversion (cycles #2–#66) and CLI #68–#69 consumers rewired; analytics barrel cycle #1 broken via direct imports.
+- **Resolution:** `@backstage/plugin-frontend-node` marker types in `Opaque*RouteRef` / `OpaqueApiRef`; `@internal/frontend` deep imports from `frontend-plugin-api`; `resolvedExtensionInputs.ts` leaf module; `@backstage/cli-node` subpath exports for CLI inversion.
+- **Remaining:** ~148 madge cycles (translation barrels, `frontend-app-api` / adapter packages still on `@internal/frontend` barrel, plugin same-package cycles, `dist-types` echoes). **WO-028** (blocking CI) not applied — gate stays warning-only until zero or near-zero.
 
 ## Summary by resolution strategy
 

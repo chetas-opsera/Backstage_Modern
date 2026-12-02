@@ -15,7 +15,7 @@
  */
 
 import { createContext, useContext, type Context } from 'react';
-import { unwrapReactRouterContext } from '@internal/frontend';
+import { unwrapReactRouterContext } from '@internal/frontend/routing/legacyRouterContext';
 import {
   UNSAFE_DataRouterContext,
   UNSAFE_LocationContext,

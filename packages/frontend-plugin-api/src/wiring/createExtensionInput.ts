@@ -17,7 +17,7 @@
 import {
   ExtensionInputContext,
   OpaqueExtensionInput,
-} from '@internal/frontend';
+} from '@internal/frontend/wiring/InternalExtensionInput';
 import { ExtensionDataRef } from './createExtensionDataRef';
 
 /** @public */

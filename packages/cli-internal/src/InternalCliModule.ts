@@ -14,18 +14,11 @@
  * limitations under the License.
  */
 
-import { CliCommand, CliModule, CliPackageContext } from '@backstage/cli-node';
+import type { CliCommand, CliModule, CliPackageContext } from '@backstage/cli-node/cli-module/types';
+import type { CliCommandEntry, CliPackageCommandEntry } from '@backstage/cli-node/cliCommandRegistration';
 import { OpaqueType } from '@internal/opaque';
 
-/** @internal */
-export interface CliCommandEntry {
-  readonly $$type: '@backstage/CliCommand';
-}
-
-/** @internal */
-export interface CliPackageCommandEntry {
-  readonly $$type: '@backstage/CliPackageCommand';
-}
+export type { CliCommandEntry, CliPackageCommandEntry };
 
 /** A command registered with `addCommand`. */
 export const OpaqueCliCommand = OpaqueType.create<{

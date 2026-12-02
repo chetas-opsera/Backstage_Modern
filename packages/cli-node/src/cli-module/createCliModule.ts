@@ -18,8 +18,8 @@ import {
   OpaqueCliCommand,
   OpaqueCliModule,
   OpaqueCliPackageCommand,
-} from '@internal/cli';
-import type { CliCommandRegistration } from '@internal/cli';
+} from '@internal/cli/InternalCliModule';
+import type { CliCommandRegistration } from '@internal/cli/InternalCliModule';
 import { CliCommand, CliModule, CliPackageCommand } from './types';
 
 /**

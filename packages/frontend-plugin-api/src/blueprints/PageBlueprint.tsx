@@ -19,11 +19,9 @@ import { appLanguageApiRef, errorApiRef, translationApiRef } from '../apis';
 import { TranslationRefTuple } from '../translation/TranslationRef';
 import { IconElement } from '../icons/types';
 import { RouteRef } from '../routing';
-import {
-  joinRoutePath,
-  useAppHistoryLocation,
-  useTranslatedTitles,
-} from '@internal/frontend';
+import { joinRoutePath } from '@internal/frontend/routing/routePattern';
+import { useAppHistoryLocation } from '@internal/frontend/routing/useAppHistoryLocation';
+import { useTranslatedTitles } from '@internal/frontend/apis/createTranslatedMessagesSource';
 import {
   coreExtensionData,
   createExtensionBlueprint,

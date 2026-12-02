@@ -15,7 +15,7 @@
  */
 
 import { useMemo } from 'react';
-import { resolveAppTarget, parsePath } from '@internal/frontend';
+import { resolveAppTarget, parsePath } from '@internal/frontend/routing/AppRouting';
 import { useApiHolder } from '../apis/system';
 import { appHistoryApiRef } from './AppHistoryApi';
 import {

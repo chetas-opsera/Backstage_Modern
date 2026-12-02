@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { matchPath } from '@internal/frontend';
+import { matchPath } from '@internal/frontend/routing/routePattern';
 import {
   ExtensionBoundary,
   type AppNode,

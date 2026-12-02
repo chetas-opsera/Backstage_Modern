@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import { RouteRef } from '@backstage/frontend-plugin-api';
+import type { RouteRefMarker } from '@backstage/plugin-frontend-node';
 import { OpaqueType } from '@internal/opaque';
 
 export const OpaqueRouteRef = OpaqueType.create<{
-  public: RouteRef;
+  public: RouteRefMarker;
   versions: {
     readonly version: 'v1';
 

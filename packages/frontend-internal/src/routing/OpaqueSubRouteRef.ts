@@ -14,16 +14,16 @@
  * limitations under the License.
  */
 
-import { RouteRef, SubRouteRef } from '@backstage/frontend-plugin-api';
+import type { RouteRefMarker, SubRouteRefMarker } from '@backstage/plugin-frontend-node';
 import { OpaqueType } from '@internal/opaque';
 
 export const OpaqueSubRouteRef = OpaqueType.create<{
-  public: SubRouteRef;
+  public: SubRouteRefMarker;
   versions: {
     readonly version: 'v1';
 
     getParams(): string[];
-    getParent(): RouteRef;
+    getParent(): RouteRefMarker;
     getDescription(): string;
   };
 }>({

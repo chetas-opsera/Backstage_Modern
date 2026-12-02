@@ -15,13 +15,9 @@
  */
 
 import type { CoreApis } from '../apis/definitions/coreApis';
-import {
-  APP_ROOT_PATH,
-  isExternalTarget,
-  resolveAppTarget,
-  parsePath,
-  useAppHistoryLocation,
-} from '@internal/frontend';
+import { APP_ROOT_PATH, resolveAppTarget, parsePath } from '@internal/frontend/routing/AppRouting';
+import { isExternalTarget } from '@internal/frontend/routing/isExternalTarget';
+import { useAppHistoryLocation } from '@internal/frontend/routing/useAppHistoryLocation';
 import { useApiHolder } from '../apis/system';
 import { appHistoryApiRef } from './AppHistoryApi';
 import {

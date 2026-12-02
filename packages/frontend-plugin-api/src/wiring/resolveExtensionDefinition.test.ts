@@ -23,10 +23,8 @@ import {
   ResolveExtensionId,
   resolveExtensionDefinition,
 } from './resolveExtensionDefinition';
-import {
-  OpaqueExtensionDefinition,
-  OpaqueExtensionInput,
-} from '@internal/frontend';
+import { OpaqueExtensionDefinition } from '@internal/frontend/wiring/InternalExtensionDefinition';
+import { OpaqueExtensionInput } from '@internal/frontend/wiring/InternalExtensionInput';
 
 const testDataRef = createExtensionDataRef<string>().with({ id: 'test' });
 

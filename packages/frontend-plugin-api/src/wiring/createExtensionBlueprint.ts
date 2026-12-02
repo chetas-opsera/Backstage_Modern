@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { ApiHolder, AppNode } from '../apis';
+import type { AppNode } from '../apis/definitions/AppTreeApi';
+import type { ApiHolder } from '../apis/system/types';
 import { Expand } from '@backstage/types';
 import { OpaqueType } from '@internal/opaque';
 import {
@@ -29,7 +30,7 @@ import {
 import { ExtensionInput } from './createExtensionInput';
 import { type StandardSchemaV1 } from '@standard-schema/spec';
 import { ExtensionDataRef, ExtensionDataValue } from './createExtensionDataRef';
-import { createExtensionDataContainer } from '@internal/frontend';
+import { createExtensionDataContainer } from '@internal/frontend/wiring/createExtensionDataContainer';
 import {
   ResolvedInputValueOverrides,
   resolveInputOverrides,

@@ -15,7 +15,7 @@
  */
 
 import { AnchorHTMLAttributes, forwardRef } from 'react';
-import { isExternalTarget } from '@internal/frontend';
+import { isExternalTarget } from '@internal/frontend/routing/isExternalTarget';
 import {
   useHasNavigationProvider,
   useRoutingIntegration,
