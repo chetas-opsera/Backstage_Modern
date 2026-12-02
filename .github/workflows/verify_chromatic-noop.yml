@@ -8,6 +8,8 @@ on:
       - '.github/workflows/verify_chromatic.yml'
       - '.storybook/**'
       - 'packages/ui/src/**'
+      - 'packages/core-components/src/**'
+      - 'packages/app-defaults/src/**'
       - 'plugins/app/src/**'
       - '**/*.stories.tsx'
 
