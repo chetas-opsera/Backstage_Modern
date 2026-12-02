@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import '@backstage/ui/css/styles.css';
 import { createApp } from '@backstage/frontend-defaults';
 import { pagesPlugin } from './examples/pagesPlugin';
 import notFoundErrorPage from './examples/notFoundErrorPageExtension';
@@ -41,7 +42,8 @@ import { appModuleNav } from './modules/appModuleNav';
 import { appModuleHome } from './modules/appModuleHome';
 import { appModuleScaffolder } from './modules/appModuleScaffolder';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
-import InfoIcon from '@material-ui/icons/Info';
+
+import { RiInformationLine as InfoIcon } from '@remixicon/react';
 
 /**
  * TechDocs does support the new frontend system so this conversion is not

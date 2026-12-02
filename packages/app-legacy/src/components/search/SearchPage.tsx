@@ -38,25 +38,10 @@ import {
   useSearch,
 } from '@backstage/plugin-search-react';
 import { TechDocsSearchResultListItem } from '@backstage/plugin-techdocs';
-import Paper from '@material-ui/core/Paper';
-import Grid from '@material-ui/core/Grid';
-import { Theme } from '@material-ui/core/styles/createTheme';
-import { makeStyles } from '@material-ui/core/styles';
-
-const useStyles = makeStyles((theme: Theme) => ({
-  filter: {
-    '& + &': {
-      marginTop: theme.spacing(2.5),
-    },
-  },
-  filters: {
-    padding: theme.spacing(2),
-    marginTop: theme.spacing(2),
-  },
-}));
+import { Grid } from '@backstage/ui';
+import styles from './SearchPage.module.css';
 
 const SearchPage = () => {
-  const classes = useStyles();
   const { isMobile } = useSidebarPinState();
   const { types } = useSearch();
   const catalogApi = useApi(catalogApiRef);
@@ -66,12 +51,12 @@ const SearchPage = () => {
     <Page themeId="home">
       {!isMobile && <Header title="Search" />}
       <Content>
-        <Grid container direction="row">
-          <Grid item xs={12}>
+        <Grid.Root columns={{ xs: '12' }} gap="4">
+          <Grid.Item colSpan={{ xs: '12' }}>
             <SearchBar debounceTime={100} />
-          </Grid>
+          </Grid.Item>
           {!isMobile && (
-            <Grid item xs={3}>
+            <Grid.Item colSpan={{ xs: '12', md: '3' }}>
               <SearchType.Accordion
                 name="Result type"
                 defaultValue={configApi.getOptionalString('search.defaultType')}
@@ -89,14 +74,13 @@ const SearchPage = () => {
                   },
                 ]}
               />
-              <Paper className={classes.filters}>
+              <div className={styles.filters}>
                 {types.includes('techdocs') && (
                   <SearchFilter.Select
-                    className={classes.filter}
+                    className={styles.filter}
                     label="Entity"
                     name="name"
                     values={async () => {
-                      // Return a list of entities which are documented.
                       const { items } = await catalogApi.getEntities({
                         fields: ['metadata.name', 'metadata.title'],
                         filter: {
@@ -104,7 +88,6 @@ const SearchPage = () => {
                             CATALOG_FILTER_EXISTS,
                         },
                       });
-
                       const names = items.map(entity => ({
                         value: entity.metadata.name,
                         label: entity.metadata.title ?? entity.metadata.name,
@@ -115,29 +98,29 @@ const SearchPage = () => {
                   />
                 )}
                 <SearchFilter.Select
-                  className={classes.filter}
+                  className={styles.filter}
                   label="Kind"
                   name="kind"
                   values={['Component', 'Template']}
                 />
                 <SearchFilter.Select
-                  className={classes.filter}
+                  className={styles.filter}
                   label="Lifecycle"
                   name="lifecycle"
                   values={['experimental', 'production']}
                 />
-              </Paper>
-            </Grid>
+              </div>
+            </Grid.Item>
           )}
-          <Grid item xs>
+          <Grid.Item colSpan={{ xs: '12', md: '9' }}>
             <SearchPagination />
             <SearchResult>
               <CatalogSearchResultListItem icon={<CatalogIcon />} />
               <TechDocsSearchResultListItem icon={<DocsIcon />} />
             </SearchResult>
             <SearchResultPager />
-          </Grid>
-        </Grid>
+          </Grid.Item>
+        </Grid.Root>
       </Content>
     </Page>
   );

@@ -15,27 +15,11 @@
  */
 
 import { EmptyStateImage } from './EmptyStateImage';
-import { Text, Grid } from '@backstage/ui';
+import { Grid, Text } from '@backstage/ui';
+import styles from './EmptyState.module.css';
 
 /** @public */
 export type EmptyStateClassKey = 'root' | 'action' | 'imageContainer';
-
-// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
-const useStyles = makeStyles(
-  theme => ({
-    root: {
-      backgroundColor: theme.palette.background.default,
-      padding: theme.spacing(2, 0, 0, 0),
-    },
-    action: {
-      marginTop: theme.spacing(2),
-    },
-    imageContainer: {
-      position: 'relative',
-    },
-  }),
-  { name: 'BackstageEmptyState' },
-);
 
 type Props = {
   title: string;
@@ -44,51 +28,38 @@ type Props = {
   action?: JSX.Element;
 };
 
-/**
- * Various placeholder views for empty state pages
- *
- * @public
- *
- */
+/** @public */
 export function EmptyState(props: Props) {
   const { title, description, missing, action } = props;
-  const classes = useStyles();
   return (
-    <>
-      {/* TODO(backstage-codemod): verify BUI layout mapping manually */}
-      <Grid
-        container
-        direction="row"
-        justifyContent="space-around"
-        alignItems="flex-start"
-        className={classes.root}
-        spacing={2}
+    <Grid.Root columns={{ xs: '12', md: '12' }} gap="4" className={styles.root}>
+      <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+        <Grid.Root columns={{ xs: '12' }} gap="4">
+          <Grid.Item colSpan={{ xs: '12' }}>
+            <Text variant="title-x-small" as="h5">
+              {title}
+            </Text>
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12' }}>
+            <Text variant="body-medium" as="p">
+              {description}
+            </Text>
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12' }} className={styles.action}>
+            {action}
+          </Grid.Item>
+        </Grid.Root>
+      </Grid.Item>
+      <Grid.Item
+        colSpan={{ xs: '12', md: '6' }}
+        className={styles.imageContainer}
       >
-        <Grid item xs={12} md={6}>
-          <Grid container direction="column">
-            <Grid item xs>
-              <Text variant="title-x-small" as="h5">
-                {title}
-              </Text>
-            </Grid>
-            <Grid item xs>
-              <Text variant="body-medium" as="p">
-                {description}
-              </Text>
-            </Grid>
-            <Grid item xs className={classes.action}>
-              {action}
-            </Grid>
-          </Grid>
-        </Grid>
-        <Grid item xs={12} md={6} className={classes.imageContainer}>
-          {typeof missing === 'string' ? (
-            <EmptyStateImage missing={missing} />
-          ) : (
-            missing.customImage
-          )}
-        </Grid>
-      </Grid>
-    </>
+        {typeof missing === 'string' ? (
+          <EmptyStateImage missing={missing} />
+        ) : (
+          missing.customImage
+        )}
+      </Grid.Item>
+    </Grid.Root>
   );
 }

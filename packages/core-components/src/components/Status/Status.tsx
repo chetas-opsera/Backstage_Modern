@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { makeStyles } from '@material-ui/core/styles';
 
 import CheckCircleOutline from '@material-ui/icons/CheckCircleOutline';
 /* TODO(backstage-codemod): migrate this MUI icon to a Remix icon manually */

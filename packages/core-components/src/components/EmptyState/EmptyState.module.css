@@ -1,0 +1,12 @@
+.root {
+  background-color: var(--bui-bg-surface-1);
+  padding: var(--bui-space-4) 0 0;
+}
+
+.action {
+  margin-top: var(--bui-space-4);
+}
+
+.imageContainer {
+  position: relative;
+}

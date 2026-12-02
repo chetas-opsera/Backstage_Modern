@@ -392,6 +392,9 @@ DEPRECATION WARNING: React Router Beta is deprecated and support for it will be 
 
       return (
         <ApiProvider apis={apis}>
+          {/* BUI v1.49+: navigation-aware BUI controls need Router context; that
+           * wiring lives in AppRouter (inside RouterComponent) with useNavigation.
+           * This provider supplies analytics for chrome rendered outside AppRouter. */}
           <BUIProvider useAnalytics={useAnalytics}>
             <AppContextProvider appContext={appContext}>
               <ThemeProvider>

@@ -70,8 +70,6 @@ import {
   EntityOwnershipCard,
   EntityUserProfileCard,
 } from '@backstage/plugin-org';
-import Button from '@material-ui/core/Button';
-import Grid from '@material-ui/core/Grid';
 import { ReactNode } from 'react';
 import { TechDocsAddons } from '@backstage/plugin-techdocs-react';
 import {
@@ -80,6 +78,7 @@ import {
   LightBox,
 } from '@backstage/plugin-techdocs-module-addons-contrib';
 import { EntityTechdocsContent } from '@backstage/plugin-techdocs';
+import { ButtonLink, Grid } from '@backstage/ui';
 
 const customEntityFilterKind = ['Component', 'API', 'System'];
 
@@ -121,13 +120,13 @@ export const cicdContent = (
         missing="info"
         description="You need to add an annotation to your component if you want to enable CI/CD for it. You can read more about annotations in Backstage by clicking the button below."
         action={
-          <Button
-            variant="contained"
-            color="primary"
+          <ButtonLink
+            variant="primary"
+            size="medium"
             href="https://backstage.io/docs/features/software-catalog/well-known-annotations"
           >
             Read more
-          </Button>
+          </ButtonLink>
         }
       />
     </EntitySwitch.Case>
@@ -138,57 +137,59 @@ const entityWarningContent = (
   <>
     <EntitySwitch>
       <EntitySwitch.Case if={isOrphan}>
-        <Grid item xs={12}>
+        <Grid.Item colSpan={{ xs: '12' }}>
           <EntityOrphanWarning />
-        </Grid>
+        </Grid.Item>
       </EntitySwitch.Case>
     </EntitySwitch>
 
     <EntitySwitch>
       <EntitySwitch.Case if={hasRelationWarnings}>
-        <Grid item xs={12}>
+        <Grid.Item colSpan={{ xs: '12' }}>
           <EntityRelationWarning />
-        </Grid>
+        </Grid.Item>
       </EntitySwitch.Case>
     </EntitySwitch>
 
     <EntitySwitch>
       <EntitySwitch.Case if={hasCatalogProcessingErrors}>
-        <Grid item xs={12}>
+        <Grid.Item colSpan={{ xs: '12' }}>
           <EntityProcessingErrorsPanel />
-        </Grid>
+        </Grid.Item>
       </EntitySwitch.Case>
     </EntitySwitch>
   </>
 );
 
 const overviewContent = (
-  <Grid container spacing={3} alignItems="stretch">
-    {entityWarningContent}
-    <Grid item md={6} xs={12}>
-      <EntityAboutCard />
-    </Grid>
+  <>
+    <Grid.Root columns={{ xs: '12' }} gap="6">
+      {entityWarningContent}
+      <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+        <EntityAboutCard />
+      </Grid.Item>
 
-    <Grid item md={6} xs={12}>
-      <EntityCatalogGraphCard height={400} />
-    </Grid>
+      <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+        <EntityCatalogGraphCard height={400} />
+      </Grid.Item>
 
-    <Grid item md={4} xs={12}>
-      <EntityLinksCard />
-    </Grid>
+      <Grid.Item colSpan={{ xs: '12', md: '4' }}>
+        <EntityLinksCard />
+      </Grid.Item>
 
-    <EntitySwitch>
-      <EntitySwitch.Case if={hasLabels}>
-        <Grid item md={4} xs={12}>
-          <EntityLabelsCard />
-        </Grid>
-      </EntitySwitch.Case>
-    </EntitySwitch>
+      <EntitySwitch>
+        <EntitySwitch.Case if={hasLabels}>
+          <Grid.Item colSpan={{ xs: '12', md: '4' }}>
+            <EntityLabelsCard />
+          </Grid.Item>
+        </EntitySwitch.Case>
+      </EntitySwitch>
 
-    <Grid item md={8} xs={12}>
-      <EntityHasSubcomponentsCard />
-    </Grid>
-  </Grid>
+      <Grid.Item colSpan={{ xs: '12', md: '8' }}>
+        <EntityHasSubcomponentsCard />
+      </Grid.Item>
+    </Grid.Root>
+  </>
 );
 
 const serviceEntityPage = (
@@ -202,25 +203,29 @@ const serviceEntityPage = (
     </EntityLayout.Route>
 
     <EntityLayout.Route path="/api" title="API">
-      <Grid container spacing={3} alignItems="stretch">
-        <Grid item xs={12} md={6}>
-          <EntityProvidedApisCard />
-        </Grid>
-        <Grid item xs={12} md={6}>
-          <EntityConsumedApisCard />
-        </Grid>
-      </Grid>
+      <>
+        <Grid.Root columns={{ xs: '12' }} gap="6">
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityProvidedApisCard />
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityConsumedApisCard />
+          </Grid.Item>
+        </Grid.Root>
+      </>
     </EntityLayout.Route>
 
     <EntityLayout.Route path="/dependencies" title="Dependencies">
-      <Grid container spacing={3} alignItems="stretch">
-        <Grid item xs={12} md={6}>
-          <EntityDependsOnComponentsCard />
-        </Grid>
-        <Grid item xs={12} md={6}>
-          <EntityDependsOnResourcesCard />
-        </Grid>
-      </Grid>
+      <>
+        <Grid.Root columns={{ xs: '12' }} gap="6">
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityDependsOnComponentsCard />
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityDependsOnResourcesCard />
+          </Grid.Item>
+        </Grid.Root>
+      </>
     </EntityLayout.Route>
 
     <EntityLayout.Route path="/docs" title="Docs">
@@ -244,14 +249,16 @@ const websiteEntityPage = (
     </EntityLayout.Route>
 
     <EntityLayout.Route path="/dependencies" title="Dependencies">
-      <Grid container spacing={3} alignItems="stretch">
-        <Grid item md={6}>
-          <EntityDependsOnComponentsCard />
-        </Grid>
-        <Grid item md={6}>
-          <EntityDependsOnResourcesCard />
-        </Grid>
-      </Grid>
+      <>
+        <Grid.Root columns={{ xs: '12' }} gap="6">
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityDependsOnComponentsCard />
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityDependsOnResourcesCard />
+          </Grid.Item>
+        </Grid.Root>
+      </>
     </EntityLayout.Route>
 
     <EntityLayout.Route path="/docs" title="Docs">
@@ -293,33 +300,33 @@ const componentPage = (
 const apiPage = (
   <EntityLayoutWrapper>
     <EntityLayout.Route path="/" title="Overview">
-      <Grid container spacing={3}>
+      <Grid.Root columns={{ sm: '12' }} gap="6">
         {entityWarningContent}
-        <Grid item md={6} xs={12}>
+        <Grid.Item colSpan={{ xs: '12', md: '6' }}>
           <EntityAboutCard />
-        </Grid>
-        <Grid item md={6} xs={12}>
+        </Grid.Item>
+        <Grid.Item colSpan={{ xs: '12', md: '6' }}>
           <EntityCatalogGraphCard height={400} />
-        </Grid>
-        <Grid item xs={12}>
-          <Grid container>
-            <Grid item xs={12} md={6}>
+        </Grid.Item>
+        <Grid.Item colSpan={{ xs: '12' }}>
+          <Grid.Root columns={{ sm: '12' }}>
+            <Grid.Item colSpan={{ xs: '12', md: '6' }}>
               <EntityProvidingComponentsCard />
-            </Grid>
-            <Grid item xs={12} md={6}>
+            </Grid.Item>
+            <Grid.Item colSpan={{ xs: '12', md: '6' }}>
               <EntityConsumingComponentsCard />
-            </Grid>
-          </Grid>
-        </Grid>
-      </Grid>
+            </Grid.Item>
+          </Grid.Root>
+        </Grid.Item>
+      </Grid.Root>
     </EntityLayout.Route>
 
     <EntityLayout.Route path="/definition" title="Definition">
-      <Grid container spacing={3}>
-        <Grid item xs={12}>
+      <Grid.Root columns={{ sm: '12' }} gap="6">
+        <Grid.Item colSpan={{ xs: '12' }}>
           <EntityApiDefinitionCard />
-        </Grid>
-      </Grid>
+        </Grid.Item>
+      </Grid.Root>
     </EntityLayout.Route>
   </EntityLayoutWrapper>
 );
@@ -327,15 +334,15 @@ const apiPage = (
 const userPage = (
   <EntityLayoutWrapper>
     <EntityLayout.Route path="/" title="Overview">
-      <Grid container spacing={3}>
+      <Grid.Root columns={{ sm: '12' }} gap="6">
         {entityWarningContent}
-        <Grid item xs={12} md={6}>
+        <Grid.Item colSpan={{ xs: '12', md: '6' }}>
           <EntityUserProfileCard />
-        </Grid>
-        <Grid item xs={12} md={6}>
+        </Grid.Item>
+        <Grid.Item colSpan={{ xs: '12', md: '6' }}>
           <EntityOwnershipCard entityFilterKind={customEntityFilterKind} />
-        </Grid>
-      </Grid>
+        </Grid.Item>
+      </Grid.Root>
     </EntityLayout.Route>
   </EntityLayoutWrapper>
 );
@@ -343,21 +350,21 @@ const userPage = (
 const groupPage = (
   <EntityLayoutWrapper>
     <EntityLayout.Route path="/" title="Overview">
-      <Grid container spacing={3}>
+      <Grid.Root columns={{ sm: '12' }} gap="6">
         {entityWarningContent}
-        <Grid item xs={12} md={6}>
+        <Grid.Item colSpan={{ xs: '12', md: '6' }}>
           <EntityGroupProfileCard />
-        </Grid>
-        <Grid item xs={12} md={6}>
+        </Grid.Item>
+        <Grid.Item colSpan={{ xs: '12', md: '6' }}>
           <EntityOwnershipCard entityFilterKind={customEntityFilterKind} />
-        </Grid>
-        <Grid item xs={12} md={6}>
+        </Grid.Item>
+        <Grid.Item colSpan={{ xs: '12', md: '6' }}>
           <EntityMembersListCard />
-        </Grid>
-        <Grid item xs={12} md={6}>
+        </Grid.Item>
+        <Grid.Item colSpan={{ xs: '12', md: '6' }}>
           <EntityLinksCard />
-        </Grid>
-      </Grid>
+        </Grid.Item>
+      </Grid.Root>
     </EntityLayout.Route>
   </EntityLayoutWrapper>
 );
@@ -365,24 +372,26 @@ const groupPage = (
 const systemPage = (
   <EntityLayoutWrapper>
     <EntityLayout.Route path="/" title="Overview">
-      <Grid container spacing={3} alignItems="stretch">
-        {entityWarningContent}
-        <Grid item md={6}>
-          <EntityAboutCard />
-        </Grid>
-        <Grid item md={6} xs={12}>
-          <EntityCatalogGraphCard height={400} />
-        </Grid>
-        <Grid item md={6}>
-          <EntityHasComponentsCard />
-        </Grid>
-        <Grid item md={6}>
-          <EntityHasApisCard />
-        </Grid>
-        <Grid item md={6}>
-          <EntityHasResourcesCard />
-        </Grid>
-      </Grid>
+      <>
+        <Grid.Root columns={{ xs: '12' }} gap="6">
+          {entityWarningContent}
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityAboutCard />
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityCatalogGraphCard height={400} />
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityHasComponentsCard />
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityHasApisCard />
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityHasResourcesCard />
+          </Grid.Item>
+        </Grid.Root>
+      </>
     </EntityLayout.Route>
     <EntityLayout.Route path="/diagram" title="Diagram">
       <EntityCatalogGraphCard
@@ -408,18 +417,20 @@ const systemPage = (
 const domainPage = (
   <EntityLayoutWrapper>
     <EntityLayout.Route path="/" title="Overview">
-      <Grid container spacing={3} alignItems="stretch">
-        {entityWarningContent}
-        <Grid item md={6}>
-          <EntityAboutCard />
-        </Grid>
-        <Grid item md={6} xs={12}>
-          <EntityCatalogGraphCard height={400} />
-        </Grid>
-        <Grid item md={6}>
-          <EntityHasSystemsCard />
-        </Grid>
-      </Grid>
+      <>
+        <Grid.Root columns={{ xs: '12' }} gap="6">
+          {entityWarningContent}
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityAboutCard />
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityCatalogGraphCard height={400} />
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityHasSystemsCard />
+          </Grid.Item>
+        </Grid.Root>
+      </>
     </EntityLayout.Route>
   </EntityLayoutWrapper>
 );
@@ -427,18 +438,20 @@ const domainPage = (
 const resourcePage = (
   <EntityLayoutWrapper>
     <EntityLayout.Route path="/" title="Overview">
-      <Grid container spacing={3} alignItems="stretch">
-        {entityWarningContent}
-        <Grid item md={6}>
-          <EntityAboutCard />
-        </Grid>
-        <Grid item md={6} xs={12}>
-          <EntityCatalogGraphCard height={400} />
-        </Grid>
-        <Grid item md={6}>
-          <EntityHasSystemsCard />
-        </Grid>
-      </Grid>
+      <>
+        <Grid.Root columns={{ xs: '12' }} gap="6">
+          {entityWarningContent}
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityAboutCard />
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityCatalogGraphCard height={400} />
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+            <EntityHasSystemsCard />
+          </Grid.Item>
+        </Grid.Root>
+      </>
     </EntityLayout.Route>
     <EntityLayout.Route
       path="/kubernetes-cluster"

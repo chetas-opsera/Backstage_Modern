@@ -15,6 +15,8 @@
  */
 
 import MaterialBreadcrumbs from '@material-ui/core/Breadcrumbs';
+import Box from '@material-ui/core/Box';
+import Typography from '@material-ui/core/Typography';
 import List from '@material-ui/core/List';
 import ListItem from '@material-ui/core/ListItem';
 import Popover from '@material-ui/core/Popover';

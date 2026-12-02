@@ -15,7 +15,7 @@
  */
 import type { FieldValidation } from '@rjsf/utils';
 import { scaffolderPlugin } from '@backstage/plugin-scaffolder';
-import TextField from '@material-ui/core/TextField';
+import { TextField } from '@backstage/ui';
 import {
   createScaffolderFieldExtension,
   FieldExtensionComponentProps,
@@ -38,13 +38,13 @@ const TextValuePicker = (props: FieldExtensionComponentProps<string>) => {
       id={idSchema?.$id}
       label={title}
       placeholder={placeholder}
-      helperText={description}
-      required={required}
+      description={description}
+      isRequired={required}
       value={formData ?? ''}
-      onChange={({ target: { value } }) => onChange(value)}
-      margin="normal"
-      error={rawErrors?.length > 0 && !formData}
-      inputProps={{ autoFocus }}
+      onChange={next => onChange(next)}
+      isInvalid={Boolean(rawErrors?.length && !formData)}
+      // eslint-disable-next-line jsx-a11y/no-autofocus -- mirrors rjsf ui:autofocus
+      autoFocus={autoFocus}
     />
   );
 };
@@ -68,11 +68,10 @@ const MockDelayComponent = (
   return (
     <TextField
       label="test"
-      helperText="description"
+      description="description"
       value={formData?.test ?? ''}
-      onChange={({ target: { value } }) => onChange({ test: value })}
-      margin="normal"
-      error={rawErrors?.length > 0 && !formData}
+      onChange={next => onChange({ test: next })}
+      isInvalid={Boolean(rawErrors?.length && !formData)}
     />
   );
 };
@@ -85,9 +84,7 @@ export const DelayingComponentFieldExtension = scaffolderPlugin.provide(
       value: { test?: string },
       validation: FieldValidation,
     ) => {
-      // delay 2 seconds
       await new Promise(resolve => setTimeout(resolve, 2000));
-
       if (value.test !== 'pass') {
         validation.addError('value was not equal to pass');
       }

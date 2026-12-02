@@ -14,15 +14,9 @@
  * limitations under the License.
  */
 
-import { ChangeEvent } from 'react';
 import { InfoCard } from '@backstage/core-components';
-import List from '@material-ui/core/List';
-import Grid from '@material-ui/core/Grid';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import ListItemSecondaryAction from '@material-ui/core/ListItemSecondaryAction';
-import Switch from '@material-ui/core/Switch';
 import useLocalStorage from 'react-use/esm/useLocalStorage';
+import { Flex, Grid, Switch, Text } from '@backstage/ui';
 
 export function AdvancedSettings() {
   const [value, setValue] = useLocalStorage<'on' | 'off'>(
@@ -30,32 +24,27 @@ export function AdvancedSettings() {
     'off',
   );
 
-  const toggleValue = (ev: ChangeEvent<HTMLInputElement>) => {
-    setValue(ev.currentTarget.checked ? 'on' : 'off');
-  };
-
   return (
-    <Grid container direction="row" spacing={3}>
-      <Grid item xs={12} md={6}>
+    <Grid.Root columns={{ xs: '12' }} gap="6">
+      <Grid.Item colSpan={{ xs: '12', md: '6' }}>
         <InfoCard title="Advanced settings" variant="gridItem">
-          <List>
-            <ListItem>
-              <ListItemText
-                primary="Advanced user option"
-                secondary="An extra settings tab to further customize the experience"
-              />
-              <ListItemSecondaryAction>
-                <Switch
-                  color="primary"
-                  value={value}
-                  onChange={toggleValue}
-                  name="advanced"
-                />
-              </ListItemSecondaryAction>
-            </ListItem>
-          </List>
+          <Flex justify="space-between" align="center" gap="4">
+            <div>
+              <Text variant="title-small" as="p">
+                Advanced user option
+              </Text>
+              <Text variant="body-medium" color="secondary" as="p">
+                An extra settings tab to further customize the experience
+              </Text>
+            </div>
+            <Switch
+              name="advanced"
+              isSelected={value === 'on'}
+              onChange={isSelected => setValue(isSelected ? 'on' : 'off')}
+            />
+          </Flex>
         </InfoCard>
-      </Grid>
-    </Grid>
+      </Grid.Item>
+    </Grid.Root>
   );
 }

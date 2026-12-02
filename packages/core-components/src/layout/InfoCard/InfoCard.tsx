@@ -13,8 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { makeStyles, withStyles } from '@material-ui/core/styles';
 
-import { CardHeaderProps } from '@material-ui/core/CardHeader';
+import CardHeader, { CardHeaderProps } from '@material-ui/core/CardHeader';
+import CardContent from '@material-ui/core/CardContent';
+import CardActions from '@material-ui/core/CardActions';
 import Divider from '@material-ui/core/Divider';
 import classNames from 'classnames';
 import { ReactNode } from 'react';

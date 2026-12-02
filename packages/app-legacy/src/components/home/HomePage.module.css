@@ -1,0 +1,11 @@
+.searchBarInput {
+  max-width: 60vw;
+  margin: auto;
+  background-color: var(--bui-bg-surface-1);
+  border-radius: 50px;
+  box-shadow: var(--bui-shadow-1);
+}
+
+.searchBarOutline {
+  border-style: none;
+}

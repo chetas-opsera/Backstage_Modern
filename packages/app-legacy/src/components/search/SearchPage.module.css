@@ -1,0 +1,8 @@
+.filter + .filter {
+  margin-top: var(--bui-space-5);
+}
+
+.filters {
+  padding: var(--bui-space-4);
+  margin-top: var(--bui-space-4);
+}
