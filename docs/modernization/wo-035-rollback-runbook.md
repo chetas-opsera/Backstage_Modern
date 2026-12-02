@@ -27,16 +27,17 @@ Verify with catalog-backend-module-github tests.
 ## F3 — Circular dependency CI gate
 
 ```bash
-# Restore warning-only: re-add continue-on-error: true and exit 0 to
-# .github/workflows/ci.yml circular-deps job (pre-WO-028)
-git checkout origin/master -- .github/workflows/ci.yml  # if needed after bad gate
+# Restore pre-ratchet CI: revert PR #26 circular-deps section or
+# lower/remove CIRCULAR_DEPS_BASELINE enforcement in .github/workflows/ci.yml
+git revert -m 1 <merge-commit-of-PR-26>   # only if rolling back the whole batch
 ```
 
 ## F4 — MUI → BUI
 
 - Use `.agents/skills/mui-to-bui-migration/` bidirectional guidance.
-- Revert WO-015 (#20), WO-023 (#24), WO-030 commits as needed.
+- Revert WO-015 (#20), WO-023 (#24), WO-030 (#26), WO-033 (#27) as needed.
 - Restore `@material-ui/*` in package.json if consumers break.
+- core-components residual MUI tracked in issue #25.
 
 ## F5 — queryEntities decomposition
 

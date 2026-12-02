@@ -20,6 +20,6 @@ Representative patterns:
 5. Forward cursor pagination
 6. Backward cursor pagination
 
-## Local session
+## Local session (2026-12-02)
 
-WO-024 orchestrator is merged (`#21`). Full latency matrix not executed in this agent session (no multi-engine replica). Re-run the catalog-db-performance skill against a staging replica before production cutover.
+WO-024 orchestrator is merged (`#21`). Tip `19e37e5568`. Full latency matrix not executed in this agent session (no multi-engine replica). Re-run the catalog-db-performance skill against a staging replica before production cutover.

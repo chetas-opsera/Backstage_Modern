@@ -11,11 +11,12 @@
 
 ## Tests executed this session
 
-| Suite                  | Command                                    | Result                           |
-| ---------------------- | ------------------------------------------ | -------------------------------- |
-| app-defaults           | `CI=1 yarn test packages/app-defaults`     | 2 suites / 3 tests PASS          |
-| notifications settings | present `settingsRoutes.test.ts` on master | shipped PR #13                   |
-| circular gate          | `yarn lint:circular-deps`                  | cycles remain; ratchet in WO-028 |
+| Suite                  | Command                                                              | Result                           |
+| ---------------------- | -------------------------------------------------------------------- | -------------------------------- |
+| app-defaults           | `CI=1 yarn test packages/app-defaults`                               | 2 suites / 3 tests PASS          |
+| notifications settings | present `settingsRoutes.test.ts` on master                           | shipped PR #13                   |
+| core-components a11y   | `CI=1 yarn test packages/core-components/src/accessibility.test.tsx` | 2/2 PASS (PR #27)                |
+| circular gate          | `yarn lint:circular-deps`                                            | cycles remain; ratchet in WO-028 |
 
 ## Initialization-order
 

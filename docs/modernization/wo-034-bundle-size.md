@@ -16,6 +16,6 @@ yarn backstage-cli repo build --all
 
 Evaluate `scripts/mui-to-bui/backstage-migration-analytics.js` if present for migration progress metrics.
 
-## Result this session
+## Result this session (2026-12-02 / tip `19e37e5568`)
 
-Deferred quantitative Δ until `core-components` MUI removal lands (issue #25). App package.json no longer declares `@material-ui/*` directly.
+Deferred quantitative Δ until `core-components` MUI removal lands (issue #25). App / app-legacy package.json no longer declare `@material-ui/*` directly (WO-030 / PR #26). Chromatic + axe coverage for residual MUI surfaces landed in PR #27 (WO-033).
