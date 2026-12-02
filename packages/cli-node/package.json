@@ -17,13 +17,15 @@
     "directory": "packages/cli-node"
   },
   "license": "Apache-2.0",
-  "main": "src/index.ts",
-  "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
     "./cli-module/types": "./src/cli-module/types.ts",
-    "./cliCommandRegistration": "./src/cliCommandRegistration.ts"
+    "./cliCommandRegistration": "./src/cliCommandRegistration.ts",
+    "./config/nodeTransform.cjs": "./config/nodeTransform.cjs",
+    "./package.json": "./package.json"
   },
+  "main": "src/index.ts",
+  "types": "src/index.ts",
   "files": [
     "dist",
     "config"

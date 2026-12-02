@@ -51,7 +51,8 @@
     "prepack": "backstage-cli package prepack",
     "postpack": "backstage-cli package postpack",
     "start": "backstage-cli package start",
-    "test": "backstage-cli package test"
+    "test": "backstage-cli package test",
+    "test:accessibility": "backstage-cli package test --runInBand --testPathPattern=accessibility"
   },
   "dependencies": {
     "@backstage/config": "workspace:^",
@@ -117,15 +118,18 @@
     "@types/d3-zoom": "^3.0.1",
     "@types/fscreen": "^1",
     "@types/google-protobuf": "^3.7.2",
+    "@types/jest-axe": "^3.5.9",
     "@types/react": "^18.0.0",
     "@types/react-helmet": "^6.1.0",
     "@types/react-syntax-highlighter": "^15.0.0",
     "@types/react-virtualized-auto-sizer": "^1.0.1",
     "@types/react-window": "^1.8.5",
     "@types/zen-observable": "^0.8.0",
+    "axe-core": "^4.14.1",
     "copy-to-clipboard": "^3.3.1",
     "cross-fetch": "^4.0.0",
     "history": "^5.0.0",
+    "jest-axe": "^11.0.0",
     "msw": "^3.0.4",
     "react": "^18.0.2",
     "react-dom": "^18.0.2",

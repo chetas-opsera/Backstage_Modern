@@ -34,6 +34,7 @@
     "create-plugin": "echo \"use 'yarn new' instead\"",
     "dev": "echo \"use 'yarn start' instead\"",
     "docker-build": "yarn tsc && yarn workspace example-backend build && yarn workspace example-backend build-image",
+    "e2e:test": "playwright test",
     "fix": "backstage-cli repo fix --publish",
     "postinstall": "husky || true",
     "lint": "backstage-cli repo lint --since origin/master",
@@ -119,6 +120,7 @@
     "yaml": "^2.7.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@backstage/cli": "workspace:*",
     "@backstage/cli-defaults": "workspace:*",
     "@backstage/create-app": "workspace:*",
