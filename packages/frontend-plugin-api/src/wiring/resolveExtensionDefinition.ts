@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { ApiHolder, AppNode } from '../apis';
+import type { AppNode } from '../apis/definitions/AppTreeApi';
+import type { ApiHolder } from '../apis/system/types';
 import {
   ExtensionDefinitionAttachTo,
   ExtensionDefinition,
@@ -24,10 +25,8 @@ import {
 import { PortableSchema } from '../schema';
 import { ExtensionInput } from './createExtensionInput';
 import { ExtensionDataRef, ExtensionDataValue } from './createExtensionDataRef';
-import {
-  OpaqueExtensionDefinition,
-  OpaqueExtensionInput,
-} from '@internal/frontend';
+import { OpaqueExtensionDefinition } from '@internal/frontend/wiring/InternalExtensionDefinition';
+import { OpaqueExtensionInput } from '@internal/frontend/wiring/InternalExtensionInput';
 import { FilterPredicate } from '@backstage/filter-predicates';
 
 /** @ignore */

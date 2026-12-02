@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { OpaqueSwappableComponentRef } from '@internal/frontend';
+import { OpaqueSwappableComponentRef } from '@internal/frontend/wiring/InternalSwappableComponentRef';
 import { swappableComponentsApiRef, useApi } from '../apis';
 import { lazy, useMemo } from 'react';
 

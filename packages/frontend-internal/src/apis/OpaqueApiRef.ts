@@ -14,13 +14,12 @@
  * limitations under the License.
  */
 
-import type { ApiRef } from '@backstage/frontend-plugin-api';
 import { OpaqueType } from '@internal/opaque';
 
+type ApiRefMarker = { readonly $$type: '@backstage/ApiRef'; readonly id: string; readonly T: unknown };
+
 export const OpaqueApiRef = OpaqueType.create<{
-  public: ApiRef<unknown> & {
-    readonly $$type: '@backstage/ApiRef';
-  };
+  public: ApiRefMarker;
   versions: {
     readonly version: 'v1';
     readonly pluginId?: string;

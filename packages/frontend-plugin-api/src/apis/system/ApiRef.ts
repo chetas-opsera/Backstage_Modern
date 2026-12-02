@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { OpaqueApiRef } from '@internal/frontend';
+import { OpaqueApiRef } from '@internal/frontend/apis/OpaqueApiRef';
 import type { ApiRef } from './types';
 import { ID_PATTERN } from '../../wiring/constants';
 

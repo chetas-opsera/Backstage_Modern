@@ -16,7 +16,7 @@
 
 import { AnyRouteRefParams } from './types';
 import { RouteRef, createRouteRef } from './RouteRef';
-import { OpaqueRouteRef } from '@internal/frontend';
+import { OpaqueRouteRef } from '@internal/frontend/routing/OpaqueRouteRef';
 
 describe('RouteRef', () => {
   it('should be created and have a mutable ID', () => {

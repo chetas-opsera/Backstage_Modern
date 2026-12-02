@@ -32,10 +32,8 @@ import { createExtensionInput } from './createExtensionInput';
 import { RouteRef } from '../routing';
 import { createExtension, ExtensionDefinition } from './createExtension';
 import { z as zodV4 } from 'zod/v4';
-import {
-  createExtensionDataContainer,
-  OpaqueExtensionDefinition,
-} from '@internal/frontend';
+import { createExtensionDataContainer } from '@internal/frontend/wiring/createExtensionDataContainer';
+import { OpaqueExtensionDefinition } from '@internal/frontend/wiring/InternalExtensionDefinition';
 
 function unused(..._any: any[]) {}
 

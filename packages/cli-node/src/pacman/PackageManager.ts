@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { Yarn } from './yarn';
+import { Yarn } from './yarn/Yarn';
 import { Lockfile } from './Lockfile';
 import { targetPaths } from '@backstage/cli-common';
 import { RunOptions } from '@backstage/cli-common';

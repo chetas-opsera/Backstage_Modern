@@ -17,6 +17,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./routing": "./src/routingIntegration.ts",
+    "./apis/definitions/*": "./src/apis/definitions/*",
+    "./apis/system/*": "./src/apis/system/*",
+    "./wiring/*": "./src/wiring/*",
+    "./schema/*": "./src/schema/*",
     "./package.json": "./package.json"
   },
   "main": "src/index.ts",

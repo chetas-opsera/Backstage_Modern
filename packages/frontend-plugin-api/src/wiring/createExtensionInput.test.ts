@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { OpaqueExtensionInput } from '@internal/frontend';
+import { OpaqueExtensionInput } from '@internal/frontend/wiring/InternalExtensionInput';
 import { createExtensionDataRef } from './createExtensionDataRef';
 import { ExtensionInput, createExtensionInput } from './createExtensionInput';
 

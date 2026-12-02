@@ -14,19 +14,14 @@
  * limitations under the License.
  */
 
-import {
-  ApiHolder,
-  AppNode,
-  ExtensionDefinitionAttachTo,
-  ExtensionDataValue,
-  ExtensionDataRef,
-  OverridableExtensionDefinition,
-  ExtensionDefinitionParameters,
-  ExtensionInput,
-  PortableSchema,
-} from '@backstage/frontend-plugin-api';
+import type { AppNode } from '@backstage/frontend-plugin-api/apis/definitions/AppTreeApi';
+import type { ApiHolder } from '@backstage/frontend-plugin-api/apis/system/types';
+import type { ExtensionDataRef, ExtensionDataValue } from '@backstage/frontend-plugin-api/wiring/createExtensionDataRef';
+import type { ExtensionInput } from '@backstage/frontend-plugin-api/wiring/createExtensionInput';
+import type { ExtensionDefinitionAttachTo, ExtensionDefinitionParameters, OverridableExtensionDefinition } from '@backstage/frontend-plugin-api/wiring/createExtension';
+import type { PortableSchema } from '@backstage/frontend-plugin-api/schema/createPortableSchema';
 // eslint-disable-next-line @backstage/no-relative-monorepo-imports
-import { ResolvedExtensionInputs } from '../../../frontend-plugin-api/src/wiring/createExtension';
+import { ResolvedExtensionInputs } from '../../../frontend-plugin-api/src/wiring/resolvedExtensionInputs';
 import { OpaqueType } from '@internal/opaque';
 import { FilterPredicate } from '@backstage/filter-predicates';
 

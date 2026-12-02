@@ -15,6 +15,12 @@
   "sideEffects": false,
   "main": "src/index.ts",
   "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./routing/*": "./src/routing/*",
+    "./apis/*": "./src/apis/*",
+    "./wiring/*": "./src/wiring/*"
+  },
   "files": [
     "dist"
   ],
@@ -26,6 +32,7 @@
     "@backstage/errors": "workspace:^",
     "@backstage/filter-predicates": "workspace:^",
     "@backstage/frontend-plugin-api": "workspace:^",
+    "@backstage/plugin-frontend-node": "workspace:^",
     "@backstage/types": "workspace:^",
     "@backstage/version-bridge": "workspace:^"
   },

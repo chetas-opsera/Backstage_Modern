@@ -14,11 +14,8 @@
  * limitations under the License.
  */
 
-import {
-  ExtensionDataContainer,
-  ExtensionDataRef,
-  ExtensionDataValue,
-} from '@backstage/frontend-plugin-api';
+import type { ExtensionDataContainer } from '@backstage/frontend-plugin-api/wiring/types';
+import { ExtensionDataRef, ExtensionDataValue } from '@backstage/frontend-plugin-api/wiring/createExtensionDataRef';
 
 export function createExtensionDataContainer<UData extends ExtensionDataRef>(
   values: Iterable<

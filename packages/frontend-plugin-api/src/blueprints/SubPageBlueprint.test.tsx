@@ -27,7 +27,7 @@ import {
 import { useAppHref } from '../routing';
 import { PageBlueprint } from './PageBlueprint';
 import { SubPageBlueprint } from './SubPageBlueprint';
-import { useRouteMatches } from '@internal/frontend';
+import { useRouteMatches } from '@internal/frontend/routing/useRouteMatches';
 import { ReactNode, createContext, useContext, useState } from 'react';
 
 const RouterStack = createContext<readonly string[]>([]);

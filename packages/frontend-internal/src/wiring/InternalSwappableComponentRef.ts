@@ -14,11 +14,12 @@
  * limitations under the License.
  */
 
-import { SwappableComponentRef } from '@backstage/frontend-plugin-api';
 import { OpaqueType } from '@internal/opaque';
 
+type SwappableComponentRefMarker = { readonly $$type: '@backstage/SwappableComponentRef'; readonly id: string };
+
 export const OpaqueSwappableComponentRef = OpaqueType.create<{
-  public: SwappableComponentRef;
+  public: SwappableComponentRefMarker;
   versions: {
     readonly version: 'v1';
     readonly transformProps?: (props: object) => object;

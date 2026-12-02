@@ -15,7 +15,7 @@
  */
 
 import { ExternalRouteRef, createExternalRouteRef } from './ExternalRouteRef';
-import { OpaqueExternalRouteRef } from '@internal/frontend';
+import { OpaqueExternalRouteRef } from '@internal/frontend/routing/OpaqueExternalRouteRef';
 import { AnyRouteRefParams } from './types';
 
 describe('ExternalRouteRef', () => {

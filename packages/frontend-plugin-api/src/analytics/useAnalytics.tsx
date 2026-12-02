@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-import { useApi } from '../apis/system';
+import { useApi } from '../apis/system/useApi';
 import { useAnalyticsContext } from './AnalyticsContext';
-import { analyticsApiRef, AnalyticsTracker, AnalyticsApi } from '../apis';
+import { analyticsApiRef, AnalyticsTracker, AnalyticsApi } from '../apis/definitions/AnalyticsApi';
 import { useRef } from 'react';
 import { Tracker } from './Tracker';
 

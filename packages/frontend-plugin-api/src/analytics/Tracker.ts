@@ -19,8 +19,8 @@ import {
   AnalyticsApi,
   AnalyticsEventAttributes,
   AnalyticsTracker,
-} from '../apis';
-import { AnalyticsContextValue } from './';
+} from '../apis/definitions/AnalyticsApi';
+import type { AnalyticsContextValue } from './types';
 
 type TempGlobalEvents = {
   /**

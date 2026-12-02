@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useAppHistoryLocation } from '@internal/frontend';
+import { useAppHistoryLocation } from '@internal/frontend/routing/useAppHistoryLocation';
 import { useApiHolder } from '../apis/system';
 import { appHistoryApiRef } from './AppHistoryApi';
 import type { AppLocation } from './AppLocation';

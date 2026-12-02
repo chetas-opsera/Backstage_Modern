@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { OpaqueRouteRef } from '@internal/frontend';
+import { OpaqueRouteRef } from '@internal/frontend/routing/OpaqueRouteRef';
 import { describeParentCallSite } from './describeParentCallSite';
 import { AnyRouteRefParams } from './types';
 
