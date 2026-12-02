@@ -107,4 +107,38 @@ describe('buildEntityQuery', () => {
     expect(sql.toLowerCase()).toContain('like');
     expect(bindings).toContain('%service%');
   });
+
+  it('applies combined entity filter and full-text search to list and count', () => {
+    const { dbQuery, countQuery } = buildEntityQuery(knex, {
+      ...emptyFilterOptions(),
+      combinedFilter: { kind: 'component' },
+      normalizedFullTextFilterTerm: 'payments',
+      sortField: undefined,
+      shouldComputeTotalItems: true,
+    });
+
+    const listSql = dbQuery.toSQL().sql.toLowerCase();
+    expect(listSql).toContain('where');
+    expect(listSql).toContain('like');
+    expect(dbQuery.toSQL().bindings).toContain('%payments%');
+
+    const countSql = countQuery!.toSQL().sql.toLowerCase();
+    expect(countSql).toContain('where');
+    expect(countSql).toContain('like');
+  });
+
+  it('aligns count with sortable entities via whereExists instead of list inner join', () => {
+    const { dbQuery, countQuery } = buildEntityQuery(knex, {
+      ...emptyFilterOptions(),
+      sortField: { field: 'metadata.name', order: 'asc' },
+      sortKey: 'metadata.name',
+      shouldComputeTotalItems: true,
+    });
+
+    expect(dbQuery.toSQL().sql.toLowerCase()).toContain('inner join');
+    const countSql = countQuery!.toSQL().sql.toLowerCase();
+    expect(countSql).not.toContain('with');
+    expect(countSql).toMatch(/exists|search/);
+    expect(countSql).toContain('count');
+  });
 });

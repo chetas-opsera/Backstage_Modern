@@ -227,4 +227,41 @@ describe('applyEntityOrdering', () => {
       }),
     ).toThrow(InputError);
   });
+
+  it('keyset-seeks with a null sort column value', () => {
+    const database = knexFactory({ client: 'better-sqlite3' });
+    const dbQuery = database.from('filtered').select('*');
+
+    applyEntityOrdering(dbQuery, {
+      cursor: baseCursor({
+        orderFieldValues: [null, 'uid-null-sort'],
+      }),
+      sortField,
+      combinedFilter: undefined,
+      limit: 10,
+      database,
+    });
+
+    const { bindings } = dbQuery.toSQL();
+    expect(bindings).toEqual(
+      expect.arrayContaining([null, null, 'uid-null-sort', 'uid-null-sort']),
+    );
+  });
+
+  it('orders only by entity_id when orderFields are empty and no sort field is set', () => {
+    const database = knexFactory({ client: 'better-sqlite3' });
+    const dbQuery = database.from('filtered').select('*');
+
+    applyEntityOrdering(dbQuery, {
+      cursor: baseCursor({ orderFields: [] }),
+      sortField: undefined,
+      combinedFilter: undefined,
+      limit: 5,
+      database,
+    });
+
+    const compiled = dbQuery.toSQL();
+    expect(compiled.sql.toLowerCase()).toMatch(/order by.*entity_id/i);
+    expect(compiled.bindings).toContain(6);
+  });
 });

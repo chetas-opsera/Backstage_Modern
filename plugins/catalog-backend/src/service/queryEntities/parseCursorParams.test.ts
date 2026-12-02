@@ -15,7 +15,9 @@
  */
 
 import { mockCredentials } from '@backstage/backend-test-utils';
+import { InputError } from '@backstage/errors';
 import { Cursor } from '../../catalog/types';
+import { decodeCursor } from '../util';
 import { parseCursorParams } from './parseCursorParams';
 
 describe('parseCursorParams', () => {
@@ -105,5 +107,74 @@ describe('parseCursorParams', () => {
     } as Cursor;
 
     expect(parseCursorParams({ credentials, cursor }).cursor).toEqual(cursor);
+  });
+
+  it('preserves null entries in orderFieldValues for keyset pagination', () => {
+    const cursor: Cursor = {
+      orderFields: [{ field: 'metadata.name', order: 'asc' }],
+      orderFieldValues: [null, 'uid-with-null-sort'],
+      isPrevious: false,
+    };
+
+    expect(
+      parseCursorParams({ credentials, cursor }).cursor.orderFieldValues,
+    ).toEqual([null, 'uid-with-null-sort']);
+  });
+
+  it('defaults orderFields on an initial request when none are supplied', () => {
+    expect(parseCursorParams({ credentials, filter: { kind: 'api' } })).toEqual(
+      {
+        cursor: {
+          orderFields: [],
+          isPrevious: false,
+          query: { kind: 'api' },
+          fullTextFilter: undefined,
+        },
+        totalItemsMode: 'include',
+      },
+    );
+  });
+});
+
+describe('decodeCursor (wired before parseCursorParams)', () => {
+  const credentials = mockCredentials.none();
+
+  it('rejects malformed base64', () => {
+    expect(() => decodeCursor('!!not-valid-base64!!')).toThrow(InputError);
+    expect(() => decodeCursor('!!not-valid-base64!!')).toThrow(
+      /Malformed cursor/,
+    );
+  });
+
+  it('rejects invalid JSON after base64 decode', () => {
+    const encoded = Buffer.from('not json', 'utf8').toString('base64');
+    expect(() => decodeCursor(encoded)).toThrow(InputError);
+  });
+
+  it('rejects JSON with wrong field types', () => {
+    const encoded = Buffer.from(
+      JSON.stringify({ orderFields: 'not-an-array', isPrevious: false }),
+      'utf8',
+    ).toString('base64');
+    expect(() => decodeCursor(encoded)).toThrow(InputError);
+  });
+
+  it('round-trips a cursor into parseCursorParams', () => {
+    const cursor: Cursor = {
+      orderFields: [{ field: 'metadata.name', order: 'asc' }],
+      orderFieldValues: ['z', 'uid-9'],
+      isPrevious: false,
+      fullTextFilter: { term: 'svc', fields: ['metadata.name'] },
+      query: { kind: 'component' },
+    };
+    const encoded = Buffer.from(JSON.stringify(cursor), 'utf8').toString(
+      'base64',
+    );
+    const decoded = decodeCursor(encoded);
+
+    expect(parseCursorParams({ credentials, cursor: decoded })).toEqual({
+      cursor: decoded,
+      totalItemsMode: 'exclude',
+    });
   });
 });
