@@ -15,6 +15,7 @@
  */
 
 import knexFactory, { Knex } from 'knex';
+import { IN_SUBQUERY_MIN_VALUES } from '../request/longInLists';
 import { applyEntityFilters } from './applyEntityFilters';
 
 describe('applyEntityFilters', () => {
@@ -143,5 +144,92 @@ describe('applyEntityFilters', () => {
     // SQLite client is not 'pg', so set-filter path must not throw and
     // still produce a WHERE clause via applyEntityFilterToQuery.
     expect(q.toSQL().sql.toLowerCase()).toContain('where');
+  });
+
+  it('skips full-text filtering when the normalized term is empty', () => {
+    const q = baseQuery();
+    const before = q.toSQL();
+    applyEntityFilters(q, {
+      combinedFilter: undefined,
+      normalizedFullTextFilterTerm: '',
+      textFilterFields: ['metadata.name'],
+      sortKey: undefined,
+      sortField: undefined,
+      limit: 50,
+      knex,
+    });
+    const after = q.toSQL();
+    expect(after.sql).toEqual(before.sql);
+    expect(after.bindings).toEqual(before.bindings);
+  });
+
+  it('applies a three-level nested predicate', () => {
+    const q = baseQuery();
+    applyEntityFilters(q, {
+      combinedFilter: {
+        $all: [
+          { kind: 'component' },
+          {
+            $any: [
+              {
+                $all: [
+                  { 'metadata.namespace': 'default' },
+                  { 'spec.type': 'service' },
+                ],
+              },
+              { 'metadata.name': 'fallback' },
+            ],
+          },
+        ],
+      },
+      normalizedFullTextFilterTerm: undefined,
+      textFilterFields: ['metadata.name'],
+      sortKey: undefined,
+      sortField: undefined,
+      limit: 50,
+      knex,
+    });
+    expect(q.toSQL().sql.toLowerCase()).toContain('where');
+  });
+
+  it('uses PostgreSQL set-based filters for full-set count queries', () => {
+    const pgKnex = knexFactory({ client: 'pg' });
+    const q = pgKnex('final_entities').select('*');
+    applyEntityFilters(q, {
+      combinedFilter: {
+        $any: [{ kind: 'api' }, { 'spec.type': 'service' }],
+      },
+      normalizedFullTextFilterTerm: undefined,
+      textFilterFields: ['metadata.name'],
+      sortKey: undefined,
+      sortField: undefined,
+      limit: 50,
+      knex: pgKnex,
+      asSet: true,
+    });
+    const sql = q.toSQL().sql.toLowerCase();
+    expect(sql).toMatch(/union|fset/);
+  });
+
+  it('hashes long $in lists on PostgreSQL list queries', () => {
+    const pgKnex = knexFactory({ client: 'pg' });
+    const q = pgKnex('final_entities').select('*');
+    applyEntityFilters(q, {
+      combinedFilter: {
+        'relations.ownedBy': {
+          $in: Array.from(
+            { length: IN_SUBQUERY_MIN_VALUES },
+            (_, i) => `group:default/team-${i}`,
+          ),
+        },
+      },
+      normalizedFullTextFilterTerm: undefined,
+      textFilterFields: ['metadata.name'],
+      sortKey: undefined,
+      sortField: undefined,
+      limit: 50,
+      knex: pgKnex,
+    });
+    expect(q.toSQL().sql).toContain('= ANY(?::text[])');
   });
 });

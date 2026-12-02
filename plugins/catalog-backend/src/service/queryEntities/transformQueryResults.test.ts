@@ -191,4 +191,64 @@ describe('transformQueryResults', () => {
     expect(response.pageInfo).toEqual({});
     expect(response.totalItems).toBe(0);
   });
+
+  it('omits nextCursor when the page is an exact forward fit', async () => {
+    const rows = [row('uid-1', 'a', 'a'), row('uid-2', 'b', 'b')];
+
+    const response = await transformQueryResults({
+      rows,
+      countResult: [{ count: '2' }],
+      cursor: baseCursor({ orderFields: [sortField] }),
+      totalItemsMode: 'include',
+      limit: 2,
+      isFetchingBackwards: false,
+      sortField,
+    });
+
+    expect(response.items.entities).toHaveLength(2);
+    expect(response.pageInfo.nextCursor).toBeUndefined();
+  });
+
+  it('encodes null sort values in nextCursor', async () => {
+    const rows = [
+      row('uid-1', 'a', 'a'),
+      row('uid-2', 'b', null as unknown as string),
+      row('uid-3', 'c', 'c'),
+    ];
+
+    const response = await transformQueryResults({
+      rows,
+      countResult: [{ count: '3' }],
+      cursor: baseCursor({ orderFields: [sortField] }),
+      totalItemsMode: 'include',
+      limit: 2,
+      isFetchingBackwards: false,
+      sortField,
+    });
+
+    expect(response.pageInfo.nextCursor?.orderFieldValues).toEqual([
+      null,
+      'uid-2',
+    ]);
+  });
+
+  it('applies a fields projection transform to each entity', async () => {
+    const response = await transformQueryResults({
+      rows: [row('uid-1', 'a', 'a')],
+      countResult: [{ count: '1' }],
+      cursor: baseCursor(),
+      totalItemsMode: 'include',
+      limit: 10,
+      isFetchingBackwards: false,
+      sortField: undefined,
+      fields: entity => ({
+        ...entity,
+        metadata: { ...entity.metadata, description: 'projected' },
+      }),
+    });
+
+    const parsed = JSON.parse(response.items.entities[0]!);
+    expect(parsed.metadata.description).toBe('projected');
+    expect(parsed.metadata.uid).toBe('uid-1');
+  });
 });
