@@ -1,0 +1,22 @@
+.dialogTitle {
+  gap: var(--bui-space-2);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+}
+
+.dialogTitle > button {
+  margin-top: var(--bui-space-2);
+}
+
+.filter + .filter {
+  margin-top: var(--bui-space-5);
+}
+
+.input {
+  flex: 1;
+}
+
+.dialogActionsContainer {
+  padding: var(--bui-space-2) var(--bui-space-6);
+}

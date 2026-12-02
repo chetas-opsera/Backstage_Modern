@@ -15,20 +15,22 @@
  */
 
 import { TemplateBackstageLogoIcon } from '@backstage/plugin-home';
-import { makeStyles } from '@material-ui/core/styles';
+import type { CSSProperties } from 'react';
+import styles from './homeLogo.module.css';
 
-export const useLogoStyles = makeStyles(theme => ({
-  container: {
-    margin: theme.spacing(5, 0),
-  },
-  svg: {
-    width: 'auto',
-    height: 100,
-  },
-  path: {
-    fill: '#7df3e1',
-  },
-}));
+export const logoStyles: {
+  container: string;
+  svg: CSSProperties;
+  path: CSSProperties;
+} = {
+  container: styles.homeLogoContainer,
+  svg: { width: 'auto', height: 100 },
+  path: { fill: '#7df3e1' },
+};
+
+export function useLogoStyles() {
+  return logoStyles;
+}
 
 export const tools = [
   {

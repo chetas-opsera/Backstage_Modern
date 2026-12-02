@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { makeStyles } from '@material-ui/core/styles';
 
 import { useForm, UseFormRegisterReturn } from 'react-hook-form';
 import FormControl from '@material-ui/core/FormControl';

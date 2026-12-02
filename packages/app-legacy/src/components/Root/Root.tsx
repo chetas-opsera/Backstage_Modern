@@ -14,12 +14,7 @@
  * limitations under the License.
  */
 
-import { PropsWithChildren } from 'react';
-import { makeStyles } from '@material-ui/core/styles';
-import HomeIcon from '@material-ui/icons/Home';
-import CreateComponentIcon from '@material-ui/icons/AddCircleOutline';
-import SearchIcon from '@material-ui/icons/Search';
-import MenuIcon from '@material-ui/icons/Menu';
+import { PropsWithChildren, type CSSProperties } from 'react';
 import LogoFull from './LogoFull';
 import LogoIcon from './LogoIcon';
 import {
@@ -44,33 +39,42 @@ import {
 import { MyGroupsSidebarItem } from '@backstage/plugin-org';
 import { SearchModal } from '../search/SearchModal';
 import { useApp } from '@backstage/core-plugin-api';
-import BuildIcon from '@material-ui/icons/Build';
 import { NotificationsSidebarItem } from '@backstage/plugin-notifications';
-import UpdateIcon from '@material-ui/icons/Update';
-import CategoryIcon from '@material-ui/icons/Category';
+import {
+  RiAddCircleLine as CreateComponentIcon,
+  RiGridLine as CategoryIcon,
+  RiHammerLine as BuildIcon,
+  RiHomeLine as HomeIcon,
+  RiMenuLine as MenuIcon,
+  RiRefreshLine as UpdateIcon,
+  RiSearchLine as SearchIcon,
+} from '@remixicon/react';
 
-const useSidebarLogoStyles = makeStyles({
-  root: {
-    width: sidebarConfig.drawerWidthClosed,
-    height: 3 * sidebarConfig.logoHeight,
-    display: 'flex',
-    flexFlow: 'row nowrap',
-    alignItems: 'center',
-    marginBottom: -14,
-  },
-  link: {
-    width: sidebarConfig.drawerWidthClosed,
-    marginLeft: 24,
-  },
-});
+const sidebarLogoRootStyle: CSSProperties = {
+  width: sidebarConfig.drawerWidthClosed,
+  height: 3 * sidebarConfig.logoHeight,
+  display: 'flex',
+  flexFlow: 'row nowrap',
+  alignItems: 'center',
+  marginBottom: -14,
+};
+
+const sidebarLogoLinkStyle: CSSProperties = {
+  width: sidebarConfig.drawerWidthClosed,
+  marginLeft: 24,
+};
 
 const SidebarLogo = () => {
-  const classes = useSidebarLogoStyles();
   const { isOpen } = useSidebarOpenState();
 
   return (
-    <div className={classes.root}>
-      <Link to="/" underline="none" className={classes.link} aria-label="Home">
+    <div style={sidebarLogoRootStyle}>
+      <Link
+        to="/"
+        underline="none"
+        style={sidebarLogoLinkStyle}
+        aria-label="Home"
+      >
         {isOpen ? <LogoFull /> : <LogoIcon />}
       </Link>
     </div>
@@ -88,7 +92,6 @@ export const Root = ({ children }: PropsWithChildren<{}>) => (
       </SidebarGroup>
       <SidebarDivider />
       <SidebarGroup label="Menu" icon={<MenuIcon />}>
-        {/* Global nav, not org-specific */}
         <SidebarItem icon={HomeIcon} to="home" text="Home" />
         <SidebarItem icon={CategoryIcon} to="/" text="Catalog">
           <SidebarSubmenu title="Catalog">
@@ -147,7 +150,6 @@ export const Root = ({ children }: PropsWithChildren<{}>) => (
           text="Docs"
         />
         <SidebarItem icon={CreateComponentIcon} to="create" text="Create..." />
-        {/* End global nav */}
         <SidebarDivider />
         <SidebarScrollWrapper>
           <SidebarItem

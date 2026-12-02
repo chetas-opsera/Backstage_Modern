@@ -1,0 +1,5 @@
+.code {
+  border-radius: 6px;
+  margin: var(--bui-space-4) 0;
+  background: var(--bui-bg-surface-1);
+}

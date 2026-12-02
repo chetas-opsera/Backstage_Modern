@@ -18,7 +18,7 @@ import {
   LayoutTemplate,
   scaffolderPlugin,
 } from '@backstage/plugin-scaffolder';
-import Grid from '@material-ui/core/Grid';
+import { Flex } from '@backstage/ui';
 
 const TwoColumn: LayoutTemplate = ({ properties, description, title }) => {
   const mid = Math.ceil(properties.length / 2);
@@ -27,18 +27,18 @@ const TwoColumn: LayoutTemplate = ({ properties, description, title }) => {
   return (
     <>
       <h1>{title}</h1>
-      <Grid container justifyContent="flex-end">
-        {left.map(prop => (
-          <Grid item xs={6} key={prop.content.key}>
-            {prop.content}
-          </Grid>
-        ))}
-        {right.map(prop => (
-          <Grid item xs={6} key={prop.content.key}>
-            {prop.content}
-          </Grid>
-        ))}
-      </Grid>
+      <Flex gap="4">
+        <Flex direction="column" gap="4" style={{ flex: 1 }}>
+          {left.map(prop => (
+            <div key={prop.content.key}>{prop.content}</div>
+          ))}
+        </Flex>
+        <Flex direction="column" gap="4" style={{ flex: 1 }}>
+          {right.map(prop => (
+            <div key={prop.content.key}>{prop.content}</div>
+          ))}
+        </Flex>
+      </Flex>
       {description}
     </>
   );

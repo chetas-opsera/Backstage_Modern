@@ -27,7 +27,8 @@ import {
   WelcomeTitle,
 } from '@backstage/plugin-home';
 import { Content, Header, Page } from '@backstage/core-components';
-import HomeIcon from '@material-ui/icons/Home';
+
+import { RiHomeLine as HomeIcon } from '@remixicon/react';
 
 const clockConfigs: ClockConfig[] = [
   {

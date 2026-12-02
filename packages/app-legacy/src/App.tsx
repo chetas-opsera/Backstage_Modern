@@ -50,7 +50,7 @@ import {
   UserSettingsPage,
 } from '@backstage/plugin-user-settings';
 import { AdvancedSettings } from './components/advancedSettings';
-import AlarmIcon from '@material-ui/icons/Alarm';
+import { RiAlarmLine as AlarmIcon } from '@remixicon/react';
 import { Navigate, Route } from 'react-router-dom';
 import { apis } from './apis';
 import { entityPage } from './components/catalog/EntityPage';

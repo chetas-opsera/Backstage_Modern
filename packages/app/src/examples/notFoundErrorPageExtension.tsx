@@ -16,35 +16,33 @@
 
 import { NotFoundErrorPage } from '@backstage/frontend-plugin-api';
 import { SwappableComponentBlueprint } from '@backstage/plugin-app-react';
-import Box from '@material-ui/core/Box';
-import Typography from '@material-ui/core/Typography';
-import { Button } from '@backstage/core-components';
+import { ButtonLink, Flex, Text } from '@backstage/ui';
 
 function CustomNotFoundErrorPage() {
   return (
-    <Box
-      component="article"
-      width="100%"
-      height="100vh"
-      display="grid"
-      textAlign="center"
-      alignContent="center"
-      justifyContent="center"
-      justifyItems="center"
+    <Flex
+      as="article"
+      direction="column"
+      align="center"
+      justify="center"
+      style={{ width: '100%', minHeight: '100vh', textAlign: 'center' }}
     >
-      <Typography variant="h1">404</Typography>
-      <Typography color="textSecondary" paragraph style={{ width: 300 }}>
+      <Text variant="title-large" as="h1">
+        404
+      </Text>
+      <Text color="secondary" as="p" paragraph style={{ width: 300 }}>
         Unable to locate this page. Please contact your support team if this
         page used to exist.
-      </Typography>
-      <Button
-        variant="contained"
-        to="/"
+      </Text>
+      <ButtonLink
+        variant="primary"
+        size="medium"
+        href="/"
         style={{ marginTop: '1rem', width: 200 }}
       >
         Go home
-      </Button>
-    </Box>
+      </ButtonLink>
+    </Flex>
   );
 }
 

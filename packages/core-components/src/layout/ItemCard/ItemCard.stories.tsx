@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { makeStyles } from '@material-ui/core/styles';
 
 import CardMedia from '@material-ui/core/CardMedia';
 import { MemoryRouter } from 'react-router-dom';

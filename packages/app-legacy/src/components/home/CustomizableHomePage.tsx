@@ -25,7 +25,7 @@ import {
   HomePageRecentlyVisited,
 } from '@backstage/plugin-home';
 import { HomePageSearchBar } from '@backstage/plugin-search';
-import Grid from '@material-ui/core/Grid';
+import { Grid } from '@backstage/ui';
 
 import { tools, useLogoStyles } from './shared';
 import { WelcomeTitle } from '@backstage/plugin-home';
@@ -75,12 +75,14 @@ export const CustomizableHomePage = () => {
   return (
     <Page themeId="home">
       <Content>
-        <Grid container justifyContent="center">
-          <HomePageCompanyLogo
-            className={container}
-            logo={<TemplateBackstageLogo classes={{ svg, path }} />}
-          />
-        </Grid>
+        <Grid.Root columns={{ xs: '12' }}>
+          <Grid.Item colSpan={{ xs: '12' }}>
+            <HomePageCompanyLogo
+              className={container}
+              logo={<TemplateBackstageLogo classes={{ svg, path }} />}
+            />
+          </Grid.Item>
+        </Grid.Root>
 
         <CustomHomepageGrid config={defaultConfig}>
           <WelcomeTitle variant="h1" />

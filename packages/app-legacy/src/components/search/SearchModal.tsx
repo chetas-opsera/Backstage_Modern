@@ -29,60 +29,21 @@ import {
 } from '@backstage/plugin-search-react';
 import { TechDocsSearchResultListItem } from '@backstage/plugin-techdocs';
 import { CatalogSearchResultListItem } from '@backstage/plugin-catalog';
-import Box from '@material-ui/core/Box';
-import DialogActions from '@material-ui/core/DialogActions';
-import DialogContent from '@material-ui/core/DialogContent';
-import DialogTitle from '@material-ui/core/DialogTitle';
-import Grid from '@material-ui/core/Grid';
-import { makeStyles } from '@material-ui/core/styles';
-import Button from '@material-ui/core/Button';
-import IconButton from '@material-ui/core/IconButton';
-import ArrowForwardIcon from '@material-ui/icons/ArrowForward';
-import CloseIcon from '@material-ui/icons/Close';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import { useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-const useStyles = makeStyles(theme => ({
-  dialogTitle: {
-    gap: theme.spacing(1),
-    display: 'grid',
-    alignItems: 'center',
-    gridTemplateColumns: '1fr auto',
-    '&> button': {
-      marginTop: theme.spacing(1),
-    },
-  },
-  container: {
-    borderRadius: 30,
-    display: 'flex',
-    height: '2.4em',
-    padding: theme.spacing(1),
-  },
-  filter: {
-    '& + &': {
-      marginTop: theme.spacing(2.5),
-    },
-  },
-  filters: {
-    padding: theme.spacing(2),
-    marginTop: theme.spacing(2),
-  },
-  input: {
-    flex: 1,
-  },
-  button: {
-    '&:hover': {
-      background: 'none',
-    },
-  },
-  dialogActionsContainer: { padding: theme.spacing(1, 3) },
-  viewResultsLink: { verticalAlign: '0.5em' },
-}));
+import {
+  RiArrowRightLine as ArrowForwardIcon,
+  RiCloseLine as CloseIcon,
+} from '@remixicon/react';
+import { Button, ButtonIcon, Flex, Grid } from '@backstage/ui';
+import styles from './SearchModal.module.css';
 
 const rootRouteRef = searchPlugin.routes.root;
 
 export const SearchModal = ({ toggleModal }: { toggleModal: () => void }) => {
-  const classes = useStyles();
   const navigate = useNavigate();
   const catalogApi = useApi(catalogApiRef);
 
@@ -94,10 +55,8 @@ export const SearchModal = ({ toggleModal }: { toggleModal: () => void }) => {
     searchBarRef?.current?.focus();
   });
 
-  // This handler is called when "enter" is pressed
   const handleSearchBarSubmit = useCallback(() => {
     toggleModal();
-    // Using ref to get the current field value without waiting for a query debounce
     const query = searchBarRef.current?.value ?? '';
     navigate(`${searchRootRoute}?query=${query}`);
   }, [navigate, toggleModal, searchRootRoute]);
@@ -105,48 +64,41 @@ export const SearchModal = ({ toggleModal }: { toggleModal: () => void }) => {
   return (
     <>
       <DialogTitle>
-        <Box className={classes.dialogTitle}>
+        <Flex className={styles.dialogTitle} align="center" gap="2">
           <SearchBar
-            className={classes.input}
+            className={styles.input}
             inputProps={{ ref: searchBarRef }}
             onSubmit={handleSearchBarSubmit}
           />
-
-          <IconButton aria-label="close" onClick={toggleModal}>
-            <CloseIcon />
-          </IconButton>
-        </Box>
+          <ButtonIcon
+            icon={<CloseIcon />}
+            variant="tertiary"
+            size="medium"
+            aria-label="close"
+            onPress={toggleModal}
+          />
+        </Flex>
       </DialogTitle>
       <DialogContent>
-        <Grid container direction="column">
-          <Grid item>
+        <Grid.Root columns={{ xs: '12' }} gap="4">
+          <Grid.Item colSpan={{ xs: '12' }}>
             <SearchType.Tabs
               defaultValue="software-catalog"
               types={[
-                {
-                  value: 'software-catalog',
-                  name: 'Software Catalog',
-                },
-                {
-                  value: 'techdocs',
-                  name: 'Documentation',
-                },
-                {
-                  value: 'tools',
-                  name: 'Tools',
-                },
+                { value: 'software-catalog', name: 'Software Catalog' },
+                { value: 'techdocs', name: 'Documentation' },
+                { value: 'tools', name: 'Tools' },
               ]}
             />
-          </Grid>
-          <Grid item container>
-            {types.includes('techdocs') && (
-              <Grid item xs={2}>
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12' }}>
+            <Flex wrap="wrap" gap="4" align="center">
+              {types.includes('techdocs') && (
                 <SearchFilter.Select
-                  className={classes.filter}
+                  className={styles.filter}
                   label="Entity"
                   name="name"
                   values={async () => {
-                    // Return a list of entities which are documented.
                     const { items } = await catalogApi.getEntities({
                       fields: ['metadata.name', 'metadata.title'],
                       filter: {
@@ -154,7 +106,6 @@ export const SearchModal = ({ toggleModal }: { toggleModal: () => void }) => {
                           CATALOG_FILTER_EXISTS,
                       },
                     });
-
                     const names = items.map(entity => ({
                       value: entity.metadata.name,
                       label: entity.metadata.title ?? entity.metadata.name,
@@ -163,59 +114,44 @@ export const SearchModal = ({ toggleModal }: { toggleModal: () => void }) => {
                     return names;
                   }}
                 />
-              </Grid>
-            )}
-            <Grid item xs={2}>
+              )}
               <SearchFilter.Select
-                className={classes.filter}
+                className={styles.filter}
                 label="Kind"
                 name="kind"
                 values={['Component', 'Template']}
               />
-            </Grid>
-            <Grid item xs={2}>
               <SearchFilter.Select
-                className={classes.filter}
+                className={styles.filter}
                 label="Lifecycle"
                 name="lifecycle"
                 values={['experimental', 'production']}
               />
-            </Grid>
-            <Grid
-              item
-              xs={types.includes('techdocs') ? 6 : 8}
-              container
-              direction="row-reverse"
-              justifyContent="flex-start"
-              alignItems="center"
-            >
-              <Grid item>
+              <Flex style={{ marginLeft: 'auto' }} justify="flex-end">
                 <Button
-                  className={classes.button}
-                  color="primary"
-                  endIcon={<ArrowForwardIcon />}
-                  onClick={handleSearchBarSubmit}
-                  disableRipple
+                  variant="primary"
+                  iconEnd={<ArrowForwardIcon />}
+                  onPress={handleSearchBarSubmit}
                 >
                   View Full Results
                 </Button>
-              </Grid>
-            </Grid>
-          </Grid>
-          <Grid item xs>
+              </Flex>
+            </Flex>
+          </Grid.Item>
+          <Grid.Item colSpan={{ xs: '12' }}>
             <SearchResult>
               <CatalogSearchResultListItem icon={<CatalogIcon />} />
               <TechDocsSearchResultListItem icon={<DocsIcon />} />
             </SearchResult>
-          </Grid>
-        </Grid>
+          </Grid.Item>
+        </Grid.Root>
       </DialogContent>
-      <DialogActions className={classes.dialogActionsContainer}>
-        <Grid container direction="row">
-          <Grid item xs={12}>
+      <DialogActions className={styles.dialogActionsContainer}>
+        <Grid.Root columns={{ xs: '12' }} gap="4">
+          <Grid.Item colSpan={{ xs: '12' }}>
             <SearchResultPager />
-          </Grid>
-        </Grid>
+          </Grid.Item>
+        </Grid.Root>
       </DialogActions>
     </>
   );

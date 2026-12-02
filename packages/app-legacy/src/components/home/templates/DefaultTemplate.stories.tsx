@@ -37,9 +37,10 @@ import {
   searchApiRef,
   SearchContextProvider,
 } from '@backstage/plugin-search-react';
-import Grid from '@material-ui/core/Grid';
-import { makeStyles } from '@material-ui/core/styles';
 import { ComponentType, PropsWithChildren } from 'react';
+import { Grid } from '@backstage/ui';
+import homeStyles from '../HomePage.module.css';
+import { useLogoStyles } from '../shared';
 
 const entities = [
   {
@@ -119,77 +120,53 @@ export default {
   ],
 };
 
-const useStyles = makeStyles(theme => ({
-  searchBarInput: {
-    maxWidth: '60vw',
-    margin: 'auto',
-    backgroundColor: theme.palette.background.paper,
-    borderRadius: '50px',
-    boxShadow: theme.shadows[1],
-  },
-  searchBarOutline: {
-    borderStyle: 'none',
-  },
-}));
-
-const useLogoStyles = makeStyles(theme => ({
-  container: {
-    margin: theme.spacing(5, 0),
-  },
-  svg: {
-    width: 'auto',
-    height: 100,
-  },
-  path: {
-    fill: '#7df3e1',
-  },
-}));
-
 export const DefaultTemplate = () => {
-  const classes = useStyles();
   const { svg, path, container } = useLogoStyles();
 
   return (
     <SearchContextProvider>
       <Page themeId="home">
         <Content>
-          <Grid container justifyContent="center" spacing={6}>
-            <HomePageCompanyLogo
-              className={container}
-              logo={<TemplateBackstageLogo classes={{ svg, path }} />}
-            />
-            <Grid container item xs={12} justifyContent="center">
+          <Grid.Root columns={{ xs: '12' }} gap="6">
+            <Grid.Item colSpan={{ xs: '12' }}>
+              <HomePageCompanyLogo
+                className={container}
+                logo={<TemplateBackstageLogo classes={{ svg, path }} />}
+              />
+            </Grid.Item>
+            <Grid.Item colSpan={{ xs: '12' }}>
               <HomePageSearchBar
                 InputProps={{
                   classes: {
-                    root: classes.searchBarInput,
-                    notchedOutline: classes.searchBarOutline,
+                    root: homeStyles.searchBarInput,
+                    notchedOutline: homeStyles.searchBarOutline,
                   },
                 }}
                 placeholder="Search"
               />
-            </Grid>
-            <Grid container item xs={12}>
-              <Grid item xs={12} md={6}>
-                <HomePageStarredEntities />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <HomePageToolkit
-                  tools={Array(8).fill({
-                    url: '#',
-                    label: 'link',
-                    icon: <TemplateBackstageLogoIcon />,
-                  })}
-                />
-              </Grid>
-              <Grid item xs={12} md={6}>
-                <InfoCard title="Composable Section">
-                  {/* placeholder for content */}
-                  <div style={{ height: 370 }} />
-                </InfoCard>
-              </Grid>
-            </Grid>
-          </Grid>
+            </Grid.Item>
+            <Grid.Item colSpan={{ xs: '12' }}>
+              <Grid.Root columns={{ xs: '12', md: '12' }} gap="4">
+                <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+                  <HomePageStarredEntities />
+                </Grid.Item>
+                <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+                  <HomePageToolkit
+                    tools={Array(8).fill({
+                      url: '#',
+                      label: 'link',
+                      icon: <TemplateBackstageLogoIcon />,
+                    })}
+                  />
+                </Grid.Item>
+                <Grid.Item colSpan={{ xs: '12', md: '6' }}>
+                  <InfoCard title="Composable Section">
+                    <div style={{ height: 370 }} />
+                  </InfoCard>
+                </Grid.Item>
+              </Grid.Root>
+            </Grid.Item>
+          </Grid.Root>
         </Content>
       </Page>
     </SearchContextProvider>

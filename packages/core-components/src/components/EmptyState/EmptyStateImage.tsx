@@ -18,6 +18,7 @@ import missingAnnotation from './assets/missingAnnotation.svg';
 import noInformation from './assets/noInformation.svg';
 import createComponent from './assets/createComponent.svg';
 import noBuild from './assets/noBuild.svg';
+import styles from './EmptyStateImage.module.css';
 
 type Props = {
   missing: 'field' | 'info' | 'content' | 'data';
@@ -26,53 +27,35 @@ type Props = {
 /** @public */
 export type EmptyStateImageClassKey = 'generalImg';
 
-// TODO(backstage-codemod): migrate dynamic JSS rule to CSS Modules manually
-const useStyles = makeStyles(
-  {
-    generalImg: {
-      width: '95%',
-      zIndex: 2,
-      position: 'relative',
-      left: '50%',
-      top: '50%',
-      transform: 'translate(-50%, 15%)',
-    },
-  },
-  { name: 'BackstageEmptyStateImage' },
-);
-
 /** @public */
 export const EmptyStateImage = ({ missing }: Props) => {
-  const classes = useStyles();
   switch (missing) {
     case 'field':
       return (
         <img
+          className={styles.generalImg}
           src={missingAnnotation}
-          className={classes.generalImg}
-          alt="annotation is missing"
+          alt="required fields are highlighted in the app-config"
         />
       );
     case 'info':
       return (
         <img
+          className={styles.generalImg}
           src={noInformation}
-          alt="no Information"
-          className={classes.generalImg}
+          alt="no information"
         />
       );
     case 'content':
       return (
         <img
+          className={styles.generalImg}
           src={createComponent}
-          alt="create Component"
-          className={classes.generalImg}
+          alt="create component"
         />
       );
     case 'data':
-      return (
-        <img src={noBuild} alt="no Build" className={classes.generalImg} />
-      );
+      return <img className={styles.generalImg} src={noBuild} alt="no build" />;
     default:
       return null;
   }
