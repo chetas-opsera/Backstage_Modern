@@ -32,12 +32,10 @@ import { validate, ValidatorResult } from 'jsonschema';
 import {
   CompoundEntityRef,
   Entity,
-  parseEntityRef,
-  stringifyEntityRef,
   UserEntity,
 } from '@backstage/catalog-model';
 import { Config, readDurationFromConfig } from '@backstage/config';
-import { InputError, NotFoundError } from '@backstage/errors';
+import { InputError } from '@backstage/errors';
 import { ScmIntegrations } from '@backstage/integration';
 
 import { EventsService } from '@backstage/plugin-events-node';
@@ -48,7 +46,6 @@ import {
   createConditionTransformer,
 } from '@backstage/plugin-permission-node';
 import {
-  TaskSpec,
   TemplateEntityV1beta3,
   templateEntityV1beta3Validator,
 } from '@backstage/plugin-scaffolder-common';
@@ -57,9 +54,7 @@ import {
   scaffolderActionPermissions,
   scaffolderTaskPermissions,
   scaffolderTemplatePermissions,
-  taskCancelPermission,
   taskCreatePermission,
-  taskReadPermission,
   templateDryRunPermission,
   templateManagementPermission,
   templateParameterReadPermission,
@@ -69,7 +64,6 @@ import {
   TaskBroker,
   TaskFilters,
   SerializedTask,
-  TaskStatus,
   TemplateAction,
   TemplateFilter,
   TemplateGlobal,
@@ -97,20 +91,10 @@ import {
 import { createDryRunner } from '../scaffolder/dryrun';
 import { StorageTaskBroker } from '../scaffolder/tasks/StorageTaskBroker';
 import { isTaskRecoveryEnabled } from '../scaffolder/tasks/taskRecoveryHelper';
-import { InternalTaskSecrets } from '../scaffolder/tasks/types';
 import { createOpenApiRouter } from '../schema/openapi';
 import type { SerializedTask as SerializedTaskResponse } from '../schema/openapi/generated/models/SerializedTask.model';
-import {
-  checkPermission,
-  checkTaskPermission,
-  getAuthorizeConditions,
-} from '../util/checkPermissions';
-import {
-  findTemplate,
-  getEntityBaseUrl,
-  getWorkingDirectory,
-  parseStringsParam,
-} from './helpers';
+import { checkPermission } from '../util/checkPermissions';
+import { findTemplate, getWorkingDirectory } from './helpers';
 
 import {
   convertFiltersToRecord,
@@ -140,6 +124,7 @@ import {
   ActionsService,
   MetricsService,
 } from '@backstage/backend-plugin-api/alpha';
+import { registerTaskLifecycleRoutes } from './routes/taskLifecycleRoutes';
 
 /**
  * RouterOptions
@@ -191,8 +176,6 @@ const readDuration = (
   }
   return defaultValue;
 };
-
-const taskOrderFields = new Set(['created_at', 'status', 'created_by']);
 
 function formatSecretsValidationErrors(result: ValidatorResult) {
   return result.errors.map(err => {
@@ -488,6 +471,22 @@ export async function createRouter(
     templateManagementPermission,
   ]);
 
+  registerTaskLifecycleRoutes(router as express.Router, {
+    taskBroker,
+    auth,
+    httpAuth,
+    permissions,
+    catalog,
+    auditor,
+    logger,
+    isTaskAuthorized,
+    taskTransformConditions,
+    validateSecrets,
+    validateParameterSteps,
+    serializeTask,
+    authorizeTemplate,
+  });
+
   router
     .get(
       '/v2/templates/:namespace/:kind/:name/parameter-schema',
@@ -563,509 +562,6 @@ export async function createRouter(
         await auditorEvent?.success();
 
         res.json(actionsList);
-      } catch (err) {
-        await auditorEvent?.fail({ error: err });
-        throw err;
-      }
-    })
-    .post('/v2/tasks', async (req, res) => {
-      const templateRef: string = req.body.templateRef;
-      const { kind, namespace, name } = parseEntityRef(templateRef, {
-        defaultKind: 'template',
-      });
-
-      const auditorEvent = await auditor?.createEvent({
-        eventId: 'task',
-        severityLevel: 'medium',
-        request: req,
-        meta: {
-          actionType: 'create',
-          templateRef: templateRef,
-        },
-      });
-
-      try {
-        const credentials = await httpAuth.credentials(req);
-        await checkPermission({
-          credentials,
-          permissions: [taskCreatePermission],
-          permissionService: permissions,
-        });
-
-        const userEntityRef = auth.isPrincipal(credentials, 'user')
-          ? credentials.principal.userEntityRef
-          : undefined;
-
-        const userEntity = userEntityRef
-          ? await catalog.getEntityByRef(userEntityRef, { credentials })
-          : undefined;
-
-        let auditLog = `Scaffolding task for ${templateRef}`;
-        if (userEntityRef) {
-          auditLog += ` created by ${userEntityRef}`;
-        }
-        logger.info(auditLog);
-
-        const values = req.body.values;
-
-        const template = await authorizeTemplate(
-          { kind, namespace, name },
-          credentials,
-        );
-
-        const { result: validationResult, values: filteredValues } =
-          validateParameterSteps(template, values as Record<string, JsonValue>);
-
-        if (validationResult) {
-          await auditorEvent?.fail({
-            // TODO(Rugvip): Seems like there aren't proper types for AggregateError yet
-            error: (AggregateError as any)(
-              validationResult.errors,
-              'Could not create entity',
-            ),
-          });
-
-          res.status(400).json({ errors: validationResult.errors });
-          return;
-        }
-
-        const secretsValid = await validateSecrets({
-          template,
-          secrets: req.body.secrets ?? {},
-          res,
-          auditorEvent,
-        });
-        if (!secretsValid) {
-          return;
-        }
-
-        const baseUrl = getEntityBaseUrl(template);
-
-        const taskSpec: TaskSpec = {
-          apiVersion: template.apiVersion,
-          steps: template.spec.steps.map((step, index) => ({
-            ...step,
-            id: step.id ?? `step-${index + 1}`,
-            name: step.name ?? step.action,
-          })),
-          EXPERIMENTAL_recovery: template.spec.EXPERIMENTAL_recovery,
-          output: template.spec.output ?? {},
-          parameters: filteredValues,
-          user: {
-            entity: userEntity as UserEntity,
-            ref: userEntityRef,
-          },
-          templateInfo: {
-            entityRef: stringifyEntityRef({ kind, name, namespace }),
-            baseUrl,
-            entity: {
-              metadata: template.metadata,
-            },
-          },
-        };
-
-        const secrets: InternalTaskSecrets = {
-          ...req.body.secrets,
-          backstageToken: (credentials as any).token,
-          __initiatorCredentials: JSON.stringify({
-            ...credentials,
-            // credentials.token is nonenumerable and will not be serialized, so we need to add it explicitly
-            token: (credentials as any).token,
-          }),
-        };
-
-        const result = await taskBroker.dispatch({
-          spec: taskSpec,
-          createdBy: userEntityRef,
-          secrets,
-        });
-
-        await auditorEvent?.success({ meta: { taskId: result.taskId } });
-
-        res.status(201).json({ id: result.taskId });
-      } catch (err) {
-        await auditorEvent?.fail({ error: err });
-        throw err;
-      }
-    })
-    .get('/v2/tasks', async (req, res) => {
-      const auditorEvent = await auditor?.createEvent({
-        eventId: 'task',
-        request: req,
-        meta: {
-          actionType: 'list',
-        },
-      });
-
-      try {
-        const credentials = await httpAuth.credentials(req);
-
-        if (!taskBroker.list) {
-          throw new Error(
-            'TaskBroker does not support listing tasks, please implement the list method on the TaskBroker.',
-          );
-        }
-
-        const createdBy = parseStringsParam(req.query.createdBy, 'createdBy');
-        const status = parseStringsParam(req.query.status, 'status');
-
-        const order = parseStringsParam(req.query.order, 'order')?.map(item => {
-          const match = item.match(/^(asc|desc):(.+)$/);
-          if (!match) {
-            throw new InputError(
-              `Invalid order parameter "${item}", expected "<asc or desc>:<field name>"`,
-            );
-          }
-
-          if (!taskOrderFields.has(match[2])) {
-            throw new InputError(`Invalid order field "${match[2]}"`);
-          }
-
-          return {
-            order: match[1] as 'asc' | 'desc',
-            field: match[2],
-          };
-        });
-
-        const { limit, offset } = req.query;
-
-        const taskPermissionFilters = await getAuthorizeConditions({
-          credentials: credentials,
-          permission: taskReadPermission,
-          permissionService: permissions,
-          transformConditions: taskTransformConditions,
-        });
-
-        const taskList = await taskBroker.list({
-          filters: {
-            createdBy,
-            status: status ? (status as TaskStatus[]) : undefined,
-          },
-          order,
-          pagination: {
-            limit,
-            offset,
-          },
-          permissionFilters: taskPermissionFilters,
-        });
-
-        await auditorEvent?.success();
-
-        res.status(200).json({
-          tasks: taskList.tasks.map(serializeTask),
-          totalTasks: taskList.totalTasks,
-        });
-      } catch (err) {
-        await auditorEvent?.fail({ error: err });
-        throw err;
-      }
-    })
-    .get('/v2/tasks/:taskId', async (req, res) => {
-      const { taskId } = req.params;
-
-      const auditorEvent = await auditor?.createEvent({
-        eventId: 'task',
-        request: req,
-        meta: {
-          actionType: 'get',
-          taskId: taskId,
-        },
-      });
-
-      try {
-        const credentials = await httpAuth.credentials(req);
-
-        const task = await taskBroker.get(taskId);
-
-        await checkTaskPermission({
-          credentials,
-          permissions: [taskReadPermission],
-          permissionService: permissions,
-          task: task,
-          isTaskAuthorized,
-        });
-
-        if (!task) {
-          throw new NotFoundError(`Task with id ${taskId} does not exist`);
-        }
-
-        await auditorEvent?.success();
-
-        res.status(200).json(serializeTask(task));
-      } catch (err) {
-        await auditorEvent?.fail({ error: err });
-        throw err;
-      }
-    })
-    .post('/v2/tasks/:taskId/cancel', async (req, res) => {
-      const { taskId } = req.params;
-
-      const auditorEvent = await auditor?.createEvent({
-        eventId: 'task',
-        severityLevel: 'medium',
-        request: req,
-        meta: {
-          actionType: 'cancel',
-          taskId: taskId,
-        },
-      });
-
-      try {
-        const credentials = await httpAuth.credentials(req);
-        const task = await taskBroker.get(taskId);
-        // Requires both read and cancel permissions
-        await checkTaskPermission({
-          credentials,
-          permissions: [taskCancelPermission, taskReadPermission],
-          permissionService: permissions,
-          task: task,
-          isTaskAuthorized,
-        });
-
-        await taskBroker.cancel?.(taskId);
-
-        await auditorEvent?.success();
-
-        res.status(200).json({ status: 'cancelled' });
-      } catch (err) {
-        await auditorEvent?.fail({ error: err });
-        throw err;
-      }
-    })
-    .post('/v2/tasks/:taskId/retry', async (req, res) => {
-      const { taskId } = req.params;
-
-      const auditorEvent = await auditor?.createEvent({
-        eventId: 'task',
-        severityLevel: 'medium',
-        request: req,
-        meta: {
-          actionType: 'retry',
-          taskId: taskId,
-        },
-      });
-
-      try {
-        const credentials = await httpAuth.credentials(req);
-        const task = await taskBroker.get(taskId);
-
-        // Requires both read and create permissions
-        await checkPermission({
-          credentials,
-          permissions: [taskCreatePermission],
-          permissionService: permissions,
-        });
-
-        await checkTaskPermission({
-          credentials,
-          permissions: [taskReadPermission],
-          permissionService: permissions,
-          task: task,
-          isTaskAuthorized,
-        });
-
-        // Validate secrets against template schema if defined
-        if (task.spec.templateInfo?.entityRef) {
-          const templateEntityRef = parseEntityRef(
-            task.spec.templateInfo.entityRef,
-            { defaultKind: 'template' },
-          );
-          const template = await authorizeTemplate(
-            templateEntityRef,
-            credentials,
-          );
-
-          const secretsValid = await validateSecrets({
-            template,
-            secrets: req.body.secrets ?? {},
-            res,
-            auditorEvent,
-          });
-          if (!secretsValid) {
-            return;
-          }
-        }
-
-        await auditorEvent?.success();
-
-        const { token } = await auth.getPluginRequestToken({
-          onBehalfOf: credentials,
-          targetPluginId: 'catalog',
-        });
-
-        const secrets: InternalTaskSecrets = {
-          ...req.body.secrets,
-          backstageToken: token,
-          __initiatorCredentials: JSON.stringify({
-            ...credentials,
-            // credentials.token is nonenumerable and will not be serialized, so we need to add it explicitly
-            token: (credentials as any).token,
-          }),
-        };
-
-        await taskBroker.retry?.({ secrets, taskId });
-        res.status(201).json({ id: taskId });
-      } catch (err) {
-        await auditorEvent?.fail({ error: err });
-        throw err;
-      }
-    });
-  (router as express.Router).get(
-    '/v2/tasks/:taskId/eventstream',
-    async (req, res) => {
-      const { taskId } = req.params;
-
-      // The client may disconnect while we are still authorizing the request.
-      // Track it from the start, since a 'close' listener registered after the
-      // awaits below would never fire and the subscription would leak.
-      let clientClosed = false;
-      req.on('close', () => {
-        clientClosed = true;
-      });
-      const isClientGone = () =>
-        clientClosed || req.destroyed || res.destroyed || res.writableEnded;
-
-      const auditorEvent = await auditor?.createEvent({
-        eventId: 'task',
-        request: req,
-        meta: {
-          actionType: 'stream',
-          taskId: taskId,
-        },
-      });
-
-      try {
-        const credentials = await httpAuth.credentials(req);
-        const task = await taskBroker.get(taskId);
-
-        await checkTaskPermission({
-          credentials,
-          permissions: [taskReadPermission],
-          permissionService: permissions,
-          task: task,
-          isTaskAuthorized,
-        });
-
-        const after =
-          req.query.after !== undefined ? Number(req.query.after) : undefined;
-
-        if (isClientGone()) {
-          logger.debug(
-            `Event stream observing taskId '${taskId}' closed before opening`,
-          );
-          await auditorEvent?.success();
-          return;
-        }
-
-        logger.debug(`Event stream observing taskId '${taskId}' opened`);
-
-        // Mandatory headers and http status to keep connection open
-        res.writeHead(200, {
-          Connection: 'keep-alive',
-          'Cache-Control': 'no-cache',
-          'Content-Type': 'text/event-stream',
-        });
-
-        // After client opens connection send all events as string
-        const subscription = taskBroker.event$({ taskId, after }).subscribe({
-          error: async error => {
-            logger.error(
-              `Received error from event stream when observing taskId '${taskId}', ${error}`,
-            );
-            await auditorEvent?.fail({ error: error });
-            res.end();
-          },
-          next: ({ events }) => {
-            if (isClientGone()) {
-              subscription.unsubscribe();
-              return;
-            }
-            let shouldUnsubscribe = false;
-            for (const event of events) {
-              res.write(
-                `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`,
-              );
-              if (event.type === 'completion' && !event.isTaskRecoverable) {
-                shouldUnsubscribe = true;
-              }
-            }
-            // res.flush() is only available with the compression middleware
-            res.flush?.();
-            if (shouldUnsubscribe) {
-              subscription.unsubscribe();
-              res.end();
-            }
-          },
-        });
-
-        // When client closes connection we update the clients list
-        // avoiding the disconnected one
-        req.on('close', async () => {
-          subscription.unsubscribe();
-          logger.debug(`Event stream observing taskId '${taskId}' closed`);
-          await auditorEvent?.success();
-        });
-      } catch (err) {
-        await auditorEvent?.fail({ error: err });
-        throw err;
-      }
-    },
-  );
-  router
-    .get('/v2/tasks/:taskId/events', async (req, res) => {
-      const { taskId } = req.params;
-
-      const auditorEvent = await auditor?.createEvent({
-        eventId: 'task',
-        request: req,
-        meta: {
-          actionType: 'events',
-          taskId: taskId,
-        },
-      });
-
-      try {
-        const credentials = await httpAuth.credentials(req);
-        const task = await taskBroker.get(taskId);
-
-        await checkTaskPermission({
-          credentials,
-          permissions: [taskReadPermission],
-          permissionService: permissions,
-          task: task,
-          isTaskAuthorized,
-        });
-
-        const after =
-          req.query.after !== undefined ? Number(req.query.after) : undefined;
-
-        // cancel the request after 30 seconds. this aligns with the recommendations of RFC 6202.
-        const timeout = setTimeout(() => {
-          res.json([]);
-        }, 30_000);
-
-        // Get all known events after an id (always includes the completion event) and return the first callback
-        const subscription = taskBroker.event$({ taskId, after }).subscribe({
-          error: async error => {
-            logger.error(
-              `Received error from event stream when observing taskId '${taskId}', ${error}`,
-            );
-            await auditorEvent?.fail({ error: error });
-          },
-          next: async ({ events }) => {
-            clearTimeout(timeout);
-            subscription.unsubscribe();
-            await auditorEvent?.success();
-            res.json(events);
-          },
-        });
-
-        // When client closes connection we update the clients list
-        // avoiding the disconnected one
-        req.on('close', () => {
-          subscription.unsubscribe();
-          clearTimeout(timeout);
-        });
       } catch (err) {
         await auditorEvent?.fail({ error: err });
         throw err;

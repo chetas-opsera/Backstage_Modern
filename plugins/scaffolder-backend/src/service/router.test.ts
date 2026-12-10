@@ -1843,6 +1843,58 @@ describe('scaffolder router', () => {
     });
   });
 
+  describe('POST /v2/tasks/:taskId/cancel', () => {
+    it('returns 200 with cancelled status body', async () => {
+      const { router, taskBroker } = await createTestRouter();
+      const spec: TaskSpec = {
+        apiVersion: 'scaffolder.backstage.io/v1beta3',
+        steps: [],
+        parameters: {},
+        output: {},
+      };
+      const { taskId } = await taskBroker.dispatch({
+        spec,
+        createdBy: 'user:default/mock',
+      });
+
+      const response = await request(router).post(
+        `/v2/tasks/${taskId}/cancel`,
+      );
+
+      expect(response.status).toEqual(200);
+      expect(response.body).toMatchObject({ status: 'cancelled' });
+      expect(taskBroker.cancel).toHaveBeenCalledWith(taskId);
+    });
+
+    it('returns 403 when cancel permission is denied without calling cancel', async () => {
+      const { unwrappedRouter: router, permissions, taskBroker } =
+        await createTestRouter();
+      jest
+        .spyOn(permissions, 'authorizeConditional')
+        .mockImplementation(async requests =>
+          requests.map(({ permission }) =>
+            permission.name === 'scaffolder.task.read'
+              ? { result: AuthorizeResult.ALLOW }
+              : { result: AuthorizeResult.DENY },
+          ),
+        );
+      (taskBroker.get as jest.Mocked<TaskBroker>['get']).mockResolvedValue({
+        id: 'a-random-id',
+        spec: {} as TaskSpec,
+        status: 'open',
+        createdAt: '',
+        createdBy: 'user:default/mock',
+      });
+
+      const response = await request(router).post(
+        '/v2/tasks/a-random-id/cancel',
+      );
+
+      expect(response.status).toEqual(403);
+      expect(taskBroker.cancel).not.toHaveBeenCalled();
+    });
+  });
+
   describe('GET /v2/tasks/:taskId/eventstream', () => {
     it('should return log messages', async () => {
       const { unwrappedRouter: router, taskBroker } = await createTestRouter();
