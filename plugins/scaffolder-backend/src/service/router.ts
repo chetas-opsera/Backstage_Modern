@@ -16,9 +16,7 @@
 
 import {
   AuditorService,
-  AuditorServiceEvent,
   AuthService,
-  BackstageCredentials,
   DatabaseService,
   HttpAuthService,
   LifecycleService,
@@ -28,47 +26,31 @@ import {
   resolveSafeChildPath,
   SchedulerService,
 } from '@backstage/backend-plugin-api';
-import { validate, ValidatorResult } from 'jsonschema';
 import {
   CompoundEntityRef,
-  Entity,
   parseEntityRef,
   stringifyEntityRef,
   UserEntity,
 } from '@backstage/catalog-model';
-import { Config, readDurationFromConfig } from '@backstage/config';
+import { Config } from '@backstage/config';
 import { InputError, NotFoundError } from '@backstage/errors';
 import { ScmIntegrations } from '@backstage/integration';
 
 import { EventsService } from '@backstage/plugin-events-node';
 
 import {
-  ConditionTransformer,
-  createConditionAuthorizer,
-  createConditionTransformer,
-} from '@backstage/plugin-permission-node';
-import {
   TaskSpec,
   TemplateEntityV1beta3,
-  templateEntityV1beta3Validator,
 } from '@backstage/plugin-scaffolder-common';
 import {
-  resolveParameterSteps,
-  scaffolderActionPermissions,
-  scaffolderTaskPermissions,
-  scaffolderTemplatePermissions,
   taskCancelPermission,
   taskCreatePermission,
   taskReadPermission,
   templateDryRunPermission,
-  templateManagementPermission,
-  templateParameterReadPermission,
-  templateStepReadPermission,
+  templateEntityV1beta3Validator,
 } from '@backstage/plugin-scaffolder-common/alpha';
 import {
   TaskBroker,
-  TaskFilters,
-  SerializedTask,
   TaskStatus,
   TemplateAction,
   TemplateFilter,
@@ -78,14 +60,10 @@ import {
   AutocompleteHandler,
   CreatedTemplateFilter,
   CreatedTemplateGlobal,
-  scaffolderActionPermissionResourceRef,
-  scaffolderTaskPermissionResourceRef,
-  scaffolderTemplatePermissionResourceRef,
   WorkspaceProvider,
 } from '@backstage/plugin-scaffolder-node/alpha';
-import { HumanDuration, JsonObject, JsonValue } from '@backstage/types';
+import { JsonObject, JsonValue } from '@backstage/types';
 import express from 'express';
-import { Duration } from 'luxon';
 import { pathToFileURL } from 'node:url';
 import { randomUUID as uuid } from 'node:crypto';
 import { z } from 'zod/v3';
@@ -99,7 +77,6 @@ import { StorageTaskBroker } from '../scaffolder/tasks/StorageTaskBroker';
 import { isTaskRecoveryEnabled } from '../scaffolder/tasks/taskRecoveryHelper';
 import { InternalTaskSecrets } from '../scaffolder/tasks/types';
 import { createOpenApiRouter } from '../schema/openapi';
-import type { SerializedTask as SerializedTaskResponse } from '../schema/openapi/generated/models/SerializedTask.model';
 import {
   checkPermission,
   checkTaskPermission,
@@ -140,6 +117,18 @@ import {
   ActionsService,
   MetricsService,
 } from '@backstage/backend-plugin-api/alpha';
+import {
+  validateParameterSteps,
+  validateSecrets,
+} from './routeValidation';
+import { serializeTask } from './taskSerialization';
+import { createAuthorizeTemplate } from './templateAuthorization';
+import {
+  launchWorkers,
+  scheduleStaleTaskJanitor,
+  shutdownWorkers,
+} from './taskRuntime';
+import { registerScaffolderPermissions } from './permissionRegistration';
 
 /**
  * RouterOptions
@@ -177,99 +166,7 @@ export interface RouterOptions {
   metrics: MetricsService;
 }
 
-function isSupportedTemplate(entity: TemplateEntityV1beta3) {
-  return entity.apiVersion === 'scaffolder.backstage.io/v1beta3';
-}
-
-const readDuration = (
-  config: Config,
-  key: string,
-  defaultValue: HumanDuration,
-) => {
-  if (config.has(key)) {
-    return readDurationFromConfig(config, { key });
-  }
-  return defaultValue;
-};
-
 const taskOrderFields = new Set(['created_at', 'status', 'created_by']);
-
-function formatSecretsValidationErrors(result: ValidatorResult) {
-  return result.errors.map(err => {
-    const property = err.property.replace(/^instance/, 'secrets');
-    const secretName = err.argument;
-    const message =
-      err.name === 'required'
-        ? `secrets.${secretName} is required`
-        : `${property} ${err.message}`;
-    return {
-      ...err,
-      property,
-      message,
-      instance: {},
-    };
-  });
-}
-
-async function validateSecrets(options: {
-  template: TemplateEntityV1beta3;
-  secrets: Record<string, unknown>;
-  res: express.Response;
-  auditorEvent?: AuditorServiceEvent;
-}): Promise<boolean> {
-  const { template, secrets, res, auditorEvent } = options;
-  if (!template.spec.secrets?.schema) {
-    return true;
-  }
-
-  const result = validate(secrets, template.spec.secrets.schema);
-  if (result.valid) {
-    return true;
-  }
-
-  await auditorEvent?.fail({
-    error: new InputError('Secrets validation failed'),
-  });
-
-  res.status(400).json({
-    errors: formatSecretsValidationErrors(result),
-  });
-  return false;
-}
-
-/**
- * Validates the values against the parameter steps that are visible, and
- * returns the values with those owned only by hidden steps removed.
- */
-function validateParameterSteps(
-  template: TemplateEntityV1beta3,
-  values: Record<string, JsonValue>,
-): { result?: ValidatorResult; values: Record<string, JsonValue> } {
-  const parameters = [template.spec.parameters ?? []].flat();
-  const resolved = resolveParameterSteps(
-    values,
-    parameters.map(schema => ({ schema, when: schema.when })),
-  );
-  for (const [index, schema] of parameters.entries()) {
-    if (!resolved.visible[index]) continue;
-    const result = validate(values, schema);
-    if (!result.valid) {
-      return { result, values: resolved.values };
-    }
-  }
-  return { values: resolved.values };
-}
-
-function serializeTask(task: SerializedTask): SerializedTaskResponse {
-  return {
-    id: task.id,
-    spec: task.spec,
-    status: task.status,
-    createdAt: task.createdAt,
-    lastHeartbeatAt: task.lastHeartbeatAt,
-    createdBy: task.createdBy,
-  };
-}
 
 /**
  * A method to create a router for the scaffolder backend plugin.
@@ -331,31 +228,12 @@ export async function createRouter(
       auditor,
     );
 
-    if (scheduler && databaseTaskStore.listStaleTasks) {
-      await scheduler.scheduleTask({
-        id: 'close_stale_tasks',
-        frequency: readDuration(
-          config,
-          'scaffolder.taskTimeoutJanitorFrequency',
-          {
-            minutes: 5,
-          },
-        ),
-        timeout: { minutes: 15 },
-        fn: async () => {
-          const { tasks } = await databaseTaskStore.listStaleTasks({
-            timeoutS: Duration.fromObject(
-              readDuration(config, 'scaffolder.taskTimeout', {
-                hours: 24,
-              }),
-            ).as('seconds'),
-          });
-
-          for (const task of tasks) {
-            await databaseTaskStore.shutdownTask(task);
-            logger.info(`Successfully closed stale task ${task.taskId}`);
-          }
-        },
+    if (scheduler) {
+      await scheduleStaleTaskJanitor({
+        databaseTaskStore,
+        scheduler,
+        config,
+        logger,
       });
     }
   } else {
@@ -404,17 +282,11 @@ export async function createRouter(
     actionRegistry.register(action);
   }
 
-  const launchWorkers = () => workers.forEach(worker => worker.start());
-
-  const shutdownWorkers = async () => {
-    await Promise.allSettled(workers.map(worker => worker.stop()));
-  };
-
   if (options.lifecycle) {
-    options.lifecycle.addStartupHook(launchWorkers);
-    options.lifecycle.addShutdownHook(shutdownWorkers);
+    options.lifecycle.addStartupHook(() => launchWorkers(workers));
+    options.lifecycle.addShutdownHook(() => shutdownWorkers(workers));
   } else {
-    launchWorkers();
+    launchWorkers(workers);
   }
 
   const dryRunner = createDryRunner({
@@ -446,47 +318,20 @@ export async function createRouter(
     taskRules.push(...permissionRules.filter(isTaskPermissionRuleInput));
   }
 
-  const isTemplateAuthorized = createConditionAuthorizer(
-    Object.values(templateRules),
-  );
-  const taskRuleset = permissionsRegistry.getPermissionRuleset(
-    scaffolderTaskPermissionResourceRef,
-  );
-  const isTaskAuthorized = createConditionAuthorizer(taskRuleset);
+  const { isTemplateAuthorized, isTaskAuthorized, taskTransformConditions } =
+    registerScaffolderPermissions({
+      permissionsRegistry,
+      taskBroker,
+      templateRules,
+      actionRules,
+      taskRules,
+    });
 
-  const taskTransformConditions: ConditionTransformer<TaskFilters> =
-    createConditionTransformer(taskRuleset);
-
-  permissionsRegistry.addResourceType({
-    resourceRef: scaffolderTemplatePermissionResourceRef,
-    permissions: scaffolderTemplatePermissions,
-    rules: templateRules,
+  const authorizeTemplate = createAuthorizeTemplate({
+    catalog,
+    permissions,
+    isTemplateAuthorized,
   });
-
-  permissionsRegistry.addResourceType({
-    resourceRef: scaffolderActionPermissionResourceRef,
-    permissions: scaffolderActionPermissions,
-    rules: actionRules,
-  });
-
-  permissionsRegistry.addResourceType({
-    resourceRef: scaffolderTaskPermissionResourceRef,
-    permissions: scaffolderTaskPermissions,
-    rules: taskRules,
-    getResources: async resourceRefs => {
-      return Promise.all(
-        resourceRefs.map(async taskId => {
-          return await taskBroker.get(taskId);
-        }),
-      );
-    },
-  });
-
-  permissionsRegistry.addPermissions([
-    taskCreatePermission,
-    templateDryRunPermission,
-    templateManagementPermission,
-  ]);
 
   router
     .get(
@@ -1249,57 +1094,6 @@ export async function createRouter(
   const app = express();
   app.set('logger', logger);
   app.use('/', router);
-
-  async function authorizeTemplate(
-    entityRef: CompoundEntityRef,
-    credentials: BackstageCredentials,
-  ) {
-    const template = await findTemplate({
-      catalog,
-      entityRef,
-      credentials,
-    });
-
-    if (!isSupportedTemplate(template)) {
-      throw new InputError(
-        `Unsupported apiVersion field in schema entity, ${
-          (template as Entity).apiVersion
-        }`,
-      );
-    }
-
-    if (!permissions) {
-      return template;
-    }
-
-    const [parameterDecision, stepDecision] =
-      await permissions.authorizeConditional(
-        [
-          { permission: templateParameterReadPermission },
-          { permission: templateStepReadPermission },
-        ],
-        { credentials },
-      );
-
-    // Authorize parameters
-    if (Array.isArray(template.spec.parameters)) {
-      template.spec.parameters = template.spec.parameters.filter(step =>
-        isTemplateAuthorized(parameterDecision, step),
-      );
-    } else if (
-      template.spec.parameters &&
-      !isTemplateAuthorized(parameterDecision, template.spec.parameters)
-    ) {
-      template.spec.parameters = undefined;
-    }
-
-    // Authorize steps
-    template.spec.steps = template.spec.steps.filter(step =>
-      isTemplateAuthorized(stepDecision, step),
-    );
-
-    return template;
-  }
 
   return app;
 }
