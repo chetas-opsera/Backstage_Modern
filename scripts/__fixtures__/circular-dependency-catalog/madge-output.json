@@ -1,0 +1,22 @@
+[
+  [
+    "packages/frontend-plugin-api/src/analytics/index.ts",
+    "packages/frontend-plugin-api/src/analytics/useAnalytics.tsx",
+    "packages/frontend-plugin-api/src/analytics/Tracker.ts"
+  ],
+  [
+    "packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+    "packages/frontend-internal/src/index.ts",
+    "packages/frontend-internal/src/wiring/index.ts",
+    "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+    "packages/frontend-plugin-api/src/wiring/createExtension.ts"
+  ],
+  [
+    "packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+    "packages/frontend-internal/src/index.ts",
+    "packages/frontend-internal/src/wiring/index.ts",
+    "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+    "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+    "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts"
+  ]
+]

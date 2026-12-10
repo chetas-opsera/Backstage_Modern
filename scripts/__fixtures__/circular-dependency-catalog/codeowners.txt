@@ -1,0 +1,10 @@
+# Fixture CODEOWNERS for test purposes.
+# Mirrors the patterns from the real .github/CODEOWNERS but trimmed to
+# the packages exercised by the fixture Madge output.
+
+*                                       @backstage/maintainers
+/packages                               @backstage/framework-maintainers
+/plugins/catalog-react                  @backstage/maintainers @backstage/catalog-maintainers
+/plugins/scaffolder-react               @backstage/maintainers @backstage/scaffolder-maintainers
+# Intentionally no entry for /packages/unowned-package so that tests can
+# exercise the missing-owner failure path without touching the real packages.

@@ -1,154 +1,73 @@
 # Circular Dependency Catalog
 
-Produced for **WO-003** (documentation only — no cycles resolved in this story).
+> **Generated file** — do not edit manually. Run `yarn generate:circular-catalog` to regenerate.
 
 ## Scan metadata
 
-| Field                            | Value                                                                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Scan date                        | 2026-12-01                                                                                                                |
-| Tool                             | `madge` ^8.0.0 via `yarn lint:circular-deps` (`madge --circular .`)                                                       |
-| Config                           | root `package.json` `madge` block (`fileExtensions: ts,tsx,js,jsx`, `skipTypeImports: true`, `tsConfig: ./tsconfig.json`) |
-| Scope                            | Repository root (primarily `packages/*` and `plugins/*` as traversed by madge)                                            |
-| Cycles reported                  | **125** (WO-003 baseline); **179** pre-WO-022 on `modern/master`; **148** after WO-022 dependency-inversion batch (2026-12-02) |
-| Source cycles (non-`dist-types`) | **99**                                                                                                                    |
-| `dist-types/` echo cycles        | **26**                                                                                                                    |
+| Field | Value |
+| ----- | ----- |
+| Generated at | 2026-12-10T00:00:00.000Z |
+| Tool | `madge` ^8.0.0 |
+| Config | fileExtensions: ts, tsx, js, jsx; skipTypeImports: true |
+| Total cycles | **125** |
+| Source cycles | **99** |
+| dist-types echoes | **26** |
 
-## Out of scope: `workspaces/ui/`
+## Layer violations
 
-`workspaces/ui/` is **out of scope** for this catalog. It is a separate Yarn workspace root with its own `tsconfig.json` and is not the intended target of the root-level `madge --circular .` modernization pass described in WO-003. Cycles inside that workspace must be inventoried with a workspace-local madge run in a later effort if needed.
+The following cross-layer dependency violations were identified by architectural analysis.
 
-## Investigation: `packages/backend` → `link:../app`
+| ID | Source module | Target module | Source layer | Target layer | Owner | Status |
+| -- | ------------- | ------------- | ------------ | ------------ | ----- | ------ |
+| LV1 | `packages/core-plugin-api` | `packages/frontend-plugin-api` | old-frontend | new-frontend | @backstage/framework-maintainers | pending |
+| LV2 | `packages/frontend-plugin-api` | `packages/frontend-internal` | plugin-api | app-internal | @backstage/framework-maintainers | pending |
+| LV3 | `packages/frontend-plugin-api` | `packages/frontend-internal` | app-internal | plugin-api | @backstage/framework-maintainers | pending |
+| LV4 | `plugins/catalog-react` | `packages/core-compat-api` | frontend-plugin | compat-layer | @backstage/catalog-maintainers | pending |
+| LV5 | `packages/cli-node` | `packages/cli-internal` | tooling-node | tooling-internal | @backstage/tooling-maintainers | pending |
 
-`packages/backend/package.json` declares `example-app: link:../app` (Yarn workspace link to the example frontend).
+## High-fan-in helper baseline
 
-**Finding: NON-CYCLE (for madge file-import graph).** Madge did not report any circular dependency whose file path set includes both `packages/backend` and `packages/app`.
+Baseline import-fan-in counts recorded before remediation.
 
-The `link:../app` entry is a **package dependency / workspace link**, not a TypeScript source import cycle detected by madge’s module graph. It can still create awkward packaging/dev coupling (backend package depending on the example app), but it is **not** present as a madge cycle in this scan.
+| Symbol | Fan-in | Notes |
+| ------ | ------ | ----- |
+| `filter` | 35 | Generic filter utility used by catalog model and frontend packages; high fan-in increases change amplification. |
+| `resolve` | 23 | Path/reference resolution helper imported across backend and frontend packages. |
+| `error` | 13 | Generic error helper imported by multiple plugin packages; coupling should be reduced via domain-specific error types. |
+| `warn` | 13 | Generic warning helper with the same coupling pattern as the error helper. |
+| `createRouter` | 9 | High-complexity router factory (Scaffolder 1,306 lines, Catalog ~1,000 lines) used as an integration point; fan-in baseline recorded before route-group extraction. |
 
-No madge cycles in this scan list `packages/backend/` source files at all.
+## Cycles
 
-## Existing `-node` interface packages (reuse first)
+125 unique cycles (after canonicalisation and deduplication).
 
-When a cycle touches a plugin family that already has a `-node` package, prefer **reuse** over creating a new interface package (per WO-003 AC):
+### C001
 
-- `plugins/app-node`
-- `plugins/auth-node`
-- `plugins/catalog-node`
-- `plugins/events-node`
-- `plugins/kubernetes-node`
-- `plugins/notifications-node`
-- `plugins/permission-node`
-- `plugins/proxy-node`
-- `plugins/scaffolder-node`
-- `plugins/search-backend-node`
-- `plugins/signals-node`
-- `plugins/techdocs-node`
-- `packages/cli-node`
-- `packages/connections-node`
-- `packages/integration-aws-node`
-- `plugins/frontend-node` (added in **WO-012** for `frontend-plugin-api` ↔ `frontend-internal` dependency inversion)
-
-## WO-012 interface package inventory
-
-New or extended `-node` contracts (consumers rewired in WO-022):
-
-| Catalog cycles                | Interface package                                        | Exported contracts                                                                                                       |
-| ----------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| #68, #69                      | `@backstage/cli-node` (extended)                         | `CliCommandEntry`, `CliPackageCommandEntry`, `CliCommandRegistration`, `CommandNodeMarker`, `UnwrappedCliPackageCommand` |
-| #88, #89                      | `@backstage/plugin-scaffolder-node` (extended, `/alpha`) | `ScaffolderFormDecoratorMarker`, `ScaffolderFormDecoratorContextContract`                                                |
-| #92                           | `@backstage/plugin-catalog-node` (extended)              | `LegacyEntityLayoutFilter`, `LegacyEntityCardConversionContract`                                                         |
-| #2–#66 (dependency inversion) | `@backstage/plugin-frontend-node` (new)                  | `AnyRouteRefParams`, `ExternalRouteRefMarker`, `RouteRefMarker`, `SubRouteRefMarker`, `InternalRouteRefContract`         |
-
-Cycles #68–#69, #88–#89, and #92 retain strategy **interface package** with **reuse** of existing `-node` libraries; WO-012 adds the contracts above without changing importers yet.
-
-### WO-022 applied (2026-12-02)
-
-- **Status:** Partial — frontend `frontend-plugin-api` ↔ `frontend-internal` dependency inversion (cycles #2–#66) and CLI #68–#69 consumers rewired; analytics barrel cycle #1 broken via direct imports.
-- **Resolution:** `@backstage/plugin-frontend-node` marker types in `Opaque*RouteRef` / `OpaqueApiRef`; `@internal/frontend` deep imports from `frontend-plugin-api`; `resolvedExtensionInputs.ts` leaf module; `@backstage/cli-node` subpath exports for CLI inversion.
-- **Remaining:** ~148 madge cycles (translation barrels, `frontend-app-api` / adapter packages still on `@internal/frontend` barrel, plugin same-package cycles, `dist-types` echoes). **WO-028** (blocking CI) not applied — gate stays warning-only until zero or near-zero.
-
-## Summary by resolution strategy
-
-| Strategy             | Count |
-| -------------------- | ----: |
-| import restructuring |    70 |
-| dependency inversion |    50 |
-| interface package    |     5 |
-
-### Prioritized resolution order (source cycles only)
-
-Order favors higher blast radius (more packages / longer paths / high-fan-in frontend & catalog surfaces). `dist-types/` echoes are deferred — fix the matching source cycle.
-
-1. **Cycle #34** (dependency inversion) — packages/core-plugin-api → packages/frontend-plugin-api → packages/frontend-internal
-2. **Cycle #44** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-3. **Cycle #53** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-4. **Cycle #35** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-5. **Cycle #39** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-6. **Cycle #49** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-7. **Cycle #27** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-8. **Cycle #33** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-9. **Cycle #38** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-10. **Cycle #52** (dependency inversion) — packages/frontend-internal → packages/frontend-plugin-api
-11. **Cycle #19** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-12. **Cycle #22** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-13. **Cycle #37** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-14. **Cycle #56** (dependency inversion) — packages/frontend-internal → packages/frontend-plugin-api
-15. **Cycle #2** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-16. **Cycle #3** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-17. **Cycle #4** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-18. **Cycle #5** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-19. **Cycle #17** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-20. **Cycle #20** (dependency inversion) — packages/frontend-internal → packages/frontend-plugin-api
-21. **Cycle #63** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-22. **Cycle #64** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-23. **Cycle #65** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-24. **Cycle #66** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-25. **Cycle #16** (dependency inversion) — packages/frontend-plugin-api → packages/frontend-internal
-    … plus 74 more source cycles in the full catalog below.
-
----
-
-## Full catalog
-
-### Source cycles
-
-### Cycle #1
-
-- **Cycle path:** `packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/frontend-plugin-api/src/analytics/Tracker.ts`
   - `packages/frontend-plugin-api/src/analytics/index.ts`
   - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
-  - `packages/frontend-plugin-api/src/analytics/Tracker.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
 
-### Cycle #2
+### C002
 
-- **Cycle path:** `packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/routing/index.ts > packages/frontend-internal/src/routing/OpaqueExternalRouteRef.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/index.ts`
-  - `packages/frontend-plugin-api/src/analytics/index.ts`
-  - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
-  - `packages/frontend-plugin-api/src/analytics/Tracker.ts`
-  - `packages/frontend-plugin-api/src/apis/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
-  - `packages/frontend-plugin-api/src/apis/system/index.ts`
-  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/routing/index.ts > packages/frontend-internal/src/routing/OpaqueExternalRouteRef.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/routing/index.ts`
   - `packages/frontend-internal/src/routing/OpaqueExternalRouteRef.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #3
-
-- **Cycle path:** `packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/routing/index.ts > packages/frontend-internal/src/routing/OpaqueRouteRef.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/index.ts`
   - `packages/frontend-plugin-api/src/analytics/index.ts`
   - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
@@ -158,17 +77,20 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C003
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/routing/index.ts > packages/frontend-internal/src/routing/OpaqueRouteRef.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/routing/index.ts`
   - `packages/frontend-internal/src/routing/OpaqueRouteRef.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #4
-
-- **Cycle path:** `packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/routing/index.ts > packages/frontend-internal/src/routing/OpaqueSubRouteRef.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/index.ts`
   - `packages/frontend-plugin-api/src/analytics/index.ts`
   - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
@@ -178,17 +100,20 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C004
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/routing/index.ts > packages/frontend-internal/src/routing/OpaqueSubRouteRef.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/routing/index.ts`
   - `packages/frontend-internal/src/routing/OpaqueSubRouteRef.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #5
-
-- **Cycle path:** `packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/index.ts`
   - `packages/frontend-plugin-api/src/analytics/index.ts`
   - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
@@ -198,93 +123,129 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C005
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #6
-
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
-  - `packages/frontend-internal/src/index.ts`
-  - `packages/frontend-internal/src/wiring/index.ts`
-  - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #7
-
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
+  - `packages/frontend-plugin-api/src/index.ts`
+  - `packages/frontend-plugin-api/src/analytics/index.ts`
+  - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
+  - `packages/frontend-plugin-api/src/analytics/Tracker.ts`
   - `packages/frontend-plugin-api/src/apis/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C006
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #8
+### C007
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #9
-
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/apis/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C008
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #10
+### C009
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/frontend-internal/src/index.ts`
+  - `packages/frontend-internal/src/wiring/index.ts`
+  - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+  - `packages/frontend-plugin-api/src/apis/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
+  - `packages/frontend-plugin-api/src/apis/system/index.ts`
+  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C010
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #11
+### C011
 
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/PluginHeaderActionsApi.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/apis/system/index.ts`
-  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/PluginHeaderActionsApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -292,16 +253,19 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
   - `packages/frontend-plugin-api/src/apis/definitions/PluginHeaderActionsApi.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #12
-
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C012
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -309,14 +273,19 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
   - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
+  - `packages/frontend-plugin-api/src/apis/system/index.ts`
+  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
 
-### Cycle #13
+### C013
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/ExternalRouteRef.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/ExternalRouteRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -326,14 +295,17 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
   - `packages/frontend-plugin-api/src/routing/index.ts`
   - `packages/frontend-plugin-api/src/routing/ExternalRouteRef.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #14
+### C014
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouteRef.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouteRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -343,14 +315,17 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
   - `packages/frontend-plugin-api/src/routing/index.ts`
   - `packages/frontend-plugin-api/src/routing/RouteRef.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #15
+### C015
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -360,16 +335,17 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
   - `packages/frontend-plugin-api/src/routing/index.ts`
   - `packages/frontend-plugin-api/src/routing/RouterLink.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #16
+### C016
 
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/apis/system/index.ts`
-  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -379,16 +355,19 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
   - `packages/frontend-plugin-api/src/routing/index.ts`
   - `packages/frontend-plugin-api/src/routing/RouterLink.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #17
-
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/AppHistoryApi.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C017
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/AppHistoryApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -399,35 +378,19 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/routing/index.ts`
   - `packages/frontend-plugin-api/src/routing/RouterLink.tsx`
   - `packages/frontend-plugin-api/src/routing/AppHistoryApi.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #18
-
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppHref.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
-  - `packages/frontend-internal/src/index.ts`
-  - `packages/frontend-internal/src/wiring/index.ts`
-  - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
-  - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
-  - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
-  - `packages/frontend-plugin-api/src/routing/index.ts`
-  - `packages/frontend-plugin-api/src/routing/RouterLink.tsx`
-  - `packages/frontend-plugin-api/src/routing/RoutingProvider.tsx`
-  - `packages/frontend-plugin-api/src/routing/useAppHref.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #19
-
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppHref.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C018
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppHref.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -439,14 +402,41 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/routing/RouterLink.tsx`
   - `packages/frontend-plugin-api/src/routing/RoutingProvider.tsx`
   - `packages/frontend-plugin-api/src/routing/useAppHref.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #20
+### C019
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppHref.ts > packages/frontend-plugin-api/src/routing/reactRouterContext.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppHref.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/frontend-internal/src/index.ts`
+  - `packages/frontend-internal/src/wiring/index.ts`
+  - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+  - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
+  - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
+  - `packages/frontend-plugin-api/src/routing/index.ts`
+  - `packages/frontend-plugin-api/src/routing/RouterLink.tsx`
+  - `packages/frontend-plugin-api/src/routing/RoutingProvider.tsx`
+  - `packages/frontend-plugin-api/src/routing/useAppHref.ts`
+  - `packages/frontend-plugin-api/src/apis/system/index.ts`
+  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C020
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppHref.ts > packages/frontend-plugin-api/src/routing/reactRouterContext.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -459,14 +449,17 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/routing/RoutingProvider.tsx`
   - `packages/frontend-plugin-api/src/routing/useAppHref.ts`
   - `packages/frontend-plugin-api/src/routing/reactRouterContext.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #21
+### C021
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppNavigate.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppNavigate.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -478,35 +471,41 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/routing/RouterLink.tsx`
   - `packages/frontend-plugin-api/src/routing/RoutingProvider.tsx`
   - `packages/frontend-plugin-api/src/routing/useAppNavigate.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #22
+### C022
 
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppNavigate.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppNavigate.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/frontend-internal/src/index.ts`
+  - `packages/frontend-internal/src/wiring/index.ts`
+  - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+  - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
+  - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
+  - `packages/frontend-plugin-api/src/routing/index.ts`
+  - `packages/frontend-plugin-api/src/routing/RouterLink.tsx`
+  - `packages/frontend-plugin-api/src/routing/RoutingProvider.tsx`
+  - `packages/frontend-plugin-api/src/routing/useAppNavigate.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
-  - `packages/frontend-internal/src/index.ts`
-  - `packages/frontend-internal/src/wiring/index.ts`
-  - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
-  - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
-  - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
-  - `packages/frontend-plugin-api/src/routing/index.ts`
-  - `packages/frontend-plugin-api/src/routing/RouterLink.tsx`
-  - `packages/frontend-plugin-api/src/routing/RoutingProvider.tsx`
-  - `packages/frontend-plugin-api/src/routing/useAppNavigate.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #23
+### C023
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/SubRouteRef.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/SubRouteRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -516,14 +515,17 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
   - `packages/frontend-plugin-api/src/routing/index.ts`
   - `packages/frontend-plugin-api/src/routing/SubRouteRef.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #24
+### C024
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useAppLocation.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useAppLocation.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -533,16 +535,17 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
   - `packages/frontend-plugin-api/src/routing/index.ts`
   - `packages/frontend-plugin-api/src/routing/useAppLocation.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #25
+### C025
 
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useAppLocation.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/apis/system/index.ts`
-  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useAppLocation.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -552,14 +555,19 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
   - `packages/frontend-plugin-api/src/routing/index.ts`
   - `packages/frontend-plugin-api/src/routing/useAppLocation.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
+  - `packages/frontend-plugin-api/src/apis/system/index.ts`
+  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
 
-### Cycle #26
+### C026
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useRouteRef.tsx`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useRouteRef.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -569,19 +577,17 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
   - `packages/frontend-plugin-api/src/routing/index.ts`
   - `packages/frontend-plugin-api/src/routing/useRouteRef.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #27
+### C027
 
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useRouteRef.tsx`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/apis/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
-  - `packages/frontend-plugin-api/src/apis/system/index.ts`
-  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useRouteRef.tsx > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -591,14 +597,22 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
   - `packages/frontend-plugin-api/src/routing/index.ts`
   - `packages/frontend-plugin-api/src/routing/useRouteRef.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
+  - `packages/frontend-plugin-api/src/apis/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
+  - `packages/frontend-plugin-api/src/apis/system/index.ts`
+  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
 
-### Cycle #28
+### C028
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useRouteRefParams.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useRouteRefParams.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -608,16 +622,17 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
   - `packages/frontend-plugin-api/src/routing/index.ts`
   - `packages/frontend-plugin-api/src/routing/useRouteRefParams.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #29
+### C029
 
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useRouteRefParams.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/apis/system/index.ts`
-  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useRouteRefParams.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -627,49 +642,60 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts`
   - `packages/frontend-plugin-api/src/routing/index.ts`
   - `packages/frontend-plugin-api/src/routing/useRouteRefParams.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
+  - `packages/frontend-plugin-api/src/apis/system/index.ts`
+  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
 
-### Cycle #30
+### C030
 
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/frontend-internal/src/index.ts`
+  - `packages/frontend-internal/src/wiring/index.ts`
+  - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+  - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
   - `packages/frontend-plugin-api/src/apis/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C031
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #31
-
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
-  - `packages/frontend-internal/src/index.ts`
-  - `packages/frontend-internal/src/wiring/index.ts`
-  - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
-  - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #32
+### C032
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/DefaultSwappableComponents.tsx > packages/frontend-plugin-api/src/components/createSwappableComponent.tsx`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/DefaultSwappableComponents.tsx > packages/frontend-plugin-api/src/components/createSwappableComponent.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -679,19 +705,17 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/DefaultSwappableComponents.tsx`
   - `packages/frontend-plugin-api/src/components/createSwappableComponent.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #33
+### C033
 
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/DefaultSwappableComponents.tsx > packages/frontend-plugin-api/src/components/createSwappableComponent.tsx`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/apis/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
-  - `packages/frontend-plugin-api/src/apis/system/index.ts`
-  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/DefaultSwappableComponents.tsx > packages/frontend-plugin-api/src/components/createSwappableComponent.tsx > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -701,14 +725,22 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/DefaultSwappableComponents.tsx`
   - `packages/frontend-plugin-api/src/components/createSwappableComponent.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
+  - `packages/frontend-plugin-api/src/apis/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
+  - `packages/frontend-plugin-api/src/apis/system/index.ts`
+  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
 
-### Cycle #34
+### C034
 
-- **Cycle path:** `packages/core-plugin-api/src/analytics/Tracker.ts > packages/core-plugin-api/src/apis/index.ts > packages/core-plugin-api/src/apis/definitions/index.ts > packages/core-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
-- **Modules (packages):** `packages/core-plugin-api`, `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
+- **Signature:** `packages/core-plugin-api/src/analytics/Tracker.ts > packages/core-plugin-api/src/apis/index.ts > packages/core-plugin-api/src/apis/definitions/index.ts > packages/core-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/core-plugin-api`, `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/core-plugin-api/src/analytics/Tracker.ts`
   - `packages/core-plugin-api/src/apis/index.ts`
   - `packages/core-plugin-api/src/apis/definitions/index.ts`
@@ -730,22 +762,17 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #35
+### C035
 
-- **Cycle path:** `packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/analytics/index.ts`
-  - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
-  - `packages/frontend-plugin-api/src/analytics/Tracker.ts`
-  - `packages/frontend-plugin-api/src/apis/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
-  - `packages/frontend-plugin-api/src/apis/system/index.ts`
-  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -754,16 +781,25 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #36
-
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/apis/definitions/PluginWrapperApi.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
+  - `packages/frontend-plugin-api/src/analytics/index.ts`
+  - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
+  - `packages/frontend-plugin-api/src/analytics/Tracker.ts`
+  - `packages/frontend-plugin-api/src/apis/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C036
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/apis/definitions/PluginWrapperApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -773,19 +809,19 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
   - `packages/frontend-plugin-api/src/apis/definitions/PluginWrapperApi.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #37
-
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/apis/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C037
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -794,19 +830,22 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #38
-
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorApiBoundary.tsx`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/apis/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C038
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorApiBoundary.tsx > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -816,88 +855,106 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
   - `packages/frontend-plugin-api/src/components/ErrorApiBoundary.tsx`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #39
-
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/coreExtensionData.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts > packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/apis/system/index.ts`
-  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
-  - `packages/frontend-internal/src/index.ts`
-  - `packages/frontend-internal/src/wiring/index.ts`
-  - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
-  - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
-  - `packages/frontend-plugin-api/src/components/index.ts`
-  - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
-  - `packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx`
-  - `packages/frontend-plugin-api/src/wiring/index.ts`
-  - `packages/frontend-plugin-api/src/wiring/coreExtensionData.ts`
-  - `packages/frontend-plugin-api/src/translation/TranslationRef.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #40
-
-- **Cycle path:** `packages/frontend-plugin-api/src/translation/TranslationRef.ts > packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/TranslationMessages.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/translation/TranslationRef.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
-  - `packages/frontend-plugin-api/src/translation/index.ts`
-  - `packages/frontend-plugin-api/src/translation/TranslationMessages.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
-
-### Cycle #41
-
-- **Cycle path:** `packages/frontend-plugin-api/src/translation/TranslationRef.ts > packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/translation/TranslationRef.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
-  - `packages/frontend-plugin-api/src/translation/index.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
-
-### Cycle #42
-
-- **Cycle path:** `packages/frontend-plugin-api/src/translation/TranslationRef.ts > packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/TranslationResource.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/translation/TranslationRef.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
-  - `packages/frontend-plugin-api/src/translation/index.ts`
-  - `packages/frontend-plugin-api/src/translation/TranslationResource.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
-
-### Cycle #43
-
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/useTranslationRef.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
-  - `packages/frontend-plugin-api/src/translation/index.ts`
-  - `packages/frontend-plugin-api/src/translation/useTranslationRef.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
-
-### Cycle #44
-
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/coreExtensionData.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts > packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/useTranslationRef.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/apis/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C039
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/coreExtensionData.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts > packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/frontend-internal/src/index.ts`
+  - `packages/frontend-internal/src/wiring/index.ts`
+  - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+  - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
+  - `packages/frontend-plugin-api/src/components/index.ts`
+  - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
+  - `packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx`
+  - `packages/frontend-plugin-api/src/wiring/index.ts`
+  - `packages/frontend-plugin-api/src/wiring/coreExtensionData.ts`
+  - `packages/frontend-plugin-api/src/translation/TranslationRef.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
+  - `packages/frontend-plugin-api/src/apis/system/index.ts`
+  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C040
+
+- **Signature:** `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/TranslationMessages.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
+  - `packages/frontend-plugin-api/src/translation/index.ts`
+  - `packages/frontend-plugin-api/src/translation/TranslationMessages.ts`
+  - `packages/frontend-plugin-api/src/translation/TranslationRef.ts`
+
+### C041
+
+- **Signature:** `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
+  - `packages/frontend-plugin-api/src/translation/index.ts`
+  - `packages/frontend-plugin-api/src/translation/TranslationRef.ts`
+
+### C042
+
+- **Signature:** `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/TranslationResource.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
+  - `packages/frontend-plugin-api/src/translation/index.ts`
+  - `packages/frontend-plugin-api/src/translation/TranslationResource.ts`
+  - `packages/frontend-plugin-api/src/translation/TranslationRef.ts`
+
+### C043
+
+- **Signature:** `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/useTranslationRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
+  - `packages/frontend-plugin-api/src/translation/index.ts`
+  - `packages/frontend-plugin-api/src/translation/useTranslationRef.ts`
+
+### C044
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/coreExtensionData.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts > packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/useTranslationRef.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -913,55 +970,72 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
   - `packages/frontend-plugin-api/src/translation/index.ts`
   - `packages/frontend-plugin-api/src/translation/useTranslationRef.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
+  - `packages/frontend-plugin-api/src/apis/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
+  - `packages/frontend-plugin-api/src/apis/system/index.ts`
+  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
 
-### Cycle #45
+### C045
 
-- **Cycle path:** `packages/frontend-plugin-api/src/translation/TranslationRef.ts > packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/useTranslationRef.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/translation/TranslationRef.ts`
+- **Signature:** `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/useTranslationRef.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts`
   - `packages/frontend-plugin-api/src/translation/index.ts`
   - `packages/frontend-plugin-api/src/translation/useTranslationRef.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
+  - `packages/frontend-plugin-api/src/translation/TranslationRef.ts`
 
-### Cycle #46
+### C046
 
-- **Cycle path:** `packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
+  - `packages/frontend-plugin-api/src/components/index.ts`
+  - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
+  - `packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx`
+  - `packages/frontend-plugin-api/src/wiring/index.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+
+### C047
+
+- **Signature:** `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
   - `packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx`
   - `packages/frontend-plugin-api/src/wiring/index.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
-
-### Cycle #47
-
-- **Cycle path:** `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
-  - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
-  - `packages/frontend-plugin-api/src/components/index.ts`
-  - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
-  - `packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx`
-  - `packages/frontend-plugin-api/src/wiring/index.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
 
-### Cycle #48
+### C048
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createExtensionInput.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createExtensionInput.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -973,18 +1047,17 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx`
   - `packages/frontend-plugin-api/src/wiring/index.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtensionInput.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #49
+### C049
 
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
-  - `packages/frontend-plugin-api/src/apis/system/index.ts`
-  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -996,16 +1069,21 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx`
   - `packages/frontend-plugin-api/src/wiring/index.ts`
   - `packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
+  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
+  - `packages/frontend-plugin-api/src/apis/system/index.ts`
+  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
 
-### Cycle #50
+### C050
 
-- **Cycle path:** `packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+- **Signature:** `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
@@ -1013,16 +1091,19 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/wiring/index.ts`
   - `packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts`
   - `packages/frontend-plugin-api/src/wiring/types.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
-
-### Cycle #51
-
-- **Cycle path:** `packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
   - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+
+### C051
+
+- **Signature:** `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
@@ -1031,14 +1112,19 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts`
   - `packages/frontend-plugin-api/src/wiring/types.ts`
   - `packages/frontend-plugin-api/src/wiring/createFrontendModule.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
+  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
 
-### Cycle #52
+### C052
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -1053,24 +1139,47 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/wiring/types.ts`
   - `packages/frontend-plugin-api/src/wiring/createFrontendModule.ts`
   - `packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #53
+### C053
 
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/frontend-internal/src/index.ts`
+  - `packages/frontend-internal/src/wiring/index.ts`
+  - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+  - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
+  - `packages/frontend-plugin-api/src/components/index.ts`
+  - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
+  - `packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx`
+  - `packages/frontend-plugin-api/src/wiring/index.ts`
+  - `packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts`
+  - `packages/frontend-plugin-api/src/wiring/types.ts`
+  - `packages/frontend-plugin-api/src/wiring/createFrontendModule.ts`
+  - `packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts`
   - `packages/frontend-plugin-api/src/apis/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
-  - `packages/frontend-internal/src/index.ts`
-  - `packages/frontend-internal/src/wiring/index.ts`
-  - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+
+### C054
+
+- **Signature:** `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
@@ -1080,43 +1189,32 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/wiring/types.ts`
   - `packages/frontend-plugin-api/src/wiring/createFrontendModule.ts`
   - `packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #54
-
-- **Cycle path:** `packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
   - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
-  - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
-  - `packages/frontend-plugin-api/src/components/index.ts`
-  - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
-  - `packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx`
-  - `packages/frontend-plugin-api/src/wiring/index.ts`
-  - `packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts`
-  - `packages/frontend-plugin-api/src/wiring/types.ts`
+
+### C055
+
+- **Signature:** `packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/types.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-plugin-api/src/wiring/createFrontendModule.ts`
-  - `packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
-
-### Cycle #55
-
-- **Cycle path:** `packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
   - `packages/frontend-plugin-api/src/wiring/types.ts`
-  - `packages/frontend-plugin-api/src/wiring/createFrontendModule.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
 
-### Cycle #56
+### C056
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
@@ -1130,16 +1228,17 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts`
   - `packages/frontend-plugin-api/src/wiring/types.ts`
   - `packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #57
+### C057
 
-- **Cycle path:** `packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts > packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
-  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+- **Signature:** `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts > packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
@@ -1149,16 +1248,19 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/wiring/types.ts`
   - `packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts`
   - `packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
-
-### Cycle #58
-
-- **Cycle path:** `packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
   - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+
+### C058
+
+- **Signature:** `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx`
   - `packages/frontend-plugin-api/src/components/index.ts`
   - `packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx`
@@ -1167,87 +1269,87 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts`
   - `packages/frontend-plugin-api/src/wiring/types.ts`
   - `packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
+  - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
+  - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
 
-### Cycle #59
+### C059
 
-- **Cycle path:** `packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/wiring/types.ts`
+- **Signature:** `packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts > packages/frontend-plugin-api/src/wiring/types.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
+  - `packages/frontend-plugin-api/src/wiring/types.ts`
 
-### Cycle #60
+### C060
 
-- **Cycle path:** `packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-plugin-api`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
 
-### Cycle #61
+### C061
 
-- **Cycle path:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/wiring/resolveInputOverrides.ts`
-- **Modules (packages):** `packages/frontend-internal`, `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/wiring/resolveInputOverrides.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
   - `packages/frontend-plugin-api/src/wiring/resolveInputOverrides.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
 
-### Cycle #62
+### C062
 
-- **Cycle path:** `packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/wiring/resolveInputOverrides.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/apis/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
-  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
-  - `packages/frontend-plugin-api/src/apis/system/index.ts`
-  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/wiring/resolveInputOverrides.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtension.ts`
   - `packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts`
   - `packages/frontend-plugin-api/src/wiring/resolveInputOverrides.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #63
-
-- **Cycle path:** `packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionInput.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
-  - `packages/frontend-plugin-api/src/index.ts`
-  - `packages/frontend-plugin-api/src/analytics/index.ts`
-  - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
-  - `packages/frontend-plugin-api/src/analytics/Tracker.ts`
   - `packages/frontend-plugin-api/src/apis/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C063
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionInput.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalExtensionInput.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #64
-
-- **Cycle path:** `packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalFrontendPlugin.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/index.ts`
   - `packages/frontend-plugin-api/src/analytics/index.ts`
   - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
@@ -1257,17 +1359,20 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C064
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalFrontendPlugin.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalFrontendPlugin.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #65
-
-- **Cycle path:** `packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalSwappableComponentRef.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/index.ts`
   - `packages/frontend-plugin-api/src/analytics/index.ts`
   - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
@@ -1277,17 +1382,20 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C065
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalSwappableComponentRef.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/InternalSwappableComponentRef.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
-
-### Cycle #66
-
-- **Cycle path:** `packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/createExtensionDataContainer.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`, `packages/frontend-internal`
-- **File paths:**
   - `packages/frontend-plugin-api/src/index.ts`
   - `packages/frontend-plugin-api/src/analytics/index.ts`
   - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
@@ -1297,543 +1405,692 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
   - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
   - `packages/frontend-plugin-api/src/apis/system/index.ts`
   - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+
+### C066
+
+- **Signature:** `packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/createExtensionDataContainer.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/frontend-internal`, `packages/frontend-plugin-api`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/frontend-internal/src/index.ts`
   - `packages/frontend-internal/src/wiring/index.ts`
   - `packages/frontend-internal/src/wiring/createExtensionDataContainer.ts`
-- **Proposed resolution strategy:** dependency inversion
-- **Notes:** Break opaque/internal wiring from public barrels.
+  - `packages/frontend-plugin-api/src/index.ts`
+  - `packages/frontend-plugin-api/src/analytics/index.ts`
+  - `packages/frontend-plugin-api/src/analytics/useAnalytics.tsx`
+  - `packages/frontend-plugin-api/src/analytics/Tracker.ts`
+  - `packages/frontend-plugin-api/src/apis/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/index.ts`
+  - `packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts`
+  - `packages/frontend-plugin-api/src/apis/system/index.ts`
+  - `packages/frontend-plugin-api/src/apis/system/ApiRef.ts`
 
-### Cycle #67
+### C067
 
-- **Cycle path:** `packages/integration/src/azureBlobStorage/index.ts > packages/integration/src/azureBlobStorage/DefaultAzureCredentialsProvider.ts > packages/integration/src/registry.ts`
-- **Modules (packages):** `packages/integration`
-- **File paths:**
-  - `packages/integration/src/azureBlobStorage/index.ts`
+- **Signature:** `packages/integration/src/azureBlobStorage/DefaultAzureCredentialsProvider.ts > packages/integration/src/registry.ts > packages/integration/src/azureBlobStorage/index.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/integration`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/integration/src/azureBlobStorage/DefaultAzureCredentialsProvider.ts`
   - `packages/integration/src/registry.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
+  - `packages/integration/src/azureBlobStorage/index.ts`
 
-### Cycle #68
+### C068
 
-- **Cycle path:** `packages/cli-node/src/index.ts > packages/cli-node/src/cli-module/index.ts > packages/cli-node/src/cli-module/createCliModule.ts > packages/cli-internal/src/index.ts > packages/cli-internal/src/InternalCliModule.ts`
-- **Modules (packages):** `packages/cli-node`, `packages/cli-internal`
-- **File paths:**
-  - `packages/cli-node/src/index.ts`
-  - `packages/cli-node/src/cli-module/index.ts`
-  - `packages/cli-node/src/cli-module/createCliModule.ts`
-  - `packages/cli-internal/src/index.ts`
+- **Signature:** `packages/cli-internal/src/InternalCliModule.ts > packages/cli-node/src/index.ts > packages/cli-node/src/cli-module/index.ts > packages/cli-node/src/cli-module/createCliModule.ts > packages/cli-internal/src/index.ts`
+- **Finding:** G1
+- **Owner:** @backstage/tooling-maintainers
+- **Owner source:** CODEOWNERS:/packages/cli-node
+- **Modules:** `packages/cli-internal`, `packages/cli-node`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/cli-internal/src/InternalCliModule.ts`
-- **Proposed resolution strategy:** interface package
-- **Notes:** Reuse existing interface package(s): packages/cli-node rather than creating a new one. **WO-012:** contracts in `@backstage/cli-node` (`CliCommandEntry`, `CliCommandRegistration`, `CommandNodeMarker`).
-
-### Cycle #69
-
-- **Cycle path:** `packages/cli-node/src/index.ts > packages/cli-node/src/cli-module/index.ts > packages/cli-node/src/cli-module/createCliModule.ts > packages/cli-internal/src/index.ts > packages/cli-internal/src/InternalCommandNode.ts`
-- **Modules (packages):** `packages/cli-node`, `packages/cli-internal`
-- **File paths:**
   - `packages/cli-node/src/index.ts`
   - `packages/cli-node/src/cli-module/index.ts`
   - `packages/cli-node/src/cli-module/createCliModule.ts`
   - `packages/cli-internal/src/index.ts`
+
+### C069
+
+- **Signature:** `packages/cli-internal/src/InternalCommandNode.ts > packages/cli-node/src/index.ts > packages/cli-node/src/cli-module/index.ts > packages/cli-node/src/cli-module/createCliModule.ts > packages/cli-internal/src/index.ts`
+- **Finding:** G1
+- **Owner:** @backstage/tooling-maintainers
+- **Owner source:** CODEOWNERS:/packages/cli-node
+- **Modules:** `packages/cli-internal`, `packages/cli-node`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/cli-internal/src/InternalCommandNode.ts`
-- **Proposed resolution strategy:** interface package
-- **Notes:** Reuse existing interface package(s): packages/cli-node rather than creating a new one. **WO-012:** `CommandNodeMarker` types exported from `@backstage/cli-node`.
+  - `packages/cli-node/src/index.ts`
+  - `packages/cli-node/src/cli-module/index.ts`
+  - `packages/cli-node/src/cli-module/createCliModule.ts`
+  - `packages/cli-internal/src/index.ts`
 
-### Cycle #88
+### C070
 
-- **Cycle path:** `plugins/scaffolder-react/src/alpha.ts > plugins/scaffolder-react/src/next/index.ts > plugins/scaffolder-react/src/next/blueprints/index.ts > plugins/scaffolder-react/src/next/blueprints/FormDecoratorBlueprint.tsx > plugins/scaffolder-react/src/next/extensions/index.ts > plugins/scaffolder-react/src/next/extensions/createScaffolderFormDecorator.ts > packages/scaffolder-internal/src/index.ts > packages/scaffolder-internal/src/wiring/index.ts > packages/scaffolder-internal/src/wiring/InternalFormDecorator.ts`
-- **Modules (packages):** `plugins/scaffolder-react`, `packages/scaffolder-internal`
-- **File paths:**
-  - `plugins/scaffolder-react/src/alpha.ts`
-  - `plugins/scaffolder-react/src/next/index.ts`
-  - `plugins/scaffolder-react/src/next/blueprints/index.ts`
-  - `plugins/scaffolder-react/src/next/blueprints/FormDecoratorBlueprint.tsx`
-  - `plugins/scaffolder-react/src/next/extensions/index.ts`
-  - `plugins/scaffolder-react/src/next/extensions/createScaffolderFormDecorator.ts`
+- **Signature:** `packages/scaffolder-internal/src/index.ts > packages/scaffolder-internal/src/wiring/index.ts > packages/scaffolder-internal/src/wiring/InternalFormDecorator.ts > plugins/scaffolder-react/src/alpha.ts > plugins/scaffolder-react/src/next/index.ts > plugins/scaffolder-react/src/next/blueprints/index.ts > plugins/scaffolder-react/src/next/blueprints/FormDecoratorBlueprint.tsx > plugins/scaffolder-react/src/next/extensions/index.ts > plugins/scaffolder-react/src/next/extensions/createScaffolderFormDecorator.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/scaffolder-internal`, `plugins/scaffolder-react`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/scaffolder-internal/src/index.ts`
   - `packages/scaffolder-internal/src/wiring/index.ts`
   - `packages/scaffolder-internal/src/wiring/InternalFormDecorator.ts`
-- **Proposed resolution strategy:** interface package
-- **Notes:** Reuse existing interface package(s): plugins/scaffolder-node rather than creating a new one. **WO-012:** `ScaffolderFormDecoratorMarker` in `@backstage/plugin-scaffolder-node/alpha`.
-
-### Cycle #89
-
-- **Cycle path:** `plugins/scaffolder-react/src/alpha.ts > plugins/scaffolder-react/src/next/index.ts > plugins/scaffolder-react/src/next/blueprints/index.ts > plugins/scaffolder-react/src/next/blueprints/FormDecoratorBlueprint.tsx > plugins/scaffolder-react/src/next/extensions/index.ts > plugins/scaffolder-react/src/next/extensions/createScaffolderFormDecorator.ts > packages/scaffolder-internal/src/index.ts > packages/scaffolder-internal/src/wiring/index.ts > packages/scaffolder-internal/src/wiring/InternalFormField.ts`
-- **Modules (packages):** `plugins/scaffolder-react`, `packages/scaffolder-internal`
-- **File paths:**
   - `plugins/scaffolder-react/src/alpha.ts`
   - `plugins/scaffolder-react/src/next/index.ts`
   - `plugins/scaffolder-react/src/next/blueprints/index.ts`
   - `plugins/scaffolder-react/src/next/blueprints/FormDecoratorBlueprint.tsx`
   - `plugins/scaffolder-react/src/next/extensions/index.ts`
   - `plugins/scaffolder-react/src/next/extensions/createScaffolderFormDecorator.ts`
+
+### C071
+
+- **Signature:** `packages/scaffolder-internal/src/index.ts > packages/scaffolder-internal/src/wiring/index.ts > packages/scaffolder-internal/src/wiring/InternalFormField.ts > plugins/scaffolder-react/src/alpha.ts > plugins/scaffolder-react/src/next/index.ts > plugins/scaffolder-react/src/next/blueprints/index.ts > plugins/scaffolder-react/src/next/blueprints/FormDecoratorBlueprint.tsx > plugins/scaffolder-react/src/next/extensions/index.ts > plugins/scaffolder-react/src/next/extensions/createScaffolderFormDecorator.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/scaffolder-internal`, `plugins/scaffolder-react`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/scaffolder-internal/src/index.ts`
   - `packages/scaffolder-internal/src/wiring/index.ts`
   - `packages/scaffolder-internal/src/wiring/InternalFormField.ts`
-- **Proposed resolution strategy:** interface package
-- **Notes:** Reuse existing interface package(s): plugins/scaffolder-node rather than creating a new one. **WO-012:** shares `ScaffolderFormDecoratorMarker` with cycle #88.
+  - `plugins/scaffolder-react/src/alpha.ts`
+  - `plugins/scaffolder-react/src/next/index.ts`
+  - `plugins/scaffolder-react/src/next/blueprints/index.ts`
+  - `plugins/scaffolder-react/src/next/blueprints/FormDecoratorBlueprint.tsx`
+  - `plugins/scaffolder-react/src/next/extensions/index.ts`
+  - `plugins/scaffolder-react/src/next/extensions/createScaffolderFormDecorator.ts`
 
-### Cycle #90
+### C072
 
-- **Cycle path:** `plugins/scaffolder-react/src/next/components/Stepper/createAsyncValidators.ts > plugins/scaffolder-react/src/next/components/Stepper/utils.ts`
-- **Modules (packages):** `plugins/scaffolder-react`
-- **File paths:**
+- **Signature:** `plugins/scaffolder-react/src/next/components/Stepper/createAsyncValidators.ts > plugins/scaffolder-react/src/next/components/Stepper/utils.ts`
+- **Finding:** G1
+- **Owner:** @backstage/scaffolder-maintainers
+- **Owner source:** CODEOWNERS:/plugins/scaffolder-react
+- **Modules:** `plugins/scaffolder-react`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/scaffolder-react/src/next/components/Stepper/createAsyncValidators.ts`
   - `plugins/scaffolder-react/src/next/components/Stepper/utils.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/scaffolder-node — reuse for cross-boundary types if needed.
 
-### Cycle #91
+### C073
 
-- **Cycle path:** `plugins/catalog/src/apis/EntityPresentationApi/DefaultEntityPresentationApi.ts > plugins/catalog/src/apis/EntityPresentationApi/defaults.tsx`
-- **Modules (packages):** `plugins/catalog`
-- **File paths:**
+- **Signature:** `plugins/catalog/src/apis/EntityPresentationApi/DefaultEntityPresentationApi.ts > plugins/catalog/src/apis/EntityPresentationApi/defaults.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/catalog-maintainers
+- **Owner source:** CODEOWNERS:/plugins/catalog-react
+- **Modules:** `plugins/catalog`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/catalog/src/apis/EntityPresentationApi/DefaultEntityPresentationApi.ts`
   - `plugins/catalog/src/apis/EntityPresentationApi/defaults.tsx`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/catalog-node — reuse for cross-boundary types if needed.
 
-### Cycle #92
+### C074
 
-- **Cycle path:** `plugins/catalog-react/src/alpha/index.ts > plugins/catalog-react/src/alpha/converters/index.ts > plugins/catalog-react/src/alpha/converters/convertLegacyEntityCardExtension.tsx > packages/core-compat-api/src/index.ts > packages/core-compat-api/src/convertLegacyApp.ts > packages/core-compat-api/src/collectLegacyRoutes.tsx > packages/core-compat-api/src/collectEntityPageContents.ts`
-- **Modules (packages):** `plugins/catalog-react`, `packages/core-compat-api`
-- **File paths:**
+- **Signature:** `packages/core-compat-api/src/collectEntityPageContents.ts > plugins/catalog-react/src/alpha/index.ts > plugins/catalog-react/src/alpha/converters/index.ts > plugins/catalog-react/src/alpha/converters/convertLegacyEntityCardExtension.tsx > packages/core-compat-api/src/index.ts > packages/core-compat-api/src/convertLegacyApp.ts > packages/core-compat-api/src/collectLegacyRoutes.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/catalog-maintainers
+- **Owner source:** CODEOWNERS:/plugins/catalog-react
+- **Modules:** `packages/core-compat-api`, `plugins/catalog-react`
+- **Proposed contract boundary:** dependency inversion
+- **Remediation status:** pending
+- **Cycle path:**
+  - `packages/core-compat-api/src/collectEntityPageContents.ts`
   - `plugins/catalog-react/src/alpha/index.ts`
   - `plugins/catalog-react/src/alpha/converters/index.ts`
   - `plugins/catalog-react/src/alpha/converters/convertLegacyEntityCardExtension.tsx`
   - `packages/core-compat-api/src/index.ts`
   - `packages/core-compat-api/src/convertLegacyApp.ts`
   - `packages/core-compat-api/src/collectLegacyRoutes.tsx`
-  - `packages/core-compat-api/src/collectEntityPageContents.ts`
-- **Proposed resolution strategy:** interface package
-- **Notes:** Reuse existing interface package(s): plugins/catalog-node rather than creating a new one. **WO-012:** `LegacyEntityCardConversionContract` in `@backstage/plugin-catalog-node`.
 
-### Cycle #93
+### C075
 
-- **Cycle path:** `plugins/search-react/src/components/SearchFilter/SearchFilter.Autocomplete.tsx > plugins/search-react/src/components/SearchFilter/SearchFilter.tsx`
-- **Modules (packages):** `plugins/search-react`
-- **File paths:**
+- **Signature:** `plugins/search-react/src/components/SearchFilter/SearchFilter.Autocomplete.tsx > plugins/search-react/src/components/SearchFilter/SearchFilter.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/search-maintainers
+- **Owner source:** CODEOWNERS:/plugins/search
+- **Modules:** `plugins/search-react`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/search-react/src/components/SearchFilter/SearchFilter.Autocomplete.tsx`
   - `plugins/search-react/src/components/SearchFilter/SearchFilter.tsx`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
 
-### Cycle #95
+### C076
 
-- **Cycle path:** `plugins/catalog-backend-module-github/src/lib/github.ts > plugins/catalog-backend-module-github/src/lib/defaultTransformers.ts`
-- **Modules (packages):** `plugins/catalog-backend-module-github`
-- **File paths:**
-  - `plugins/catalog-backend-module-github/src/lib/github.ts`
+- **Signature:** `plugins/catalog-backend-module-github/src/lib/defaultTransformers.ts > plugins/catalog-backend-module-github/src/lib/github.ts`
+- **Finding:** G1
+- **Owner:** @backstage/catalog-maintainers
+- **Owner source:** CODEOWNERS:/plugins/catalog-react
+- **Modules:** `plugins/catalog-backend-module-github`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/catalog-backend-module-github/src/lib/defaultTransformers.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/catalog-node — reuse for cross-boundary types if needed.
+  - `plugins/catalog-backend-module-github/src/lib/github.ts`
 
-### Cycle #97
+### C077
 
-- **Cycle path:** `plugins/catalog-backend-module-gitlab/src/lib/index.ts > plugins/catalog-backend-module-gitlab/src/providers/config.ts`
-- **Modules (packages):** `plugins/catalog-backend-module-gitlab`
-- **File paths:**
+- **Signature:** `plugins/catalog-backend-module-gitlab/src/lib/index.ts > plugins/catalog-backend-module-gitlab/src/providers/config.ts`
+- **Finding:** G1
+- **Owner:** @backstage/catalog-maintainers
+- **Owner source:** CODEOWNERS:/plugins/catalog-react
+- **Modules:** `plugins/catalog-backend-module-gitlab`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/catalog-backend-module-gitlab/src/lib/index.ts`
   - `plugins/catalog-backend-module-gitlab/src/providers/config.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/catalog-node — reuse for cross-boundary types if needed.
 
-### Cycle #99
+### C078
 
-- **Cycle path:** `plugins/catalog-import/src/alpha.tsx > plugins/catalog-import/src/components/DefaultImportPage/DefaultImportPage.tsx > plugins/catalog-import/src/components/ImportStepper/index.ts > plugins/catalog-import/src/components/ImportStepper/ImportStepper.tsx`
-- **Modules (packages):** `plugins/catalog-import`
-- **File paths:**
+- **Signature:** `plugins/catalog-import/src/alpha.tsx > plugins/catalog-import/src/components/DefaultImportPage/DefaultImportPage.tsx > plugins/catalog-import/src/components/ImportStepper/index.ts > plugins/catalog-import/src/components/ImportStepper/ImportStepper.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/catalog-maintainers
+- **Owner source:** CODEOWNERS:/plugins/catalog-react
+- **Modules:** `plugins/catalog-import`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/catalog-import/src/alpha.tsx`
   - `plugins/catalog-import/src/components/DefaultImportPage/DefaultImportPage.tsx`
   - `plugins/catalog-import/src/components/ImportStepper/index.ts`
   - `plugins/catalog-import/src/components/ImportStepper/ImportStepper.tsx`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/catalog-node — reuse for cross-boundary types if needed.
 
-### Cycle #100
+### C079
 
-- **Cycle path:** `plugins/catalog-import/src/alpha.tsx > plugins/catalog-import/src/components/DefaultImportPage/DefaultImportPage.tsx > plugins/catalog-import/src/components/ImportStepper/index.ts > plugins/catalog-import/src/components/ImportStepper/ImportStepper.tsx > plugins/catalog-import/src/components/ImportStepper/defaults.tsx`
-- **Modules (packages):** `plugins/catalog-import`
-- **File paths:**
+- **Signature:** `plugins/catalog-import/src/alpha.tsx > plugins/catalog-import/src/components/DefaultImportPage/DefaultImportPage.tsx > plugins/catalog-import/src/components/ImportStepper/index.ts > plugins/catalog-import/src/components/ImportStepper/ImportStepper.tsx > plugins/catalog-import/src/components/ImportStepper/defaults.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/catalog-maintainers
+- **Owner source:** CODEOWNERS:/plugins/catalog-react
+- **Modules:** `plugins/catalog-import`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/catalog-import/src/alpha.tsx`
   - `plugins/catalog-import/src/components/DefaultImportPage/DefaultImportPage.tsx`
   - `plugins/catalog-import/src/components/ImportStepper/index.ts`
   - `plugins/catalog-import/src/components/ImportStepper/ImportStepper.tsx`
   - `plugins/catalog-import/src/components/ImportStepper/defaults.tsx`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/catalog-node — reuse for cross-boundary types if needed.
 
-### Cycle #102
+### C080
 
-- **Cycle path:** `plugins/notifications-node/src/service/DefaultNotificationService.ts > plugins/notifications-node/src/service/NotificationService.ts`
-- **Modules (packages):** `plugins/notifications-node`
-- **File paths:**
+- **Signature:** `plugins/notifications-node/src/service/DefaultNotificationService.ts > plugins/notifications-node/src/service/NotificationService.ts`
+- **Finding:** G1
+- **Owner:** @backstage/notifications-maintainers
+- **Owner source:** CODEOWNERS:/plugins/notifications-node
+- **Modules:** `plugins/notifications-node`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/notifications-node/src/service/DefaultNotificationService.ts`
   - `plugins/notifications-node/src/service/NotificationService.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/notifications-node — reuse for cross-boundary types if needed.
 
-### Cycle #104
+### C081
 
-- **Cycle path:** `plugins/scaffolder-node/src/index.ts > plugins/scaffolder-node/src/actions/index.ts > plugins/scaffolder-node/src/actions/createTemplateAction.ts > plugins/scaffolder-node/src/actions/types.ts > plugins/scaffolder-node/src/alpha/index.ts`
-- **Modules (packages):** `plugins/scaffolder-node`
-- **File paths:**
-  - `plugins/scaffolder-node/src/index.ts`
-  - `plugins/scaffolder-node/src/actions/index.ts`
+- **Signature:** `plugins/scaffolder-node/src/actions/createTemplateAction.ts > plugins/scaffolder-node/src/actions/types.ts > plugins/scaffolder-node/src/alpha/index.ts > plugins/scaffolder-node/src/index.ts > plugins/scaffolder-node/src/actions/index.ts`
+- **Finding:** G1
+- **Owner:** @backstage/scaffolder-maintainers
+- **Owner source:** CODEOWNERS:/plugins/scaffolder-react
+- **Modules:** `plugins/scaffolder-node`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/scaffolder-node/src/actions/createTemplateAction.ts`
   - `plugins/scaffolder-node/src/actions/types.ts`
   - `plugins/scaffolder-node/src/alpha/index.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/scaffolder-node — reuse for cross-boundary types if needed.
+  - `plugins/scaffolder-node/src/index.ts`
+  - `plugins/scaffolder-node/src/actions/index.ts`
 
-### Cycle #105
+### C082
 
-- **Cycle path:** `plugins/scaffolder-node/src/alpha/index.ts > plugins/scaffolder-node/src/tasks/alpha.ts`
-- **Modules (packages):** `plugins/scaffolder-node`
-- **File paths:**
+- **Signature:** `plugins/scaffolder-node/src/alpha/index.ts > plugins/scaffolder-node/src/tasks/alpha.ts`
+- **Finding:** G1
+- **Owner:** @backstage/scaffolder-maintainers
+- **Owner source:** CODEOWNERS:/plugins/scaffolder-react
+- **Modules:** `plugins/scaffolder-node`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/scaffolder-node/src/alpha/index.ts`
   - `plugins/scaffolder-node/src/tasks/alpha.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/scaffolder-node — reuse for cross-boundary types if needed.
 
-### Cycle #106
+### C083
 
-- **Cycle path:** `plugins/scaffolder-node/src/actions/createTemplateAction.ts > plugins/scaffolder-node/src/actions/util.ts`
-- **Modules (packages):** `plugins/scaffolder-node`
-- **File paths:**
+- **Signature:** `plugins/scaffolder-node/src/actions/createTemplateAction.ts > plugins/scaffolder-node/src/actions/util.ts`
+- **Finding:** G1
+- **Owner:** @backstage/scaffolder-maintainers
+- **Owner source:** CODEOWNERS:/plugins/scaffolder-react
+- **Modules:** `plugins/scaffolder-node`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/scaffolder-node/src/actions/createTemplateAction.ts`
   - `plugins/scaffolder-node/src/actions/util.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/scaffolder-node — reuse for cross-boundary types if needed.
 
-### Cycle #110
+### C084
 
-- **Cycle path:** `docs-ui/src/components/CodeBlock/client.tsx > docs-ui/src/components/CodeBlock/index.tsx`
-- **Modules (packages):** `docs-ui`
-- **File paths:**
+- **Signature:** `docs-ui/src/components/CodeBlock/client.tsx > docs-ui/src/components/CodeBlock/index.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/maintainers
+- **Owner source:** CODEOWNERS:*
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `docs-ui/src/components/CodeBlock/client.tsx`
   - `docs-ui/src/components/CodeBlock/index.tsx`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
 
-### Cycle #111
+### C085
 
-- **Cycle path:** `plugins/search/src/plugin.ts > plugins/search/src/components/HomePageComponent/index.ts > plugins/search/src/components/HomePageComponent/HomePageSearchBar.tsx > plugins/search/src/components/util.ts`
-- **Modules (packages):** `plugins/search`
-- **File paths:**
-  - `plugins/search/src/plugin.ts`
-  - `plugins/search/src/components/HomePageComponent/index.ts`
+- **Signature:** `plugins/search/src/components/HomePageComponent/HomePageSearchBar.tsx > plugins/search/src/components/util.ts > plugins/search/src/plugin.ts > plugins/search/src/components/HomePageComponent/index.ts`
+- **Finding:** G1
+- **Owner:** @backstage/search-maintainers
+- **Owner source:** CODEOWNERS:/plugins/search
+- **Modules:** `plugins/search`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/search/src/components/HomePageComponent/HomePageSearchBar.tsx`
   - `plugins/search/src/components/util.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
+  - `plugins/search/src/plugin.ts`
+  - `plugins/search/src/components/HomePageComponent/index.ts`
 
-### Cycle #112
+### C086
 
-- **Cycle path:** `plugins/search/src/components/SearchModal/index.tsx > plugins/search/src/components/SearchModal/SearchModal.tsx > plugins/search/src/plugin.ts > plugins/search/src/components/SidebarSearchModal/index.ts > plugins/search/src/components/SidebarSearchModal/SidebarSearchModal.tsx`
-- **Modules (packages):** `plugins/search`
-- **File paths:**
-  - `plugins/search/src/components/SearchModal/index.tsx`
+- **Signature:** `plugins/search/src/components/SearchModal/SearchModal.tsx > plugins/search/src/plugin.ts > plugins/search/src/components/SidebarSearchModal/index.ts > plugins/search/src/components/SidebarSearchModal/SidebarSearchModal.tsx > plugins/search/src/components/SearchModal/index.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/search-maintainers
+- **Owner source:** CODEOWNERS:/plugins/search
+- **Modules:** `plugins/search`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/search/src/components/SearchModal/SearchModal.tsx`
   - `plugins/search/src/plugin.ts`
   - `plugins/search/src/components/SidebarSearchModal/index.ts`
   - `plugins/search/src/components/SidebarSearchModal/SidebarSearchModal.tsx`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
+  - `plugins/search/src/components/SearchModal/index.tsx`
 
-### Cycle #113
+### C087
 
-- **Cycle path:** `plugins/techdocs/src/Router.tsx > plugins/techdocs/src/EntityPageDocs.tsx > plugins/techdocs/src/plugin.ts`
-- **Modules (packages):** `plugins/techdocs`
-- **File paths:**
-  - `plugins/techdocs/src/Router.tsx`
+- **Signature:** `plugins/techdocs/src/EntityPageDocs.tsx > plugins/techdocs/src/plugin.ts > plugins/techdocs/src/Router.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/techdocs-maintainers
+- **Owner source:** CODEOWNERS:/plugins/techdocs
+- **Modules:** `plugins/techdocs`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/techdocs/src/EntityPageDocs.tsx`
   - `plugins/techdocs/src/plugin.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/techdocs-node — reuse for cross-boundary types if needed.
+  - `plugins/techdocs/src/Router.tsx`
 
-### Cycle #114
+### C088
 
-- **Cycle path:** `plugins/techdocs/src/home/components/TechDocsIndexPage.tsx > plugins/techdocs/src/home/components/DefaultTechDocsHome.tsx`
-- **Modules (packages):** `plugins/techdocs`
-- **File paths:**
-  - `plugins/techdocs/src/home/components/TechDocsIndexPage.tsx`
+- **Signature:** `plugins/techdocs/src/home/components/DefaultTechDocsHome.tsx > plugins/techdocs/src/home/components/TechDocsIndexPage.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/techdocs-maintainers
+- **Owner source:** CODEOWNERS:/plugins/techdocs
+- **Modules:** `plugins/techdocs`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/techdocs/src/home/components/DefaultTechDocsHome.tsx`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/techdocs-node — reuse for cross-boundary types if needed.
+  - `plugins/techdocs/src/home/components/TechDocsIndexPage.tsx`
 
-### Cycle #115
+### C089
 
-- **Cycle path:** `plugins/techdocs-module-addons-contrib/src/ReportIssue/ReportIssue.tsx > plugins/techdocs-module-addons-contrib/src/ReportIssue/ReportIssueContent.tsx`
-- **Modules (packages):** `plugins/techdocs-module-addons-contrib`
-- **File paths:**
+- **Signature:** `plugins/techdocs-module-addons-contrib/src/ReportIssue/ReportIssue.tsx > plugins/techdocs-module-addons-contrib/src/ReportIssue/ReportIssueContent.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/techdocs-maintainers
+- **Owner source:** CODEOWNERS:/plugins/techdocs
+- **Modules:** `plugins/techdocs-module-addons-contrib`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/techdocs-module-addons-contrib/src/ReportIssue/ReportIssue.tsx`
   - `plugins/techdocs-module-addons-contrib/src/ReportIssue/ReportIssueContent.tsx`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/techdocs-node — reuse for cross-boundary types if needed.
 
-### Cycle #116
+### C090
 
-- **Cycle path:** `plugins/devtools/src/components/DevToolsPage/index.ts > plugins/devtools/src/components/DevToolsPage/DevToolsPage.tsx > plugins/devtools/src/components/DefaultDevToolsPage/index.ts > plugins/devtools/src/components/DefaultDevToolsPage/DefaultDevToolsPage.tsx`
-- **Modules (packages):** `plugins/devtools`
-- **File paths:**
+- **Signature:** `plugins/devtools/src/components/DefaultDevToolsPage/DefaultDevToolsPage.tsx > plugins/devtools/src/components/DevToolsPage/index.ts > plugins/devtools/src/components/DevToolsPage/DevToolsPage.tsx > plugins/devtools/src/components/DefaultDevToolsPage/index.ts`
+- **Finding:** G1
+- **Owner:** @backstage/maintainers
+- **Owner source:** CODEOWNERS:*
+- **Modules:** `plugins/devtools`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
+  - `plugins/devtools/src/components/DefaultDevToolsPage/DefaultDevToolsPage.tsx`
   - `plugins/devtools/src/components/DevToolsPage/index.ts`
   - `plugins/devtools/src/components/DevToolsPage/DevToolsPage.tsx`
   - `plugins/devtools/src/components/DefaultDevToolsPage/index.ts`
-  - `plugins/devtools/src/components/DefaultDevToolsPage/DefaultDevToolsPage.tsx`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
 
-### Cycle #117
+### C091
 
-- **Cycle path:** `plugins/home/src/api/VisitsApi.ts > plugins/home/src/api/VisitsStorageApi.ts`
-- **Modules (packages):** `plugins/home`
-- **File paths:**
+- **Signature:** `plugins/home/src/api/VisitsApi.ts > plugins/home/src/api/VisitsStorageApi.ts`
+- **Finding:** G1
+- **Owner:** @backstage/home-maintainers
+- **Owner source:** CODEOWNERS:/plugins/home
+- **Modules:** `plugins/home`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/home/src/api/VisitsApi.ts`
   - `plugins/home/src/api/VisitsStorageApi.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
 
-### Cycle #118
+### C092
 
-- **Cycle path:** `plugins/home/src/homePageComponents/VisitedByType/Context.tsx > plugins/home/src/homePageComponents/VisitedByType/Content.tsx`
-- **Modules (packages):** `plugins/home`
-- **File paths:**
-  - `plugins/home/src/homePageComponents/VisitedByType/Context.tsx`
+- **Signature:** `plugins/home/src/homePageComponents/VisitedByType/Content.tsx > plugins/home/src/homePageComponents/VisitedByType/Context.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/home-maintainers
+- **Owner source:** CODEOWNERS:/plugins/home
+- **Modules:** `plugins/home`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/home/src/homePageComponents/VisitedByType/Content.tsx`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
-
-### Cycle #119
-
-- **Cycle path:** `plugins/home/src/homePageComponents/VisitedByType/Context.tsx > plugins/home/src/homePageComponents/VisitedByType/Content.tsx > plugins/home/src/homePageComponents/VisitedByType/VisitedByType.tsx`
-- **Modules (packages):** `plugins/home`
-- **File paths:**
   - `plugins/home/src/homePageComponents/VisitedByType/Context.tsx`
+
+### C093
+
+- **Signature:** `plugins/home/src/homePageComponents/VisitedByType/Content.tsx > plugins/home/src/homePageComponents/VisitedByType/VisitedByType.tsx > plugins/home/src/homePageComponents/VisitedByType/Context.tsx`
+- **Finding:** G1
+- **Owner:** @backstage/home-maintainers
+- **Owner source:** CODEOWNERS:/plugins/home
+- **Modules:** `plugins/home`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/home/src/homePageComponents/VisitedByType/Content.tsx`
   - `plugins/home/src/homePageComponents/VisitedByType/VisitedByType.tsx`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
+  - `plugins/home/src/homePageComponents/VisitedByType/Context.tsx`
 
-### Cycle #120
+### C094
 
-- **Cycle path:** `packages/backend-dynamic-feature-service/src/features/features.ts > packages/backend-dynamic-feature-service/src/schemas/index.ts > packages/backend-dynamic-feature-service/src/schemas/frontend.ts > packages/backend-dynamic-feature-service/src/schemas/schemas.ts > packages/backend-dynamic-feature-service/src/features/index.ts`
-- **Modules (packages):** `packages/backend-dynamic-feature-service`
-- **File paths:**
+- **Signature:** `packages/backend-dynamic-feature-service/src/features/features.ts > packages/backend-dynamic-feature-service/src/schemas/index.ts > packages/backend-dynamic-feature-service/src/schemas/frontend.ts > packages/backend-dynamic-feature-service/src/schemas/schemas.ts > packages/backend-dynamic-feature-service/src/features/index.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/backend-dynamic-feature-service`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/backend-dynamic-feature-service/src/features/features.ts`
   - `packages/backend-dynamic-feature-service/src/schemas/index.ts`
   - `packages/backend-dynamic-feature-service/src/schemas/frontend.ts`
   - `packages/backend-dynamic-feature-service/src/schemas/schemas.ts`
   - `packages/backend-dynamic-feature-service/src/features/index.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
 
-### Cycle #121
+### C095
 
-- **Cycle path:** `packages/backend-dynamic-feature-service/src/server/frontendRemotesServer.ts > packages/backend-dynamic-feature-service/src/server/router.ts`
-- **Modules (packages):** `packages/backend-dynamic-feature-service`
-- **File paths:**
+- **Signature:** `packages/backend-dynamic-feature-service/src/server/frontendRemotesServer.ts > packages/backend-dynamic-feature-service/src/server/router.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** `packages/backend-dynamic-feature-service`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/backend-dynamic-feature-service/src/server/frontendRemotesServer.ts`
   - `packages/backend-dynamic-feature-service/src/server/router.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports.
 
-### Cycle #122
+### C096
 
-- **Cycle path:** `plugins/auth-backend/src/identity/issueUserToken.ts > plugins/auth-backend/src/identity/TokenFactory.ts`
-- **Modules (packages):** `plugins/auth-backend`
-- **File paths:**
-  - `plugins/auth-backend/src/identity/issueUserToken.ts`
+- **Signature:** `plugins/auth-backend/src/identity/TokenFactory.ts > plugins/auth-backend/src/identity/issueUserToken.ts`
+- **Finding:** G1
+- **Owner:** @backstage/auth-maintainers
+- **Owner source:** CODEOWNERS:/plugins/auth
+- **Modules:** `plugins/auth-backend`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/auth-backend/src/identity/TokenFactory.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/auth-node — reuse for cross-boundary types if needed.
+  - `plugins/auth-backend/src/identity/issueUserToken.ts`
 
-### Cycle #123
+### C097
 
-- **Cycle path:** `packages/cli-node/src/pacman/PackageManager.ts > packages/cli-node/src/pacman/yarn/index.ts > packages/cli-node/src/pacman/yarn/Yarn.ts`
-- **Modules (packages):** `packages/cli-node`
-- **File paths:**
+- **Signature:** `packages/cli-node/src/pacman/PackageManager.ts > packages/cli-node/src/pacman/yarn/index.ts > packages/cli-node/src/pacman/yarn/Yarn.ts`
+- **Finding:** G1
+- **Owner:** @backstage/tooling-maintainers
+- **Owner source:** CODEOWNERS:/packages/cli-node
+- **Modules:** `packages/cli-node`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `packages/cli-node/src/pacman/PackageManager.ts`
   - `packages/cli-node/src/pacman/yarn/index.ts`
   - `packages/cli-node/src/pacman/yarn/Yarn.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): packages/cli-node — reuse for cross-boundary types if needed.
 
-### Cycle #124
+### C098
 
-- **Cycle path:** `plugins/search-backend-module-pg/src/PgSearchEngine/index.ts > plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngine.ts > plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngineIndexer.ts > plugins/search-backend-module-pg/src/database/index.ts > plugins/search-backend-module-pg/src/database/DatabaseDocumentStore.ts > plugins/search-backend-module-pg/src/database/types.ts`
-- **Modules (packages):** `plugins/search-backend-module-pg`
-- **File paths:**
-  - `plugins/search-backend-module-pg/src/PgSearchEngine/index.ts`
+- **Signature:** `plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngine.ts > plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngineIndexer.ts > plugins/search-backend-module-pg/src/database/index.ts > plugins/search-backend-module-pg/src/database/DatabaseDocumentStore.ts > plugins/search-backend-module-pg/src/database/types.ts > plugins/search-backend-module-pg/src/PgSearchEngine/index.ts`
+- **Finding:** G1
+- **Owner:** @backstage/search-maintainers
+- **Owner source:** CODEOWNERS:/plugins/search
+- **Modules:** `plugins/search-backend-module-pg`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngine.ts`
   - `plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngineIndexer.ts`
   - `plugins/search-backend-module-pg/src/database/index.ts`
   - `plugins/search-backend-module-pg/src/database/DatabaseDocumentStore.ts`
   - `plugins/search-backend-module-pg/src/database/types.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/search-backend-node — reuse for cross-boundary types if needed.
+  - `plugins/search-backend-module-pg/src/PgSearchEngine/index.ts`
 
-### Cycle #125
+### C099
 
-- **Cycle path:** `plugins/catalog-backend-module-bitbucket-server/src/lib/index.ts > plugins/catalog-backend-module-bitbucket-server/src/lib/BitbucketServerClient.ts`
-- **Modules (packages):** `plugins/catalog-backend-module-bitbucket-server`
-- **File paths:**
-  - `plugins/catalog-backend-module-bitbucket-server/src/lib/index.ts`
+- **Signature:** `plugins/catalog-backend-module-bitbucket-server/src/lib/BitbucketServerClient.ts > plugins/catalog-backend-module-bitbucket-server/src/lib/index.ts`
+- **Finding:** G1
+- **Owner:** @backstage/catalog-maintainers
+- **Owner source:** CODEOWNERS:/plugins/catalog-react
+- **Modules:** `plugins/catalog-backend-module-bitbucket-server`
+- **Proposed contract boundary:** import restructuring
+- **Remediation status:** pending
+- **Cycle path:**
   - `plugins/catalog-backend-module-bitbucket-server/src/lib/BitbucketServerClient.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/catalog-node — reuse for cross-boundary types if needed.
+  - `plugins/catalog-backend-module-bitbucket-server/src/lib/index.ts`
 
-### `dist-types/` echo cycles
+### C100
 
-These mirror source cycles after `yarn tsc` emits declaration files. Resolve the source cycle; do not double-count work.
-
-### Cycle #70
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationMessages.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts`
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationMessages.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/translation/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/translation/TranslationMessages.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #71
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
   - `dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts`
+
+### C101
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/translation/index.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #72
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationResource.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
   - `dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts`
+
+### C102
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationResource.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/translation/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/translation/TranslationResource.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #73
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/useTranslationRef.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts`
-  - `dist-types/packages/frontend-plugin-api/src/translation/index.d.ts`
-  - `dist-types/packages/frontend-plugin-api/src/translation/useTranslationRef.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #74
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/useTranslationRef.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
   - `dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts`
+
+### C103
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/useTranslationRef.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/translation/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/translation/useTranslationRef.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
 
-### Cycle #75
+### C104
 
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/useTranslationRef.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
+  - `dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts`
+  - `dist-types/packages/frontend-plugin-api/src/translation/index.d.ts`
+  - `dist-types/packages/frontend-plugin-api/src/translation/useTranslationRef.d.ts`
+  - `dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts`
+
+### C105
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
+  - `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts`
+  - `dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
-  - `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts`
-  - `dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
 
-### Cycle #76
+### C106
 
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `dist-types/packages/frontend-plugin-api/src/apis/index.d.ts`
-  - `dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #77
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+
+### C107
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #78
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+
+### C108
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #79
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendModule.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+
+### C109
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendModule.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createFrontendModule.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #80
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendModule.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts`
-  - `dist-types/packages/frontend-plugin-api/src/wiring/createFrontendModule.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #81
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/routing/index.d.ts > dist-types/packages/frontend-plugin-api/src/routing/useRouteRef.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
+  - `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+
+### C110
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/wiring/createFrontendModule.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
+  - `dist-types/packages/frontend-plugin-api/src/wiring/createFrontendModule.d.ts`
+  - `dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts`
+
+### C111
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/routing/index.d.ts > dist-types/packages/frontend-plugin-api/src/routing/useRouteRef.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts`
@@ -1841,34 +2098,39 @@ These mirror source cycles after `yarn tsc` emits declaration files. Resolve the
   - `dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/routing/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/routing/useRouteRef.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #82
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+
+### C112
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #83
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+
+### C113
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts`
@@ -1876,138 +2138,175 @@ These mirror source cycles after `yarn tsc` emits declaration files. Resolve the
   - `dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #84
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+
+### C114
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #85
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
-  - `dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts`
-  - `dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
-
-### Cycle #86
-
-- **Cycle path:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.d.ts`
-- **Modules (packages):** `packages/frontend-plugin-api`
-- **File paths:**
+  - `dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts`
+  - `dist-types/packages/frontend-plugin-api/src/apis/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+
+### C115
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
+  - `dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts`
+  - `dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts`
+
+### C116
+
+- **Signature:** `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts`
   - `dist-types/packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
+  - `dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts`
 
-### Cycle #87
+### C117
 
-- **Cycle path:** `dist-types/packages/integration/src/azureBlobStorage/index.d.ts > dist-types/packages/integration/src/azureBlobStorage/DefaultAzureCredentialsProvider.d.ts > dist-types/packages/integration/src/registry.d.ts`
-- **Modules (packages):** `packages/integration`
-- **File paths:**
-  - `dist-types/packages/integration/src/azureBlobStorage/index.d.ts`
+- **Signature:** `dist-types/packages/integration/src/azureBlobStorage/DefaultAzureCredentialsProvider.d.ts > dist-types/packages/integration/src/registry.d.ts > dist-types/packages/integration/src/azureBlobStorage/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/packages/integration/src/azureBlobStorage/DefaultAzureCredentialsProvider.d.ts`
   - `dist-types/packages/integration/src/registry.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
+  - `dist-types/packages/integration/src/azureBlobStorage/index.d.ts`
 
-### Cycle #94
+### C118
 
-- **Cycle path:** `dist-types/plugins/catalog-backend-module-bitbucket-server/src/lib/index.d.ts > dist-types/plugins/catalog-backend-module-bitbucket-server/src/lib/BitbucketServerClient.d.ts`
-- **Modules (packages):** `plugins/catalog-backend-module-bitbucket-server`
-- **File paths:**
-  - `dist-types/plugins/catalog-backend-module-bitbucket-server/src/lib/index.d.ts`
+- **Signature:** `dist-types/plugins/catalog-backend-module-bitbucket-server/src/lib/BitbucketServerClient.d.ts > dist-types/plugins/catalog-backend-module-bitbucket-server/src/lib/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/plugins/catalog-backend-module-bitbucket-server/src/lib/BitbucketServerClient.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
+  - `dist-types/plugins/catalog-backend-module-bitbucket-server/src/lib/index.d.ts`
 
-### Cycle #96
+### C119
 
-- **Cycle path:** `dist-types/plugins/catalog-backend-module-github/src/lib/defaultTransformers.d.ts > dist-types/plugins/catalog-backend-module-github/src/lib/github.d.ts`
-- **Modules (packages):** `plugins/catalog-backend-module-github`
-- **File paths:**
+- **Signature:** `dist-types/plugins/catalog-backend-module-github/src/lib/defaultTransformers.d.ts > dist-types/plugins/catalog-backend-module-github/src/lib/github.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/plugins/catalog-backend-module-github/src/lib/defaultTransformers.d.ts`
   - `dist-types/plugins/catalog-backend-module-github/src/lib/github.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
 
-### Cycle #98
+### C120
 
-- **Cycle path:** `dist-types/plugins/catalog-backend-module-gitlab/src/lib/index.d.ts > dist-types/plugins/catalog-backend-module-gitlab/src/providers/config.d.ts`
-- **Modules (packages):** `plugins/catalog-backend-module-gitlab`
-- **File paths:**
+- **Signature:** `dist-types/plugins/catalog-backend-module-gitlab/src/lib/index.d.ts > dist-types/plugins/catalog-backend-module-gitlab/src/providers/config.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/plugins/catalog-backend-module-gitlab/src/lib/index.d.ts`
   - `dist-types/plugins/catalog-backend-module-gitlab/src/providers/config.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
 
-### Cycle #101
+### C121
 
-- **Cycle path:** `dist-types/plugins/home/src/api/VisitsApi.d.ts > dist-types/plugins/home/src/api/VisitsStorageApi.d.ts`
-- **Modules (packages):** `plugins/home`
-- **File paths:**
+- **Signature:** `dist-types/plugins/home/src/api/VisitsApi.d.ts > dist-types/plugins/home/src/api/VisitsStorageApi.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/plugins/home/src/api/VisitsApi.d.ts`
   - `dist-types/plugins/home/src/api/VisitsStorageApi.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
 
-### Cycle #103
+### C122
 
-- **Cycle path:** `dist-types/plugins/notifications-node/src/service/DefaultNotificationService.d.ts > dist-types/plugins/notifications-node/src/service/NotificationService.d.ts`
-- **Modules (packages):** `plugins/notifications-node`
-- **File paths:**
+- **Signature:** `dist-types/plugins/notifications-node/src/service/DefaultNotificationService.d.ts > dist-types/plugins/notifications-node/src/service/NotificationService.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/plugins/notifications-node/src/service/DefaultNotificationService.d.ts`
   - `dist-types/plugins/notifications-node/src/service/NotificationService.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
 
-### Cycle #107
+### C123
 
-- **Cycle path:** `dist-types/plugins/scaffolder-node/src/alpha/index.d.ts > dist-types/plugins/scaffolder-node/src/tasks/alpha.d.ts`
-- **Modules (packages):** `plugins/scaffolder-node`
-- **File paths:**
+- **Signature:** `dist-types/plugins/scaffolder-node/src/alpha/index.d.ts > dist-types/plugins/scaffolder-node/src/tasks/alpha.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/plugins/scaffolder-node/src/alpha/index.d.ts`
   - `dist-types/plugins/scaffolder-node/src/tasks/alpha.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
 
-### Cycle #108
+### C124
 
-- **Cycle path:** `dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngine.d.ts > dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngineIndexer.d.ts > dist-types/plugins/search-backend-module-pg/src/database/index.d.ts > dist-types/plugins/search-backend-module-pg/src/database/DatabaseDocumentStore.d.ts > dist-types/plugins/search-backend-module-pg/src/database/types.d.ts > dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/index.d.ts`
-- **Modules (packages):** `plugins/search-backend-module-pg`
-- **File paths:**
+- **Signature:** `dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngine.d.ts > dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngineIndexer.d.ts > dist-types/plugins/search-backend-module-pg/src/database/index.d.ts > dist-types/plugins/search-backend-module-pg/src/database/DatabaseDocumentStore.d.ts > dist-types/plugins/search-backend-module-pg/src/database/types.d.ts > dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/index.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngine.d.ts`
   - `dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngineIndexer.d.ts`
   - `dist-types/plugins/search-backend-module-pg/src/database/index.d.ts`
   - `dist-types/plugins/search-backend-module-pg/src/database/DatabaseDocumentStore.d.ts`
   - `dist-types/plugins/search-backend-module-pg/src/database/types.d.ts`
   - `dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/index.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
 
-### Cycle #109
+### C125
 
-- **Cycle path:** `dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.Autocomplete.d.ts > dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.d.ts`
-- **Modules (packages):** `plugins/search-react`
-- **File paths:**
+- **Signature:** `dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.Autocomplete.d.ts > dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.d.ts`
+- **Finding:** G1
+- **Owner:** @backstage/framework-maintainers
+- **Owner source:** CODEOWNERS:/packages
+- **Modules:** 
+- **Proposed contract boundary:** import restructuring (dist-types echo)
+- **Remediation status:** pending
+- **Cycle path:**
   - `dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.Autocomplete.d.ts`
   - `dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.d.ts`
-- **Proposed resolution strategy:** import restructuring
-- **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.

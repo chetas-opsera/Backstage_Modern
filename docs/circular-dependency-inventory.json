@@ -1,0 +1,2764 @@
+{
+  "schema": "1",
+  "generatedAt": "2026-12-10T00:00:00.000Z",
+  "tool": "madge",
+  "toolVersion": "^8.0.0",
+  "config": {
+    "fileExtensions": [
+      "ts",
+      "tsx",
+      "js",
+      "jsx"
+    ],
+    "skipTypeImports": true,
+    "tsConfig": "./tsconfig.json"
+  },
+  "cycles": [
+    {
+      "id": "C001",
+      "path": [
+        "packages/frontend-plugin-api/src/analytics/Tracker.ts",
+        "packages/frontend-plugin-api/src/analytics/index.ts",
+        "packages/frontend-plugin-api/src/analytics/useAnalytics.tsx"
+      ],
+      "signature": "packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C002",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/routing/index.ts",
+        "packages/frontend-internal/src/routing/OpaqueExternalRouteRef.ts",
+        "packages/frontend-plugin-api/src/index.ts",
+        "packages/frontend-plugin-api/src/analytics/index.ts",
+        "packages/frontend-plugin-api/src/analytics/useAnalytics.tsx",
+        "packages/frontend-plugin-api/src/analytics/Tracker.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/routing/index.ts > packages/frontend-internal/src/routing/OpaqueExternalRouteRef.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C003",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/routing/index.ts",
+        "packages/frontend-internal/src/routing/OpaqueRouteRef.ts",
+        "packages/frontend-plugin-api/src/index.ts",
+        "packages/frontend-plugin-api/src/analytics/index.ts",
+        "packages/frontend-plugin-api/src/analytics/useAnalytics.tsx",
+        "packages/frontend-plugin-api/src/analytics/Tracker.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/routing/index.ts > packages/frontend-internal/src/routing/OpaqueRouteRef.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C004",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/routing/index.ts",
+        "packages/frontend-internal/src/routing/OpaqueSubRouteRef.ts",
+        "packages/frontend-plugin-api/src/index.ts",
+        "packages/frontend-plugin-api/src/analytics/index.ts",
+        "packages/frontend-plugin-api/src/analytics/useAnalytics.tsx",
+        "packages/frontend-plugin-api/src/analytics/Tracker.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/routing/index.ts > packages/frontend-internal/src/routing/OpaqueSubRouteRef.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C005",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/index.ts",
+        "packages/frontend-plugin-api/src/analytics/index.ts",
+        "packages/frontend-plugin-api/src/analytics/useAnalytics.tsx",
+        "packages/frontend-plugin-api/src/analytics/Tracker.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C006",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C007",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C008",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C009",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C010",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C011",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/PluginHeaderActionsApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/PluginHeaderActionsApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C012",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C013",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/ExternalRouteRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/ExternalRouteRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C014",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/RouteRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouteRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C015",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/RouterLink.tsx"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C016",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/RouterLink.tsx",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C017",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/RouterLink.tsx",
+        "packages/frontend-plugin-api/src/routing/AppHistoryApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/AppHistoryApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C018",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/RouterLink.tsx",
+        "packages/frontend-plugin-api/src/routing/RoutingProvider.tsx",
+        "packages/frontend-plugin-api/src/routing/useAppHref.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppHref.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C019",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/RouterLink.tsx",
+        "packages/frontend-plugin-api/src/routing/RoutingProvider.tsx",
+        "packages/frontend-plugin-api/src/routing/useAppHref.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppHref.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C020",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/RouterLink.tsx",
+        "packages/frontend-plugin-api/src/routing/RoutingProvider.tsx",
+        "packages/frontend-plugin-api/src/routing/useAppHref.ts",
+        "packages/frontend-plugin-api/src/routing/reactRouterContext.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppHref.ts > packages/frontend-plugin-api/src/routing/reactRouterContext.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C021",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/RouterLink.tsx",
+        "packages/frontend-plugin-api/src/routing/RoutingProvider.tsx",
+        "packages/frontend-plugin-api/src/routing/useAppNavigate.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppNavigate.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C022",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/RouterLink.tsx",
+        "packages/frontend-plugin-api/src/routing/RoutingProvider.tsx",
+        "packages/frontend-plugin-api/src/routing/useAppNavigate.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/RouterLink.tsx > packages/frontend-plugin-api/src/routing/RoutingProvider.tsx > packages/frontend-plugin-api/src/routing/useAppNavigate.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C023",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/SubRouteRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/SubRouteRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C024",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/useAppLocation.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useAppLocation.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C025",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/useAppLocation.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useAppLocation.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C026",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/useRouteRef.tsx"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useRouteRef.tsx",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C027",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/useRouteRef.tsx",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useRouteRef.tsx > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C028",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/useRouteRefParams.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useRouteRefParams.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C029",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts",
+        "packages/frontend-plugin-api/src/routing/index.ts",
+        "packages/frontend-plugin-api/src/routing/useRouteRefParams.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/definitions/RouteResolutionApi.ts > packages/frontend-plugin-api/src/routing/index.ts > packages/frontend-plugin-api/src/routing/useRouteRefParams.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C030",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C031",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C032",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/DefaultSwappableComponents.tsx",
+        "packages/frontend-plugin-api/src/components/createSwappableComponent.tsx"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/DefaultSwappableComponents.tsx > packages/frontend-plugin-api/src/components/createSwappableComponent.tsx",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C033",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/DefaultSwappableComponents.tsx",
+        "packages/frontend-plugin-api/src/components/createSwappableComponent.tsx",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/DefaultSwappableComponents.tsx > packages/frontend-plugin-api/src/components/createSwappableComponent.tsx > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C034",
+      "path": [
+        "packages/core-plugin-api/src/analytics/Tracker.ts",
+        "packages/core-plugin-api/src/apis/index.ts",
+        "packages/core-plugin-api/src/apis/definitions/index.ts",
+        "packages/core-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/index.ts",
+        "packages/frontend-plugin-api/src/analytics/index.ts",
+        "packages/frontend-plugin-api/src/analytics/useAnalytics.tsx",
+        "packages/frontend-plugin-api/src/analytics/Tracker.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx"
+      ],
+      "signature": "packages/core-plugin-api/src/analytics/Tracker.ts > packages/core-plugin-api/src/apis/index.ts > packages/core-plugin-api/src/apis/definitions/index.ts > packages/core-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts > packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+      "modules": [
+        "packages/core-plugin-api",
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C035",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/analytics/index.ts",
+        "packages/frontend-plugin-api/src/analytics/useAnalytics.tsx",
+        "packages/frontend-plugin-api/src/analytics/Tracker.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C036",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/apis/definitions/PluginWrapperApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/apis/definitions/PluginWrapperApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C037",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C038",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorApiBoundary.tsx",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorApiBoundary.tsx > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C039",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/coreExtensionData.ts",
+        "packages/frontend-plugin-api/src/translation/TranslationRef.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/coreExtensionData.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts > packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C040",
+      "path": [
+        "packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts",
+        "packages/frontend-plugin-api/src/translation/index.ts",
+        "packages/frontend-plugin-api/src/translation/TranslationMessages.ts",
+        "packages/frontend-plugin-api/src/translation/TranslationRef.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/TranslationMessages.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C041",
+      "path": [
+        "packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts",
+        "packages/frontend-plugin-api/src/translation/index.ts",
+        "packages/frontend-plugin-api/src/translation/TranslationRef.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C042",
+      "path": [
+        "packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts",
+        "packages/frontend-plugin-api/src/translation/index.ts",
+        "packages/frontend-plugin-api/src/translation/TranslationResource.ts",
+        "packages/frontend-plugin-api/src/translation/TranslationRef.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/TranslationResource.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C043",
+      "path": [
+        "packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts",
+        "packages/frontend-plugin-api/src/translation/index.ts",
+        "packages/frontend-plugin-api/src/translation/useTranslationRef.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/useTranslationRef.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C044",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/coreExtensionData.ts",
+        "packages/frontend-plugin-api/src/translation/TranslationRef.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts",
+        "packages/frontend-plugin-api/src/translation/index.ts",
+        "packages/frontend-plugin-api/src/translation/useTranslationRef.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/coreExtensionData.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts > packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/useTranslationRef.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C045",
+      "path": [
+        "packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts",
+        "packages/frontend-plugin-api/src/translation/index.ts",
+        "packages/frontend-plugin-api/src/translation/useTranslationRef.ts",
+        "packages/frontend-plugin-api/src/translation/TranslationRef.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/apis/definitions/TranslationApi.ts > packages/frontend-plugin-api/src/translation/index.ts > packages/frontend-plugin-api/src/translation/useTranslationRef.ts > packages/frontend-plugin-api/src/translation/TranslationRef.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C046",
+      "path": [
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C047",
+      "path": [
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C048",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionInput.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createExtensionInput.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C049",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C050",
+      "path": [
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts",
+        "packages/frontend-plugin-api/src/wiring/types.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C051",
+      "path": [
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts",
+        "packages/frontend-plugin-api/src/wiring/types.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendModule.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C052",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts",
+        "packages/frontend-plugin-api/src/wiring/types.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendModule.ts",
+        "packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C053",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts",
+        "packages/frontend-plugin-api/src/wiring/types.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendModule.ts",
+        "packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C054",
+      "path": [
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts",
+        "packages/frontend-plugin-api/src/wiring/types.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendModule.ts",
+        "packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C055",
+      "path": [
+        "packages/frontend-plugin-api/src/wiring/createFrontendModule.ts",
+        "packages/frontend-plugin-api/src/wiring/types.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/wiring/createFrontendModule.ts > packages/frontend-plugin-api/src/wiring/types.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C056",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts",
+        "packages/frontend-plugin-api/src/wiring/types.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C057",
+      "path": [
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts",
+        "packages/frontend-plugin-api/src/wiring/types.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts",
+        "packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts > packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C058",
+      "path": [
+        "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx",
+        "packages/frontend-plugin-api/src/components/index.ts",
+        "packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx",
+        "packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx",
+        "packages/frontend-plugin-api/src/wiring/index.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts",
+        "packages/frontend-plugin-api/src/wiring/types.ts",
+        "packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/blueprints/PageBlueprint.tsx > packages/frontend-plugin-api/src/components/index.ts > packages/frontend-plugin-api/src/components/ExtensionBoundary.tsx > packages/frontend-plugin-api/src/components/ErrorDisplayBoundary.tsx > packages/frontend-plugin-api/src/wiring/index.ts > packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.ts > packages/frontend-plugin-api/src/wiring/types.ts > packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C059",
+      "path": [
+        "packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts",
+        "packages/frontend-plugin-api/src/wiring/types.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/wiring/createFrontendPlugin.ts > packages/frontend-plugin-api/src/wiring/types.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C060",
+      "path": [
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts"
+      ],
+      "signature": "packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+      "modules": [
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C061",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/wiring/resolveInputOverrides.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/wiring/resolveInputOverrides.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C062",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+        "packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts",
+        "packages/frontend-plugin-api/src/wiring/resolveInputOverrides.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts > packages/frontend-plugin-api/src/wiring/createExtension.ts > packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.ts > packages/frontend-plugin-api/src/wiring/resolveInputOverrides.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C063",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalExtensionInput.ts",
+        "packages/frontend-plugin-api/src/index.ts",
+        "packages/frontend-plugin-api/src/analytics/index.ts",
+        "packages/frontend-plugin-api/src/analytics/useAnalytics.tsx",
+        "packages/frontend-plugin-api/src/analytics/Tracker.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalExtensionInput.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C064",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalFrontendPlugin.ts",
+        "packages/frontend-plugin-api/src/index.ts",
+        "packages/frontend-plugin-api/src/analytics/index.ts",
+        "packages/frontend-plugin-api/src/analytics/useAnalytics.tsx",
+        "packages/frontend-plugin-api/src/analytics/Tracker.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalFrontendPlugin.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C065",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/InternalSwappableComponentRef.ts",
+        "packages/frontend-plugin-api/src/index.ts",
+        "packages/frontend-plugin-api/src/analytics/index.ts",
+        "packages/frontend-plugin-api/src/analytics/useAnalytics.tsx",
+        "packages/frontend-plugin-api/src/analytics/Tracker.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/InternalSwappableComponentRef.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C066",
+      "path": [
+        "packages/frontend-internal/src/index.ts",
+        "packages/frontend-internal/src/wiring/index.ts",
+        "packages/frontend-internal/src/wiring/createExtensionDataContainer.ts",
+        "packages/frontend-plugin-api/src/index.ts",
+        "packages/frontend-plugin-api/src/analytics/index.ts",
+        "packages/frontend-plugin-api/src/analytics/useAnalytics.tsx",
+        "packages/frontend-plugin-api/src/analytics/Tracker.ts",
+        "packages/frontend-plugin-api/src/apis/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/index.ts",
+        "packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts",
+        "packages/frontend-plugin-api/src/apis/system/index.ts",
+        "packages/frontend-plugin-api/src/apis/system/ApiRef.ts"
+      ],
+      "signature": "packages/frontend-internal/src/index.ts > packages/frontend-internal/src/wiring/index.ts > packages/frontend-internal/src/wiring/createExtensionDataContainer.ts > packages/frontend-plugin-api/src/index.ts > packages/frontend-plugin-api/src/analytics/index.ts > packages/frontend-plugin-api/src/analytics/useAnalytics.tsx > packages/frontend-plugin-api/src/analytics/Tracker.ts > packages/frontend-plugin-api/src/apis/index.ts > packages/frontend-plugin-api/src/apis/definitions/index.ts > packages/frontend-plugin-api/src/apis/definitions/AlertApi.ts > packages/frontend-plugin-api/src/apis/system/index.ts > packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "modules": [
+        "packages/frontend-internal",
+        "packages/frontend-plugin-api"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C067",
+      "path": [
+        "packages/integration/src/azureBlobStorage/DefaultAzureCredentialsProvider.ts",
+        "packages/integration/src/registry.ts",
+        "packages/integration/src/azureBlobStorage/index.ts"
+      ],
+      "signature": "packages/integration/src/azureBlobStorage/DefaultAzureCredentialsProvider.ts > packages/integration/src/registry.ts > packages/integration/src/azureBlobStorage/index.ts",
+      "modules": [
+        "packages/integration"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C068",
+      "path": [
+        "packages/cli-internal/src/InternalCliModule.ts",
+        "packages/cli-node/src/index.ts",
+        "packages/cli-node/src/cli-module/index.ts",
+        "packages/cli-node/src/cli-module/createCliModule.ts",
+        "packages/cli-internal/src/index.ts"
+      ],
+      "signature": "packages/cli-internal/src/InternalCliModule.ts > packages/cli-node/src/index.ts > packages/cli-node/src/cli-module/index.ts > packages/cli-node/src/cli-module/createCliModule.ts > packages/cli-internal/src/index.ts",
+      "modules": [
+        "packages/cli-internal",
+        "packages/cli-node"
+      ],
+      "owner": "@backstage/tooling-maintainers",
+      "ownerSource": "CODEOWNERS:/packages/cli-node",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C069",
+      "path": [
+        "packages/cli-internal/src/InternalCommandNode.ts",
+        "packages/cli-node/src/index.ts",
+        "packages/cli-node/src/cli-module/index.ts",
+        "packages/cli-node/src/cli-module/createCliModule.ts",
+        "packages/cli-internal/src/index.ts"
+      ],
+      "signature": "packages/cli-internal/src/InternalCommandNode.ts > packages/cli-node/src/index.ts > packages/cli-node/src/cli-module/index.ts > packages/cli-node/src/cli-module/createCliModule.ts > packages/cli-internal/src/index.ts",
+      "modules": [
+        "packages/cli-internal",
+        "packages/cli-node"
+      ],
+      "owner": "@backstage/tooling-maintainers",
+      "ownerSource": "CODEOWNERS:/packages/cli-node",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C070",
+      "path": [
+        "packages/scaffolder-internal/src/index.ts",
+        "packages/scaffolder-internal/src/wiring/index.ts",
+        "packages/scaffolder-internal/src/wiring/InternalFormDecorator.ts",
+        "plugins/scaffolder-react/src/alpha.ts",
+        "plugins/scaffolder-react/src/next/index.ts",
+        "plugins/scaffolder-react/src/next/blueprints/index.ts",
+        "plugins/scaffolder-react/src/next/blueprints/FormDecoratorBlueprint.tsx",
+        "plugins/scaffolder-react/src/next/extensions/index.ts",
+        "plugins/scaffolder-react/src/next/extensions/createScaffolderFormDecorator.ts"
+      ],
+      "signature": "packages/scaffolder-internal/src/index.ts > packages/scaffolder-internal/src/wiring/index.ts > packages/scaffolder-internal/src/wiring/InternalFormDecorator.ts > plugins/scaffolder-react/src/alpha.ts > plugins/scaffolder-react/src/next/index.ts > plugins/scaffolder-react/src/next/blueprints/index.ts > plugins/scaffolder-react/src/next/blueprints/FormDecoratorBlueprint.tsx > plugins/scaffolder-react/src/next/extensions/index.ts > plugins/scaffolder-react/src/next/extensions/createScaffolderFormDecorator.ts",
+      "modules": [
+        "packages/scaffolder-internal",
+        "plugins/scaffolder-react"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C071",
+      "path": [
+        "packages/scaffolder-internal/src/index.ts",
+        "packages/scaffolder-internal/src/wiring/index.ts",
+        "packages/scaffolder-internal/src/wiring/InternalFormField.ts",
+        "plugins/scaffolder-react/src/alpha.ts",
+        "plugins/scaffolder-react/src/next/index.ts",
+        "plugins/scaffolder-react/src/next/blueprints/index.ts",
+        "plugins/scaffolder-react/src/next/blueprints/FormDecoratorBlueprint.tsx",
+        "plugins/scaffolder-react/src/next/extensions/index.ts",
+        "plugins/scaffolder-react/src/next/extensions/createScaffolderFormDecorator.ts"
+      ],
+      "signature": "packages/scaffolder-internal/src/index.ts > packages/scaffolder-internal/src/wiring/index.ts > packages/scaffolder-internal/src/wiring/InternalFormField.ts > plugins/scaffolder-react/src/alpha.ts > plugins/scaffolder-react/src/next/index.ts > plugins/scaffolder-react/src/next/blueprints/index.ts > plugins/scaffolder-react/src/next/blueprints/FormDecoratorBlueprint.tsx > plugins/scaffolder-react/src/next/extensions/index.ts > plugins/scaffolder-react/src/next/extensions/createScaffolderFormDecorator.ts",
+      "modules": [
+        "packages/scaffolder-internal",
+        "plugins/scaffolder-react"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C072",
+      "path": [
+        "plugins/scaffolder-react/src/next/components/Stepper/createAsyncValidators.ts",
+        "plugins/scaffolder-react/src/next/components/Stepper/utils.ts"
+      ],
+      "signature": "plugins/scaffolder-react/src/next/components/Stepper/createAsyncValidators.ts > plugins/scaffolder-react/src/next/components/Stepper/utils.ts",
+      "modules": [
+        "plugins/scaffolder-react"
+      ],
+      "owner": "@backstage/scaffolder-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/scaffolder-react",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C073",
+      "path": [
+        "plugins/catalog/src/apis/EntityPresentationApi/DefaultEntityPresentationApi.ts",
+        "plugins/catalog/src/apis/EntityPresentationApi/defaults.tsx"
+      ],
+      "signature": "plugins/catalog/src/apis/EntityPresentationApi/DefaultEntityPresentationApi.ts > plugins/catalog/src/apis/EntityPresentationApi/defaults.tsx",
+      "modules": [
+        "plugins/catalog"
+      ],
+      "owner": "@backstage/catalog-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/catalog-react",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C074",
+      "path": [
+        "packages/core-compat-api/src/collectEntityPageContents.ts",
+        "plugins/catalog-react/src/alpha/index.ts",
+        "plugins/catalog-react/src/alpha/converters/index.ts",
+        "plugins/catalog-react/src/alpha/converters/convertLegacyEntityCardExtension.tsx",
+        "packages/core-compat-api/src/index.ts",
+        "packages/core-compat-api/src/convertLegacyApp.ts",
+        "packages/core-compat-api/src/collectLegacyRoutes.tsx"
+      ],
+      "signature": "packages/core-compat-api/src/collectEntityPageContents.ts > plugins/catalog-react/src/alpha/index.ts > plugins/catalog-react/src/alpha/converters/index.ts > plugins/catalog-react/src/alpha/converters/convertLegacyEntityCardExtension.tsx > packages/core-compat-api/src/index.ts > packages/core-compat-api/src/convertLegacyApp.ts > packages/core-compat-api/src/collectLegacyRoutes.tsx",
+      "modules": [
+        "packages/core-compat-api",
+        "plugins/catalog-react"
+      ],
+      "owner": "@backstage/catalog-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/catalog-react",
+      "findingId": "G1",
+      "proposedContractBoundary": "dependency inversion",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C075",
+      "path": [
+        "plugins/search-react/src/components/SearchFilter/SearchFilter.Autocomplete.tsx",
+        "plugins/search-react/src/components/SearchFilter/SearchFilter.tsx"
+      ],
+      "signature": "plugins/search-react/src/components/SearchFilter/SearchFilter.Autocomplete.tsx > plugins/search-react/src/components/SearchFilter/SearchFilter.tsx",
+      "modules": [
+        "plugins/search-react"
+      ],
+      "owner": "@backstage/search-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/search",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C076",
+      "path": [
+        "plugins/catalog-backend-module-github/src/lib/defaultTransformers.ts",
+        "plugins/catalog-backend-module-github/src/lib/github.ts"
+      ],
+      "signature": "plugins/catalog-backend-module-github/src/lib/defaultTransformers.ts > plugins/catalog-backend-module-github/src/lib/github.ts",
+      "modules": [
+        "plugins/catalog-backend-module-github"
+      ],
+      "owner": "@backstage/catalog-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/catalog-react",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C077",
+      "path": [
+        "plugins/catalog-backend-module-gitlab/src/lib/index.ts",
+        "plugins/catalog-backend-module-gitlab/src/providers/config.ts"
+      ],
+      "signature": "plugins/catalog-backend-module-gitlab/src/lib/index.ts > plugins/catalog-backend-module-gitlab/src/providers/config.ts",
+      "modules": [
+        "plugins/catalog-backend-module-gitlab"
+      ],
+      "owner": "@backstage/catalog-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/catalog-react",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C078",
+      "path": [
+        "plugins/catalog-import/src/alpha.tsx",
+        "plugins/catalog-import/src/components/DefaultImportPage/DefaultImportPage.tsx",
+        "plugins/catalog-import/src/components/ImportStepper/index.ts",
+        "plugins/catalog-import/src/components/ImportStepper/ImportStepper.tsx"
+      ],
+      "signature": "plugins/catalog-import/src/alpha.tsx > plugins/catalog-import/src/components/DefaultImportPage/DefaultImportPage.tsx > plugins/catalog-import/src/components/ImportStepper/index.ts > plugins/catalog-import/src/components/ImportStepper/ImportStepper.tsx",
+      "modules": [
+        "plugins/catalog-import"
+      ],
+      "owner": "@backstage/catalog-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/catalog-react",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C079",
+      "path": [
+        "plugins/catalog-import/src/alpha.tsx",
+        "plugins/catalog-import/src/components/DefaultImportPage/DefaultImportPage.tsx",
+        "plugins/catalog-import/src/components/ImportStepper/index.ts",
+        "plugins/catalog-import/src/components/ImportStepper/ImportStepper.tsx",
+        "plugins/catalog-import/src/components/ImportStepper/defaults.tsx"
+      ],
+      "signature": "plugins/catalog-import/src/alpha.tsx > plugins/catalog-import/src/components/DefaultImportPage/DefaultImportPage.tsx > plugins/catalog-import/src/components/ImportStepper/index.ts > plugins/catalog-import/src/components/ImportStepper/ImportStepper.tsx > plugins/catalog-import/src/components/ImportStepper/defaults.tsx",
+      "modules": [
+        "plugins/catalog-import"
+      ],
+      "owner": "@backstage/catalog-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/catalog-react",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C080",
+      "path": [
+        "plugins/notifications-node/src/service/DefaultNotificationService.ts",
+        "plugins/notifications-node/src/service/NotificationService.ts"
+      ],
+      "signature": "plugins/notifications-node/src/service/DefaultNotificationService.ts > plugins/notifications-node/src/service/NotificationService.ts",
+      "modules": [
+        "plugins/notifications-node"
+      ],
+      "owner": "@backstage/notifications-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/notifications-node",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C081",
+      "path": [
+        "plugins/scaffolder-node/src/actions/createTemplateAction.ts",
+        "plugins/scaffolder-node/src/actions/types.ts",
+        "plugins/scaffolder-node/src/alpha/index.ts",
+        "plugins/scaffolder-node/src/index.ts",
+        "plugins/scaffolder-node/src/actions/index.ts"
+      ],
+      "signature": "plugins/scaffolder-node/src/actions/createTemplateAction.ts > plugins/scaffolder-node/src/actions/types.ts > plugins/scaffolder-node/src/alpha/index.ts > plugins/scaffolder-node/src/index.ts > plugins/scaffolder-node/src/actions/index.ts",
+      "modules": [
+        "plugins/scaffolder-node"
+      ],
+      "owner": "@backstage/scaffolder-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/scaffolder-react",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C082",
+      "path": [
+        "plugins/scaffolder-node/src/alpha/index.ts",
+        "plugins/scaffolder-node/src/tasks/alpha.ts"
+      ],
+      "signature": "plugins/scaffolder-node/src/alpha/index.ts > plugins/scaffolder-node/src/tasks/alpha.ts",
+      "modules": [
+        "plugins/scaffolder-node"
+      ],
+      "owner": "@backstage/scaffolder-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/scaffolder-react",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C083",
+      "path": [
+        "plugins/scaffolder-node/src/actions/createTemplateAction.ts",
+        "plugins/scaffolder-node/src/actions/util.ts"
+      ],
+      "signature": "plugins/scaffolder-node/src/actions/createTemplateAction.ts > plugins/scaffolder-node/src/actions/util.ts",
+      "modules": [
+        "plugins/scaffolder-node"
+      ],
+      "owner": "@backstage/scaffolder-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/scaffolder-react",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C084",
+      "path": [
+        "docs-ui/src/components/CodeBlock/client.tsx",
+        "docs-ui/src/components/CodeBlock/index.tsx"
+      ],
+      "signature": "docs-ui/src/components/CodeBlock/client.tsx > docs-ui/src/components/CodeBlock/index.tsx",
+      "modules": [],
+      "owner": "@backstage/maintainers",
+      "ownerSource": "CODEOWNERS:*",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C085",
+      "path": [
+        "plugins/search/src/components/HomePageComponent/HomePageSearchBar.tsx",
+        "plugins/search/src/components/util.ts",
+        "plugins/search/src/plugin.ts",
+        "plugins/search/src/components/HomePageComponent/index.ts"
+      ],
+      "signature": "plugins/search/src/components/HomePageComponent/HomePageSearchBar.tsx > plugins/search/src/components/util.ts > plugins/search/src/plugin.ts > plugins/search/src/components/HomePageComponent/index.ts",
+      "modules": [
+        "plugins/search"
+      ],
+      "owner": "@backstage/search-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/search",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C086",
+      "path": [
+        "plugins/search/src/components/SearchModal/SearchModal.tsx",
+        "plugins/search/src/plugin.ts",
+        "plugins/search/src/components/SidebarSearchModal/index.ts",
+        "plugins/search/src/components/SidebarSearchModal/SidebarSearchModal.tsx",
+        "plugins/search/src/components/SearchModal/index.tsx"
+      ],
+      "signature": "plugins/search/src/components/SearchModal/SearchModal.tsx > plugins/search/src/plugin.ts > plugins/search/src/components/SidebarSearchModal/index.ts > plugins/search/src/components/SidebarSearchModal/SidebarSearchModal.tsx > plugins/search/src/components/SearchModal/index.tsx",
+      "modules": [
+        "plugins/search"
+      ],
+      "owner": "@backstage/search-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/search",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C087",
+      "path": [
+        "plugins/techdocs/src/EntityPageDocs.tsx",
+        "plugins/techdocs/src/plugin.ts",
+        "plugins/techdocs/src/Router.tsx"
+      ],
+      "signature": "plugins/techdocs/src/EntityPageDocs.tsx > plugins/techdocs/src/plugin.ts > plugins/techdocs/src/Router.tsx",
+      "modules": [
+        "plugins/techdocs"
+      ],
+      "owner": "@backstage/techdocs-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/techdocs",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C088",
+      "path": [
+        "plugins/techdocs/src/home/components/DefaultTechDocsHome.tsx",
+        "plugins/techdocs/src/home/components/TechDocsIndexPage.tsx"
+      ],
+      "signature": "plugins/techdocs/src/home/components/DefaultTechDocsHome.tsx > plugins/techdocs/src/home/components/TechDocsIndexPage.tsx",
+      "modules": [
+        "plugins/techdocs"
+      ],
+      "owner": "@backstage/techdocs-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/techdocs",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C089",
+      "path": [
+        "plugins/techdocs-module-addons-contrib/src/ReportIssue/ReportIssue.tsx",
+        "plugins/techdocs-module-addons-contrib/src/ReportIssue/ReportIssueContent.tsx"
+      ],
+      "signature": "plugins/techdocs-module-addons-contrib/src/ReportIssue/ReportIssue.tsx > plugins/techdocs-module-addons-contrib/src/ReportIssue/ReportIssueContent.tsx",
+      "modules": [
+        "plugins/techdocs-module-addons-contrib"
+      ],
+      "owner": "@backstage/techdocs-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/techdocs",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C090",
+      "path": [
+        "plugins/devtools/src/components/DefaultDevToolsPage/DefaultDevToolsPage.tsx",
+        "plugins/devtools/src/components/DevToolsPage/index.ts",
+        "plugins/devtools/src/components/DevToolsPage/DevToolsPage.tsx",
+        "plugins/devtools/src/components/DefaultDevToolsPage/index.ts"
+      ],
+      "signature": "plugins/devtools/src/components/DefaultDevToolsPage/DefaultDevToolsPage.tsx > plugins/devtools/src/components/DevToolsPage/index.ts > plugins/devtools/src/components/DevToolsPage/DevToolsPage.tsx > plugins/devtools/src/components/DefaultDevToolsPage/index.ts",
+      "modules": [
+        "plugins/devtools"
+      ],
+      "owner": "@backstage/maintainers",
+      "ownerSource": "CODEOWNERS:*",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C091",
+      "path": [
+        "plugins/home/src/api/VisitsApi.ts",
+        "plugins/home/src/api/VisitsStorageApi.ts"
+      ],
+      "signature": "plugins/home/src/api/VisitsApi.ts > plugins/home/src/api/VisitsStorageApi.ts",
+      "modules": [
+        "plugins/home"
+      ],
+      "owner": "@backstage/home-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/home",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C092",
+      "path": [
+        "plugins/home/src/homePageComponents/VisitedByType/Content.tsx",
+        "plugins/home/src/homePageComponents/VisitedByType/Context.tsx"
+      ],
+      "signature": "plugins/home/src/homePageComponents/VisitedByType/Content.tsx > plugins/home/src/homePageComponents/VisitedByType/Context.tsx",
+      "modules": [
+        "plugins/home"
+      ],
+      "owner": "@backstage/home-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/home",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C093",
+      "path": [
+        "plugins/home/src/homePageComponents/VisitedByType/Content.tsx",
+        "plugins/home/src/homePageComponents/VisitedByType/VisitedByType.tsx",
+        "plugins/home/src/homePageComponents/VisitedByType/Context.tsx"
+      ],
+      "signature": "plugins/home/src/homePageComponents/VisitedByType/Content.tsx > plugins/home/src/homePageComponents/VisitedByType/VisitedByType.tsx > plugins/home/src/homePageComponents/VisitedByType/Context.tsx",
+      "modules": [
+        "plugins/home"
+      ],
+      "owner": "@backstage/home-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/home",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C094",
+      "path": [
+        "packages/backend-dynamic-feature-service/src/features/features.ts",
+        "packages/backend-dynamic-feature-service/src/schemas/index.ts",
+        "packages/backend-dynamic-feature-service/src/schemas/frontend.ts",
+        "packages/backend-dynamic-feature-service/src/schemas/schemas.ts",
+        "packages/backend-dynamic-feature-service/src/features/index.ts"
+      ],
+      "signature": "packages/backend-dynamic-feature-service/src/features/features.ts > packages/backend-dynamic-feature-service/src/schemas/index.ts > packages/backend-dynamic-feature-service/src/schemas/frontend.ts > packages/backend-dynamic-feature-service/src/schemas/schemas.ts > packages/backend-dynamic-feature-service/src/features/index.ts",
+      "modules": [
+        "packages/backend-dynamic-feature-service"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C095",
+      "path": [
+        "packages/backend-dynamic-feature-service/src/server/frontendRemotesServer.ts",
+        "packages/backend-dynamic-feature-service/src/server/router.ts"
+      ],
+      "signature": "packages/backend-dynamic-feature-service/src/server/frontendRemotesServer.ts > packages/backend-dynamic-feature-service/src/server/router.ts",
+      "modules": [
+        "packages/backend-dynamic-feature-service"
+      ],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C096",
+      "path": [
+        "plugins/auth-backend/src/identity/TokenFactory.ts",
+        "plugins/auth-backend/src/identity/issueUserToken.ts"
+      ],
+      "signature": "plugins/auth-backend/src/identity/TokenFactory.ts > plugins/auth-backend/src/identity/issueUserToken.ts",
+      "modules": [
+        "plugins/auth-backend"
+      ],
+      "owner": "@backstage/auth-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/auth",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C097",
+      "path": [
+        "packages/cli-node/src/pacman/PackageManager.ts",
+        "packages/cli-node/src/pacman/yarn/index.ts",
+        "packages/cli-node/src/pacman/yarn/Yarn.ts"
+      ],
+      "signature": "packages/cli-node/src/pacman/PackageManager.ts > packages/cli-node/src/pacman/yarn/index.ts > packages/cli-node/src/pacman/yarn/Yarn.ts",
+      "modules": [
+        "packages/cli-node"
+      ],
+      "owner": "@backstage/tooling-maintainers",
+      "ownerSource": "CODEOWNERS:/packages/cli-node",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C098",
+      "path": [
+        "plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngine.ts",
+        "plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngineIndexer.ts",
+        "plugins/search-backend-module-pg/src/database/index.ts",
+        "plugins/search-backend-module-pg/src/database/DatabaseDocumentStore.ts",
+        "plugins/search-backend-module-pg/src/database/types.ts",
+        "plugins/search-backend-module-pg/src/PgSearchEngine/index.ts"
+      ],
+      "signature": "plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngine.ts > plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngineIndexer.ts > plugins/search-backend-module-pg/src/database/index.ts > plugins/search-backend-module-pg/src/database/DatabaseDocumentStore.ts > plugins/search-backend-module-pg/src/database/types.ts > plugins/search-backend-module-pg/src/PgSearchEngine/index.ts",
+      "modules": [
+        "plugins/search-backend-module-pg"
+      ],
+      "owner": "@backstage/search-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/search",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C099",
+      "path": [
+        "plugins/catalog-backend-module-bitbucket-server/src/lib/BitbucketServerClient.ts",
+        "plugins/catalog-backend-module-bitbucket-server/src/lib/index.ts"
+      ],
+      "signature": "plugins/catalog-backend-module-bitbucket-server/src/lib/BitbucketServerClient.ts > plugins/catalog-backend-module-bitbucket-server/src/lib/index.ts",
+      "modules": [
+        "plugins/catalog-backend-module-bitbucket-server"
+      ],
+      "owner": "@backstage/catalog-maintainers",
+      "ownerSource": "CODEOWNERS:/plugins/catalog-react",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C100",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/TranslationMessages.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationMessages.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C101",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C102",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/TranslationResource.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationResource.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C103",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/useTranslationRef.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/useTranslationRef.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C104",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/useTranslationRef.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/TranslationApi.d.ts > dist-types/packages/frontend-plugin-api/src/translation/index.d.ts > dist-types/packages/frontend-plugin-api/src/translation/useTranslationRef.d.ts > dist-types/packages/frontend-plugin-api/src/translation/TranslationRef.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C105",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C106",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C107",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C108",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C109",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createFrontendModule.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendModule.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C110",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/wiring/createFrontendModule.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/wiring/createFrontendModule.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C111",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/routing/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/routing/useRouteRef.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/routing/index.d.ts > dist-types/packages/frontend-plugin-api/src/routing/useRouteRef.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C112",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C113",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/MakeSortedExtensionsMap.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/resolveExtensionDefinition.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C114",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtensionBlueprint.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createExtension.d.ts > dist-types/packages/frontend-plugin-api/src/apis/index.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C115",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/wiring/createFrontendPlugin.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/types.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C116",
+      "path": [
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.d.ts",
+        "dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts"
+      ],
+      "signature": "dist-types/packages/frontend-plugin-api/src/apis/definitions/AppTreeApi.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/index.d.ts > dist-types/packages/frontend-plugin-api/src/wiring/createFrontendFeatureLoader.d.ts > dist-types/packages/frontend-plugin-api/src/apis/definitions/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C117",
+      "path": [
+        "dist-types/packages/integration/src/azureBlobStorage/DefaultAzureCredentialsProvider.d.ts",
+        "dist-types/packages/integration/src/registry.d.ts",
+        "dist-types/packages/integration/src/azureBlobStorage/index.d.ts"
+      ],
+      "signature": "dist-types/packages/integration/src/azureBlobStorage/DefaultAzureCredentialsProvider.d.ts > dist-types/packages/integration/src/registry.d.ts > dist-types/packages/integration/src/azureBlobStorage/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C118",
+      "path": [
+        "dist-types/plugins/catalog-backend-module-bitbucket-server/src/lib/BitbucketServerClient.d.ts",
+        "dist-types/plugins/catalog-backend-module-bitbucket-server/src/lib/index.d.ts"
+      ],
+      "signature": "dist-types/plugins/catalog-backend-module-bitbucket-server/src/lib/BitbucketServerClient.d.ts > dist-types/plugins/catalog-backend-module-bitbucket-server/src/lib/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C119",
+      "path": [
+        "dist-types/plugins/catalog-backend-module-github/src/lib/defaultTransformers.d.ts",
+        "dist-types/plugins/catalog-backend-module-github/src/lib/github.d.ts"
+      ],
+      "signature": "dist-types/plugins/catalog-backend-module-github/src/lib/defaultTransformers.d.ts > dist-types/plugins/catalog-backend-module-github/src/lib/github.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C120",
+      "path": [
+        "dist-types/plugins/catalog-backend-module-gitlab/src/lib/index.d.ts",
+        "dist-types/plugins/catalog-backend-module-gitlab/src/providers/config.d.ts"
+      ],
+      "signature": "dist-types/plugins/catalog-backend-module-gitlab/src/lib/index.d.ts > dist-types/plugins/catalog-backend-module-gitlab/src/providers/config.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C121",
+      "path": [
+        "dist-types/plugins/home/src/api/VisitsApi.d.ts",
+        "dist-types/plugins/home/src/api/VisitsStorageApi.d.ts"
+      ],
+      "signature": "dist-types/plugins/home/src/api/VisitsApi.d.ts > dist-types/plugins/home/src/api/VisitsStorageApi.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C122",
+      "path": [
+        "dist-types/plugins/notifications-node/src/service/DefaultNotificationService.d.ts",
+        "dist-types/plugins/notifications-node/src/service/NotificationService.d.ts"
+      ],
+      "signature": "dist-types/plugins/notifications-node/src/service/DefaultNotificationService.d.ts > dist-types/plugins/notifications-node/src/service/NotificationService.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C123",
+      "path": [
+        "dist-types/plugins/scaffolder-node/src/alpha/index.d.ts",
+        "dist-types/plugins/scaffolder-node/src/tasks/alpha.d.ts"
+      ],
+      "signature": "dist-types/plugins/scaffolder-node/src/alpha/index.d.ts > dist-types/plugins/scaffolder-node/src/tasks/alpha.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C124",
+      "path": [
+        "dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngine.d.ts",
+        "dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngineIndexer.d.ts",
+        "dist-types/plugins/search-backend-module-pg/src/database/index.d.ts",
+        "dist-types/plugins/search-backend-module-pg/src/database/DatabaseDocumentStore.d.ts",
+        "dist-types/plugins/search-backend-module-pg/src/database/types.d.ts",
+        "dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/index.d.ts"
+      ],
+      "signature": "dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngine.d.ts > dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/PgSearchEngineIndexer.d.ts > dist-types/plugins/search-backend-module-pg/src/database/index.d.ts > dist-types/plugins/search-backend-module-pg/src/database/DatabaseDocumentStore.d.ts > dist-types/plugins/search-backend-module-pg/src/database/types.d.ts > dist-types/plugins/search-backend-module-pg/src/PgSearchEngine/index.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    },
+    {
+      "id": "C125",
+      "path": [
+        "dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.Autocomplete.d.ts",
+        "dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.d.ts"
+      ],
+      "signature": "dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.Autocomplete.d.ts > dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.d.ts",
+      "modules": [],
+      "owner": "@backstage/framework-maintainers",
+      "ownerSource": "CODEOWNERS:/packages",
+      "findingId": "G1",
+      "proposedContractBoundary": "import restructuring (dist-types echo)",
+      "remediationStatus": "pending"
+    }
+  ],
+  "layerViolations": [
+    {
+      "id": "LV1",
+      "sourceModule": "packages/core-plugin-api",
+      "targetModule": "packages/frontend-plugin-api",
+      "sourceSymbol": "Tracker",
+      "targetSymbol": "AnalyticsApi",
+      "sourceLayer": "old-frontend",
+      "targetLayer": "new-frontend",
+      "sourceFile": "packages/core-plugin-api/src/analytics/Tracker.ts",
+      "targetFile": "packages/frontend-plugin-api/src/analytics/index.ts",
+      "owner": "@backstage/framework-maintainers",
+      "remediationStatus": "pending",
+      "notes": "Old frontend system (core-plugin-api) imports analytics contract from new system (frontend-plugin-api); should use a shared abstraction."
+    },
+    {
+      "id": "LV2",
+      "sourceModule": "packages/frontend-plugin-api",
+      "targetModule": "packages/frontend-internal",
+      "sourceSymbol": "ApiRef",
+      "targetSymbol": "OpaqueApiRef",
+      "sourceLayer": "plugin-api",
+      "targetLayer": "app-internal",
+      "sourceFile": "packages/frontend-plugin-api/src/apis/system/ApiRef.ts",
+      "targetFile": "packages/frontend-internal/src/index.ts",
+      "owner": "@backstage/framework-maintainers",
+      "remediationStatus": "pending",
+      "notes": "Public plugin API layer imports opaque marker types from internal app layer; markers should be in a shared contract module."
+    },
+    {
+      "id": "LV3",
+      "sourceModule": "packages/frontend-plugin-api",
+      "targetModule": "packages/frontend-internal",
+      "sourceSymbol": "InternalExtensionDefinition",
+      "targetSymbol": "createExtension",
+      "sourceLayer": "app-internal",
+      "targetLayer": "plugin-api",
+      "sourceFile": "packages/frontend-internal/src/wiring/InternalExtensionDefinition.ts",
+      "targetFile": "packages/frontend-plugin-api/src/wiring/createExtension.ts",
+      "owner": "@backstage/framework-maintainers",
+      "remediationStatus": "pending",
+      "notes": "App-internal wiring layer imports from public plugin-api wiring layer, creating a bidirectional dependency across the internal/public boundary."
+    },
+    {
+      "id": "LV4",
+      "sourceModule": "plugins/catalog-react",
+      "targetModule": "packages/core-compat-api",
+      "sourceSymbol": "convertLegacyEntityCardExtension",
+      "targetSymbol": "collectEntityPageContents",
+      "sourceLayer": "frontend-plugin",
+      "targetLayer": "compat-layer",
+      "sourceFile": "plugins/catalog-react/src/alpha/converters/convertLegacyEntityCardExtension.tsx",
+      "targetFile": "packages/core-compat-api/src/collectEntityPageContents.ts",
+      "owner": "@backstage/catalog-maintainers",
+      "remediationStatus": "pending",
+      "notes": "Frontend plugin (catalog-react) depends on compatibility-layer package (core-compat-api), which in turn depends on catalog-react; circular across the compat boundary."
+    },
+    {
+      "id": "LV5",
+      "sourceModule": "packages/cli-node",
+      "targetModule": "packages/cli-internal",
+      "sourceSymbol": "createCliModule",
+      "targetSymbol": "InternalCliModule",
+      "sourceLayer": "tooling-node",
+      "targetLayer": "tooling-internal",
+      "sourceFile": "packages/cli-node/src/cli-module/createCliModule.ts",
+      "targetFile": "packages/cli-internal/src/InternalCliModule.ts",
+      "owner": "@backstage/tooling-maintainers",
+      "remediationStatus": "pending",
+      "notes": "CLI node contracts package imports from CLI internal package, violating the intended unidirectional dependency from internal to node."
+    }
+  ],
+  "helperFanInBaseline": [
+    {
+      "name": "filter",
+      "fanIn": 35,
+      "description": "Generic filter utility used by catalog model and frontend packages; high fan-in increases change amplification."
+    },
+    {
+      "name": "resolve",
+      "fanIn": 23,
+      "description": "Path/reference resolution helper imported across backend and frontend packages."
+    },
+    {
+      "name": "error",
+      "fanIn": 13,
+      "description": "Generic error helper imported by multiple plugin packages; coupling should be reduced via domain-specific error types."
+    },
+    {
+      "name": "warn",
+      "fanIn": 13,
+      "description": "Generic warning helper with the same coupling pattern as the error helper."
+    },
+    {
+      "name": "createRouter",
+      "fanIn": 9,
+      "description": "High-complexity router factory (Scaffolder 1,306 lines, Catalog ~1,000 lines) used as an integration point; fan-in baseline recorded before route-group extraction."
+    }
+  ]
+}
