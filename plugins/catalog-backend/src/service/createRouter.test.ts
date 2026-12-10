@@ -1860,6 +1860,209 @@ describe.each(databases.eachSupportedId())(
   },
 );
 
+describe('createRouter assembled integration', () => {
+  let orchestrator: jest.Mocked<CatalogProcessingOrchestrator>;
+  let locationAnalyzer: jest.Mocked<LocationAnalyzer>;
+  let refreshService: jest.Mocked<RefreshService>;
+  let app: express.Express | Server;
+
+  beforeEach(async () => {
+    orchestrator = { process: jest.fn() };
+    locationAnalyzer = { analyzeLocation: jest.fn() };
+    refreshService = { refresh: jest.fn() };
+
+    const router = await createRouter({
+      entitiesCatalog: {
+        entities: jest.fn(),
+        entitiesBatch: jest.fn(),
+        removeEntityByUid: jest.fn(),
+        entityAncestry: jest.fn(),
+        facets: jest.fn(),
+        queryEntities: jest.fn(),
+      },
+      locationService: {
+        getLocation: jest.fn(),
+        createLocation: jest.fn(),
+        listLocations: jest.fn(),
+        queryLocations: jest.fn(),
+        updateLocation: jest.fn(),
+        deleteLocation: jest.fn(),
+        getLocationByEntity: jest.fn(),
+      },
+      orchestrator,
+      refreshService,
+      locationAnalyzer,
+      logger: mockServices.logger.mock(),
+      config: new ConfigReader(undefined),
+      auth: mockServices.auth(),
+      httpAuth: mockServices.httpAuth(),
+      permissionsService: mockServices.permissions(),
+      auditor: mockServices.auditor.mock(),
+    });
+    router.use(middleware.error());
+    app = await wrapServer(express().use(router));
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe('POST /refresh', () => {
+    it('handles refresh through the assembled router', async () => {
+      refreshService.refresh.mockResolvedValue(undefined);
+
+      const response = await request(app)
+        .post('/refresh')
+        .set('Content-Type', 'application/json')
+        .send({ entityRef: 'component:default/my-service' });
+
+      expect(response.status).toBe(200);
+      expect(refreshService.refresh).toHaveBeenCalledWith({
+        entityRef: 'component:default/my-service',
+        credentials: mockCredentials.user(),
+      });
+    });
+
+    it('passes body authorizationToken to auth.authenticate', async () => {
+      refreshService.refresh.mockResolvedValue(undefined);
+
+      const response = await request(app)
+        .post('/refresh')
+        .set('Content-Type', 'application/json')
+        .send({
+          entityRef: 'component:default/my-service',
+          authorizationToken: mockCredentials.user.token('user:default/other'),
+        });
+
+      expect(response.status).toBe(200);
+      expect(refreshService.refresh).toHaveBeenCalledWith({
+        entityRef: 'component:default/my-service',
+        credentials: mockCredentials.user('user:default/other'),
+      });
+    });
+  });
+
+  describe('POST /analyze-location', () => {
+    it('returns analysis results through the assembled router', async () => {
+      const output = { existingEntityFiles: [], generateEntities: [] };
+      locationAnalyzer.analyzeLocation.mockResolvedValue(output as any);
+
+      const response = await request(app)
+        .post('/analyze-location')
+        .send({
+          location: { type: 'url', target: 'https://example.com/catalog-info.yaml' },
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual(output);
+    });
+
+    it('returns 400 for a malformed location URL', async () => {
+      const parseUrlError = new Error('parse-url error');
+      (parseUrlError as any).subject_url = 'not a url';
+      locationAnalyzer.analyzeLocation.mockRejectedValue(parseUrlError);
+
+      const response = await request(app)
+        .post('/analyze-location')
+        .send({ location: { type: 'url', target: 'not a url' } });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.message).toMatch(
+        /The given location.target is not a URL/,
+      );
+    });
+  });
+
+  describe('POST /validate-entity', () => {
+    it('returns 200 for a valid entity through the assembled router', async () => {
+      const entity: Entity = {
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Component',
+        metadata: { name: 'my-service' },
+      };
+
+      orchestrator.process.mockResolvedValue({
+        ok: true,
+        state: {},
+        completedEntity: entity,
+        deferredEntities: [],
+        refreshKeys: [],
+        relations: [],
+        errors: [],
+      });
+
+      const response = await request(app)
+        .post('/validate-entity')
+        .send({ entity, location: 'url:https://example.com/catalog-info.yaml' });
+
+      expect(response.status).toBe(200);
+    });
+
+    it('accepts payloads that would fail normal OpenAPI schema validation due to ignorePaths', async () => {
+      // The /validate-entity endpoint is excluded from OpenAPI body validation
+      // via ignorePaths so it can accept entity payloads with arbitrary shapes.
+      const entity: Entity = {
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Component',
+        metadata: { name: 'my-service' },
+        spec: { extraUnknownField: 'value' } as any,
+      };
+
+      orchestrator.process.mockResolvedValue({
+        ok: true,
+        state: {},
+        completedEntity: entity,
+        deferredEntities: [],
+        refreshKeys: [],
+        relations: [],
+        errors: [],
+      });
+
+      // This would normally be rejected by the OpenAPI validator, but ignorePaths
+      // ensures the request reaches the handler.
+      const response = await request(app)
+        .post('/validate-entity')
+        .send({ entity, location: 'url:https://example.com/catalog-info.yaml' });
+
+      expect(response.status).toBe(200);
+    });
+
+    it('returns 400 for an invalid entity envelope', async () => {
+      const response = await request(app)
+        .post('/validate-entity')
+        .send({
+          entity: null,
+          location: 'url:https://example.com/catalog-info.yaml',
+        });
+
+      expect(response.status).toBe(400);
+      expect(response.body.errors).toHaveLength(1);
+      expect(orchestrator.process).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 when processing returns errors', async () => {
+      const entity: Entity = {
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Component',
+        metadata: { name: 'invalid*name' },
+      };
+
+      orchestrator.process.mockResolvedValue({
+        ok: false,
+        errors: [new Error('Invalid entity name')],
+      });
+
+      const response = await request(app)
+        .post('/validate-entity')
+        .send({ entity, location: 'url:https://example.com/catalog-info.yaml' });
+
+      expect(response.status).toBe(400);
+      expect(response.body.errors).toHaveLength(1);
+      expect(response.body.errors[0].message).toBe('Invalid entity name');
+    });
+  });
+});
+
 function mockCursor(partialCursor?: Partial<Cursor>): Cursor {
   return {
     orderFields: [],

@@ -21,24 +21,14 @@ import {
   LoggerService,
   PermissionsService,
 } from '@backstage/backend-plugin-api';
-import {
-  ANNOTATION_LOCATION,
-  ANNOTATION_ORIGIN_LOCATION,
-  Entity,
-  parseLocationRef,
-  stringifyEntityRef,
-} from '@backstage/catalog-model';
+import { stringifyEntityRef } from '@backstage/catalog-model';
 import { Config } from '@backstage/config';
-import { InputError, serializeError } from '@backstage/errors';
 import { LocationAnalyzer } from '@backstage/plugin-catalog-node';
 import express from 'express';
 import yn from 'yn';
-import { z } from 'zod/v3';
 import { Cursor, EntitiesCatalog } from '../catalog/types';
 import { CatalogProcessingOrchestrator } from '../processing/types';
-import { validateEntityEnvelope } from '../processing/util';
 import { createOpenApiRouter } from '../schema/openapi';
-import { AuthorizedValidationService } from './AuthorizedValidationService';
 import {
   basicEntityFilter,
   entitiesBatchRequest,
@@ -67,6 +57,9 @@ import {
   parseLocationQuery,
 } from './request/parseLocationQuery';
 import { parseEntityQuery } from './request/parseEntityQuery';
+import { createRefreshRoutes } from './refreshRoutes';
+import { createLocationAnalysisRoutes } from './locationAnalysisRoutes';
+import { createEntityValidationRoutes } from './entityValidationRoutes';
 
 /**
  * Options used by {@link createRouter}.
@@ -118,37 +111,7 @@ export async function createRouter(
     logger.info('Catalog is running in readonly mode');
   }
 
-  // TODO: Potentially find a way to track the ancestor that gets refreshed to refresh this entity (as well as the child of that ancestor?)
-  router.post('/refresh', async (req, res) => {
-    const { authorizationToken, ...restBody } = req.body;
-
-    const auditorEvent = await auditor.createEvent({
-      eventId: 'entity-mutate',
-      severityLevel: 'medium',
-      meta: {
-        queryType: 'refresh',
-        entityRef: restBody.entityRef,
-      },
-      request: req,
-    });
-
-    try {
-      const credentials = authorizationToken
-        ? await auth.authenticate(authorizationToken)
-        : await httpAuth.credentials(req);
-
-      await refreshService.refresh({
-        ...restBody,
-        credentials,
-      });
-
-      await auditorEvent?.success();
-      res.status(200).end();
-    } catch (err) {
-      await auditorEvent?.fail({ error: err });
-      throw err;
-    }
-  });
+  router.use(createRefreshRoutes({ auth, httpAuth, refreshService, auditor }));
 
   router
     .get('/entities', async (req, res) => {
@@ -827,130 +790,18 @@ export async function createRouter(
       }
     });
 
-  router.post('/analyze-location', async (req, res) => {
-    const auditorEvent = await auditor.createEvent({
-      eventId: 'location-analyze',
-      request: req,
-    });
+  router.use(
+    createLocationAnalysisRoutes({ httpAuth, locationAnalyzer, auditor }),
+  );
 
-    try {
-      const parsedBody = await validateRequestBody(
-        req,
-        z.object({
-          location: locationInput,
-          catalogFilename: z.string().optional(),
-        }),
-      );
-      const credentials = await httpAuth.credentials(req);
-      try {
-        const output = await locationAnalyzer.analyzeLocation(
-          parsedBody,
-          credentials,
-        );
-
-        await auditorEvent?.success({
-          meta: {
-            output: output,
-          },
-        });
-
-        res.status(200).json(output);
-      } catch (err) {
-        if (
-          // Catch errors from parse-url library.
-          err.name === 'Error' &&
-          'subject_url' in err
-        ) {
-          throw new InputError('The given location.target is not a URL');
-        }
-        throw err;
-      }
-    } catch (err) {
-      await auditorEvent?.fail({
-        error: err,
-      });
-      throw err;
-    }
-  });
-
-  router.post('/validate-entity', async (req, res) => {
-    const auditorEvent = await auditor.createEvent({
-      eventId: 'entity-validate',
-      request: req,
-    });
-
-    try {
-      const bodySchema = z.object({
-        entity: z.unknown(),
-        location: z.string(),
-      });
-
-      let body: z.infer<typeof bodySchema>;
-      let entity: Entity;
-      let location: { type: string; target: string };
-      try {
-        body = await validateRequestBody(req, bodySchema);
-        entity = validateEntityEnvelope(body.entity);
-        location = parseLocationRef(body.location);
-        if (location.type !== 'url')
-          throw new TypeError(
-            `Invalid location ref ${body.location}, only 'url:<target>' is supported, e.g. url:https://host/path`,
-          );
-      } catch (err) {
-        await auditorEvent?.fail({
-          error: err,
-        });
-
-        return res.status(400).json({
-          errors: [serializeError(err)],
-        });
-      }
-
-      const credentials = await httpAuth.credentials(req);
-      const authorizedValidationService = new AuthorizedValidationService(
-        orchestrator,
-        permissionsService,
-      );
-      const processingResult = await authorizedValidationService.process(
-        {
-          entity: {
-            ...entity,
-            metadata: {
-              ...entity.metadata,
-              annotations: {
-                ...entity.metadata.annotations,
-                [ANNOTATION_LOCATION]: body.location,
-                [ANNOTATION_ORIGIN_LOCATION]: body.location,
-              },
-            },
-          },
-        },
-        credentials,
-      );
-
-      if (!processingResult.ok) {
-        const errors = processingResult.errors.map(e => serializeError(e));
-
-        await auditorEvent?.fail({
-          // TODO(Rugvip): Seems like there aren't proper types for AggregateError yet
-          error: (AggregateError as any)(errors, 'Could not validate entity'),
-        });
-
-        return res.status(400).json({
-          errors,
-        });
-      }
-
-      await auditorEvent?.success();
-
-      return res.status(200).end();
-    } catch (err) {
-      await auditorEvent?.fail({
-        error: err,
-      });
-      throw err;
-    }
-  });
+  router.use(
+    createEntityValidationRoutes({
+      httpAuth,
+      orchestrator,
+      permissionsService,
+      auditor,
+    }),
+  );
 
   return router;
 }
