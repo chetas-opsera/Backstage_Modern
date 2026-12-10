@@ -120,6 +120,7 @@ import {
   extractGlobalValueMetadata,
 } from '../util/templating';
 import { createDefaultFilters } from '../lib/templating/filters/createDefaultFilters';
+import { registerParameterSchemaRoutes } from './routes/parameterSchemaRoutes';
 import {
   ActionPermissionRuleInput,
   isActionPermissionRuleInput,
@@ -488,58 +489,17 @@ export async function createRouter(
     templateManagementPermission,
   ]);
 
+  // Register the parameter-schema route group in its focused module. The
+  // authorizeTemplate closure is supplied below as a function declaration and
+  // is therefore hoisted into scope here.
+  registerParameterSchemaRoutes(router, {
+    logger,
+    httpAuth,
+    auditor,
+    authorizeTemplate,
+  });
+
   router
-    .get(
-      '/v2/templates/:namespace/:kind/:name/parameter-schema',
-      async (req, res) => {
-        const requestedTemplateRef = `${req.params.kind}:${req.params.namespace}/${req.params.name}`;
-
-        const auditorEvent = await auditor?.createEvent({
-          eventId: 'template-parameter-schema',
-          request: req,
-          meta: { templateRef: requestedTemplateRef },
-        });
-
-        try {
-          const credentials = await httpAuth.credentials(req);
-
-          const template = await authorizeTemplate(req.params, credentials);
-
-          const parameters = [template.spec.parameters ?? []].flat();
-
-          const presentation = template.spec.presentation;
-
-          const templateRef = `${template.kind}:${
-            template.metadata.namespace || 'default'
-          }/${template.metadata.name}`;
-
-          await auditorEvent?.success({ meta: { templateRef: templateRef } });
-
-          res.json({
-            title: template.metadata.title ?? template.metadata.name,
-            ...(presentation ? { presentation } : {}),
-            description: template.metadata.description,
-            'ui:options': template.metadata['ui:options'],
-            steps: parameters.map(({ when, ...schema }) => ({
-              title:
-                (schema.title as string) ??
-                'Please enter the following information',
-              description: schema.description as string,
-              ...(typeof when === 'string' || typeof when === 'boolean'
-                ? { when }
-                : {}),
-              schema,
-            })),
-            formDecorators:
-              template.spec.formDecorators ??
-              template.spec.EXPERIMENTAL_formDecorators,
-          });
-        } catch (err) {
-          await auditorEvent?.fail({ error: err });
-          throw err;
-        }
-      },
-    )
     .get('/v2/actions', async (req, res) => {
       const auditorEvent = await auditor?.createEvent({
         eventId: 'action-fetch',

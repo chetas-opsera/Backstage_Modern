@@ -642,6 +642,94 @@ describe('scaffolder router', () => {
         ],
       });
     });
+
+    it('returns 404 when the requested template does not exist in the catalog', async () => {
+      // Create the router with no template entity so catalog returns undefined
+      const { router } = await createTestRouter({ entities: [mockUser] });
+
+      const response = await request(router)
+        .get(
+          '/v2/templates/default/Template/non-existent-template/parameter-schema',
+        )
+        .send();
+
+      expect(response.status).toEqual(404);
+    });
+
+    it('uses the template metadata name as title when metadata.title is absent', async () => {
+      const templateNoTitle = {
+        ...generateMockTemplate(),
+        metadata: {
+          ...generateMockTemplate().metadata,
+          title: undefined,
+        },
+      };
+      const { router, permissions } = await createTestRouter({
+        entities: [templateNoTitle, mockUser],
+      });
+      jest
+        .spyOn(permissions, 'authorizeConditional')
+        .mockImplementationOnce(async () => [
+          { result: AuthorizeResult.ALLOW },
+          { result: AuthorizeResult.ALLOW },
+        ]);
+
+      const response = await request(router)
+        .get(
+          '/v2/templates/default/Template/create-react-app-template/parameter-schema',
+        )
+        .send();
+
+      expect(response.status).toEqual(200);
+      expect(response.body.title).toBe('create-react-app-template');
+    });
+
+    it('returns conditional steps with their when values in the response', async () => {
+      const templateWithConditionalParams = generateMockTemplate({
+        parameters: [
+          {
+            title: 'Base',
+            type: 'object',
+            required: ['provider'],
+            properties: {
+              provider: { type: 'string' },
+            },
+          },
+          {
+            title: 'AWS Config',
+            type: 'object',
+            when: "${{ parameters.provider === 'AWS' }}",
+            required: ['awsRegion'],
+            properties: {
+              awsRegion: { type: 'string' },
+            },
+          },
+        ],
+      });
+
+      const { router, permissions } = await createTestRouter({
+        entities: [templateWithConditionalParams, mockUser],
+      });
+      jest
+        .spyOn(permissions, 'authorizeConditional')
+        .mockImplementationOnce(async () => [
+          { result: AuthorizeResult.ALLOW },
+          { result: AuthorizeResult.ALLOW },
+        ]);
+
+      const response = await request(router)
+        .get(
+          '/v2/templates/default/Template/create-react-app-template/parameter-schema',
+        )
+        .send();
+
+      expect(response.status).toEqual(200);
+      expect(response.body.steps).toHaveLength(2);
+      expect(response.body.steps[1].when).toBe(
+        "${{ parameters.provider === 'AWS' }}",
+      );
+      expect(response.body.steps[0]).not.toHaveProperty('when');
+    });
   });
 
   describe('POST /v2/tasks', () => {
