@@ -53,6 +53,28 @@ in `app-config.yaml` under `catalog.locations`. For local development you can ov
 
 The example backend has guest access enabled by default. This means you do not need to configure a real authentication provider, but will instead be logged in as a guest user.
 
+## Security
+
+The `src/security/` directory contains the production composition validator and
+the reference deny-by-default permission policy. These are exercised by the
+four-case security matrix test suite:
+
+```bash
+CI=1 yarn workspace example-backend test securityMatrix --runInBand
+```
+
+The standalone production-security preflight suite (no Jest required) is at
+`scripts/validate-production-security.test.js` and runs with:
+
+```bash
+node --test scripts/validate-production-security.test.js
+```
+
+Verification evidence and the Trust re-score are in:
+
+- [`docs/modernization/g5-trust-verification.md`](../../docs/modernization/g5-trust-verification.md)
+- [`docs/modernization/g5-trust-rescore.md`](../../docs/modernization/g5-trust-rescore.md)
+
 ## Documentation
 
 - [Backstage Readme](https://github.com/backstage/backstage/blob/master/README.md)

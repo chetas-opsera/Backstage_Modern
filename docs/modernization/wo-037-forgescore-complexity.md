@@ -43,3 +43,14 @@ Compare project ForgeScore on the Forge dashboard before F1–F5 vs after this t
 | Source          | `get_forge_score` on project `e888933a-47b7-403d-8e82-a0040e67b133` |
 
 Notable remaining findings still call out GitHub N+1 / queryEntities complexity in the score narrative; code on this fork already landed BatchedTeamMemberResolver + queryEntities decomposition — treat the score text as lagging until the next Forge re-analysis.
+
+## G5 Trust Boundaries re-score (WO-008)
+
+The Trust dimension re-score based on the four-case backend security matrix is
+recorded in the following documents. These do not alter the historical baseline
+measurements above.
+
+| Document | Description |
+| -------------------------------------------------------------------- | ------------------------------------------- |
+| [g5-trust-verification.md](./g5-trust-verification.md) | Reproducible four-case matrix evidence |
+| [g5-trust-rescore.md](./g5-trust-rescore.md) | ForgeScore Trust re-score (Trust ≥ 72) |
