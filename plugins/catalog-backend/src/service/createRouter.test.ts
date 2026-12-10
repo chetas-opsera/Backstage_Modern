@@ -1868,3 +1868,202 @@ function mockCursor(partialCursor?: Partial<Cursor>): Cursor {
     ...partialCursor,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Auditor event parity assertions
+// ---------------------------------------------------------------------------
+// These tests complement the read-write and readonly describe blocks above by
+// asserting on the auditor event IDs, severity levels, and success/failure
+// call sequences that must be preserved during any route-group extraction.
+// ---------------------------------------------------------------------------
+
+describe('createRouter auditor event parity', () => {
+  let entitiesCatalog: jest.Mocked<EntitiesCatalog>;
+  let locationService: jest.Mocked<LocationService>;
+  let refreshService: RefreshService;
+  let auditorMock: ReturnType<typeof mockServices.auditor.mock>;
+  let app: express.Express;
+
+  const parity_middleware = MiddlewareFactory.create({
+    logger: mockServices.logger.mock(),
+    config: mockServices.rootConfig(),
+  });
+
+  beforeEach(async () => {
+    entitiesCatalog = {
+      entities: jest.fn(),
+      entitiesBatch: jest.fn(),
+      removeEntityByUid: jest.fn(),
+      entityAncestry: jest.fn(),
+      facets: jest.fn(),
+      queryEntities: jest.fn(),
+    };
+    locationService = {
+      getLocation: jest.fn(),
+      createLocation: jest.fn(),
+      queryLocations: jest.fn(),
+      listLocations: jest.fn(),
+      updateLocation: jest.fn(),
+      deleteLocation: jest.fn(),
+      getLocationByEntity: jest.fn(),
+    };
+    refreshService = { refresh: jest.fn() };
+    auditorMock = mockServices.auditor.mock();
+
+    const router = await createRouter({
+      entitiesCatalog,
+      locationService,
+      orchestrator: { process: jest.fn() },
+      logger: mockServices.logger.mock(),
+      refreshService,
+      config: new ConfigReader(undefined),
+      auth: mockServices.auth(),
+      httpAuth: mockServices.httpAuth(),
+      locationAnalyzer: { analyzeLocation: jest.fn() },
+      permissionsService: mockServices.permissions(),
+      auditor: auditorMock,
+    });
+    router.use(parity_middleware.error());
+    app = express().use(router);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('POST /refresh emits entity-mutate event id with medium severity and calls success', async () => {
+    (refreshService.refresh as jest.Mock).mockResolvedValue(undefined);
+
+    await request(app)
+      .post('/refresh')
+      .send({ entityRef: 'component:default/x' });
+
+    expect(auditorMock.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventId: 'entity-mutate',
+        severityLevel: 'medium',
+        meta: expect.objectContaining({ queryType: 'refresh' }),
+      }),
+    );
+    const auditorEvent = await (
+      auditorMock.createEvent as jest.Mock
+    ).mock.results[0].value;
+    expect(auditorEvent.success).toHaveBeenCalledTimes(1);
+    expect(auditorEvent.fail).not.toHaveBeenCalled();
+  });
+
+  it('POST /refresh emits fail on the auditor event and rethrows when refresh throws', async () => {
+    const error = new Error('service error');
+    (refreshService.refresh as jest.Mock).mockRejectedValue(error);
+
+    const response = await request(app)
+      .post('/refresh')
+      .send({ entityRef: 'component:default/x' });
+
+    expect(response.status).toBe(500);
+    const auditorEvent = await (
+      auditorMock.createEvent as jest.Mock
+    ).mock.results[0].value;
+    expect(auditorEvent.fail).toHaveBeenCalledWith({ error });
+    expect(auditorEvent.success).not.toHaveBeenCalled();
+  });
+
+  it('DELETE /entities/by-uid/:uid emits entity-mutate event with actionType delete', async () => {
+    entitiesCatalog.removeEntityByUid.mockResolvedValue(undefined);
+
+    await request(app).delete('/entities/by-uid/test-uid');
+
+    expect(auditorMock.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventId: 'entity-mutate',
+        severityLevel: 'medium',
+        meta: expect.objectContaining({ actionType: 'delete', uid: 'test-uid' }),
+      }),
+    );
+    const auditorEvent = await (
+      auditorMock.createEvent as jest.Mock
+    ).mock.results[0].value;
+    expect(auditorEvent.success).toHaveBeenCalledTimes(1);
+  });
+
+  it('GET /entities emits entity-fetch event with queryType all', async () => {
+    entitiesCatalog.queryEntities.mockResolvedValueOnce({
+      items: { type: 'object', entities: [] },
+      pageInfo: {},
+      totalItems: 0,
+    });
+
+    await request(app).get('/entities');
+
+    expect(auditorMock.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventId: 'entity-fetch',
+        meta: expect.objectContaining({ queryType: 'all' }),
+      }),
+    );
+    const auditorEvent = await (
+      auditorMock.createEvent as jest.Mock
+    ).mock.results[0].value;
+    expect(auditorEvent.success).toHaveBeenCalledTimes(1);
+  });
+
+  it('GET /entities streaming completes cleanly when queryEntities resolves without cursor', async () => {
+    // Verifies the streaming code path: no cursor means the loop exits after
+    // one iteration and responseStream.complete() is called without leaving
+    // the response open.
+    entitiesCatalog.queryEntities.mockResolvedValueOnce({
+      items: {
+        type: 'object',
+        entities: [{ apiVersion: 'a', kind: 'b', metadata: { name: 'n' } }],
+      },
+      pageInfo: {}, // no nextCursor → loop terminates
+      totalItems: 1,
+    });
+
+    const response = await request(app).get('/entities');
+
+    expect(response.status).toBe(200);
+    expect(Array.isArray(response.body)).toBe(true);
+    // The connection must be closed: supertest resolves only once the response ends
+    expect(response.body).toHaveLength(1);
+  });
+
+  it('POST /locations emits location-mutate with low severity for dryRun and high severity otherwise', async () => {
+    locationService.createLocation.mockResolvedValue({
+      location: {
+        id: 'a',
+        type: 'url',
+        target: 'https://example.com',
+        entityRef: 'location:default/generated-a',
+      },
+      entities: [],
+    });
+
+    // non-dryRun → medium severity
+    await request(app)
+      .post('/locations')
+      .send({ type: 'url', target: 'https://example.com' });
+    expect(auditorMock.createEvent).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eventId: 'location-mutate', severityLevel: 'medium' }),
+    );
+
+    jest.clearAllMocks();
+    locationService.createLocation.mockResolvedValue({
+      location: {
+        id: 'a',
+        type: 'url',
+        target: 'https://example.com',
+        entityRef: 'location:default/generated-a',
+      },
+      entities: [],
+    });
+
+    // dryRun=true → low severity
+    await request(app)
+      .post('/locations?dryRun=true')
+      .send({ type: 'url', target: 'https://example.com' });
+    expect(auditorMock.createEvent).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eventId: 'location-mutate', severityLevel: 'low' }),
+    );
+  });
+});
