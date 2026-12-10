@@ -20,6 +20,12 @@ import { ConflictError } from '@backstage/errors';
 import express from 'express';
 import request from 'supertest';
 import ObservableImpl from 'zen-observable';
+import {
+  CONTRACT_SERIALIZED_TASK,
+  CONTRACT_AUTOCOMPLETE_RESULTS,
+  CONTRACT_LOG_EVENT,
+  CONTRACT_COMPLETION_EVENT,
+} from './__fixtures__/scaffolderRouteContracts';
 
 import { stringifyEntityRef, UserEntity } from '@backstage/catalog-model';
 import {
@@ -2600,6 +2606,409 @@ data: {"id":1,"taskId":"a-random-id","type":"completion","createdAt":"","body":{
         context,
         resource: 'resource',
       });
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Route-contract characterization assertions
+  //
+  // These tests form the executable half of the route-contract matrix in
+  // docs/modernization/scaffolder-route-contracts.md.  They pin the observable
+  // HTTP behaviour — status codes, response shapes, secret redaction, permission
+  // side-effects, and auditor metadata — so that future extraction work can verify
+  // parity without changing the router itself.
+  // ---------------------------------------------------------------------------
+
+  describe('characterization: POST /v2/tasks/:taskId/cancel', () => {
+    it('returns 200 and { status: "cancelled" } when cancel permission is granted', async () => {
+      const { unwrappedRouter: router, taskBroker, permissions } =
+        await createTestRouter();
+
+      (taskBroker.get as jest.Mocked<TaskBroker>['get']).mockResolvedValue({
+        id: 'cancel-task-id',
+        spec: {} as TaskSpec,
+        status: 'open',
+        createdAt: '',
+        createdBy: 'user:default/contract-user',
+      });
+      (
+        taskBroker.cancel as jest.Mocked<Required<TaskBroker>>['cancel']
+      ).mockResolvedValue(undefined);
+
+      // Both taskRead and taskCancel permissions are needed; allow both.
+      jest
+        .spyOn(permissions, 'authorizeConditional')
+        .mockResolvedValue([{ result: AuthorizeResult.ALLOW }]);
+
+      const response = await request(router).post(
+        '/v2/tasks/cancel-task-id/cancel',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ status: 'cancelled' });
+      expect(taskBroker.cancel).toHaveBeenCalledWith('cancel-task-id');
+    });
+
+    it('returns 403 and does not call cancel when cancel permission is denied', async () => {
+      const { unwrappedRouter: router, taskBroker, permissions } =
+        await createTestRouter();
+
+      (taskBroker.get as jest.Mocked<TaskBroker>['get']).mockResolvedValue({
+        id: 'cancel-task-id',
+        spec: {} as TaskSpec,
+        status: 'open',
+        createdAt: '',
+        createdBy: 'user:default/contract-user',
+      });
+
+      jest
+        .spyOn(permissions, 'authorizeConditional')
+        .mockResolvedValue([{ result: AuthorizeResult.DENY }]);
+
+      const response = await request(router).post(
+        '/v2/tasks/cancel-task-id/cancel',
+      );
+
+      expect(response.status).toBe(403);
+      expect(taskBroker.cancel).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('characterization: GET /v2/tasks/:taskId (not found)', () => {
+    it('returns 404 when the task does not exist', async () => {
+      const { unwrappedRouter: router, taskBroker } = await createTestRouter();
+
+      (taskBroker.get as jest.Mocked<TaskBroker>['get']).mockResolvedValue(
+        undefined,
+      );
+
+      const response = await request(router).get(
+        '/v2/tasks/nonexistent-task-id',
+      );
+
+      expect(response.status).toBe(404);
+    });
+  });
+
+  describe('characterization: GET /v2/tasks (denial must not invoke list)', () => {
+    it('does not call taskBroker.list when the permission service denies the request', async () => {
+      const { unwrappedRouter: router, taskBroker, permissions } =
+        await createTestRouter();
+
+      jest
+        .spyOn(permissions, 'authorizeConditional')
+        .mockResolvedValue([{ result: AuthorizeResult.DENY }]);
+
+      const response = await request(router).get('/v2/tasks');
+
+      expect(response.status).toBe(403);
+      expect(taskBroker.list).not.toHaveBeenCalled();
+    });
+
+    it('returns an empty tasks array when the collection is empty', async () => {
+      const { router, taskBroker } = await createTestRouter();
+      (
+        taskBroker.list as jest.Mocked<Required<TaskBroker>>['list']
+      ).mockResolvedValue({ tasks: [], totalTasks: 0 });
+
+      const response = await request(router).get('/v2/tasks');
+
+      expect(response.status).toBe(200);
+      expect(response.body).toStrictEqual({ tasks: [], totalTasks: 0 });
+    });
+  });
+
+  describe('characterization: GET /v2/tasks/:taskId/eventstream (auth denial)', () => {
+    it('returns 403 and does not subscribe when taskRead is denied on the event stream', async () => {
+      const { unwrappedRouter: router, taskBroker, permissions } =
+        await createTestRouter();
+
+      (taskBroker.get as jest.Mocked<TaskBroker>['get']).mockResolvedValue({
+        id: 'stream-task-id',
+        spec: {} as TaskSpec,
+        status: 'open',
+        createdAt: '',
+        createdBy: 'user:default/other-user',
+      });
+
+      jest
+        .spyOn(permissions, 'authorizeConditional')
+        .mockResolvedValue([{ result: AuthorizeResult.DENY }]);
+
+      const response = await request(router)
+        .get('/v2/tasks/stream-task-id/eventstream')
+        .set('accept', 'text/event-stream');
+
+      expect(response.status).toBe(403);
+      expect(taskBroker.event$).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('characterization: GET /v2/tasks/:taskId/events (empty collection)', () => {
+    it('returns 200 with an empty array when no events are available', async () => {
+      const { router, taskBroker } = await createTestRouter();
+
+      (taskBroker.get as jest.Mocked<TaskBroker>['get']).mockResolvedValue({
+        id: 'events-task-id',
+        spec: {} as TaskSpec,
+        status: 'open',
+        createdAt: '',
+        createdBy: 'user:default/contract-user',
+      });
+
+      (
+        taskBroker.event$ as jest.Mocked<TaskBroker>['event$']
+      ).mockImplementation(
+        () =>
+          new ObservableImpl(observer => {
+            observer.next({ events: [] });
+          }),
+      );
+
+      const response = await request(router).get(
+        '/v2/tasks/events-task-id/events',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual([]);
+    });
+  });
+
+  describe('characterization: POST /v2/autocomplete/:provider/:resource (missing token)', () => {
+    it('returns 400 when the token field is absent', async () => {
+      const handler = jest.fn().mockResolvedValue(CONTRACT_AUTOCOMPLETE_RESULTS);
+      const { router } = await createTestRouter({
+        autocompleteHandlers: { 'contract-provider': handler },
+      });
+
+      const response = await request(router)
+        .post('/v2/autocomplete/contract-provider/resource')
+        .send({ context: {} }); // no token
+
+      expect(response.status).toBe(400);
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('returns 200 with an empty results array when the provider returns no matches', async () => {
+      const handler = jest.fn().mockResolvedValue({ results: [] });
+      const { router } = await createTestRouter({
+        autocompleteHandlers: { 'contract-provider': handler },
+      });
+
+      const response = await request(router)
+        .post('/v2/autocomplete/contract-provider/resource')
+        .send({ token: 'PLACEHOLDER_TOKEN', context: {} });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ results: [] });
+    });
+  });
+
+  describe('characterization: secret redaction in serialized responses', () => {
+    it('omits secrets and state from GET /v2/tasks/:taskId response', async () => {
+      const { unwrappedRouter: router, taskBroker } = await createTestRouter();
+
+      (taskBroker.get as jest.Mocked<TaskBroker>['get']).mockResolvedValue(
+        CONTRACT_SERIALIZED_TASK as SerializedTask,
+      );
+
+      const response = await request(router).get(
+        `/v2/tasks/${CONTRACT_SERIALIZED_TASK.id}`,
+      );
+
+      expect(response.status).toBe(200);
+
+      const body = JSON.stringify(response.body);
+
+      // The synthetic placeholder values must not leak through
+      expect(body).not.toContain('PLACEHOLDER_DO_NOT_USE');
+      expect(body).not.toContain('PLACEHOLDER_BACKSTAGE_TOKEN');
+      expect(body).not.toContain('PLACEHOLDER_CHECKPOINT_VALUE');
+      expect(body).not.toContain('__initiatorCredentials');
+
+      // Public fields must be present
+      expect(response.body.id).toBe(CONTRACT_SERIALIZED_TASK.id);
+      expect(response.body.status).toBe(CONTRACT_SERIALIZED_TASK.status);
+      expect(response.body.createdBy).toBe(CONTRACT_SERIALIZED_TASK.createdBy);
+      expect(response.body.secrets).toBeUndefined();
+      expect(response.body.state).toBeUndefined();
+    });
+
+    it('omits secrets and state from GET /v2/tasks list response', async () => {
+      const { router, taskBroker } = await createTestRouter();
+
+      (
+        taskBroker.list as jest.Mocked<Required<TaskBroker>>['list']
+      ).mockResolvedValue({
+        tasks: [CONTRACT_SERIALIZED_TASK as SerializedTask],
+        totalTasks: 1,
+      });
+
+      const response = await request(router).get('/v2/tasks');
+
+      expect(response.status).toBe(200);
+      expect(response.body.totalTasks).toBe(1);
+
+      const body = JSON.stringify(response.body);
+      expect(body).not.toContain('PLACEHOLDER_DO_NOT_USE');
+      expect(body).not.toContain('PLACEHOLDER_BACKSTAGE_TOKEN');
+      expect(body).not.toContain('PLACEHOLDER_CHECKPOINT_VALUE');
+      expect(body).not.toContain('__initiatorCredentials');
+
+      const task = response.body.tasks[0];
+      expect(task.secrets).toBeUndefined();
+      expect(task.state).toBeUndefined();
+    });
+  });
+
+  describe('characterization: event stream SSE format and cleanup', () => {
+    it('emits log and completion events in text/event-stream format and closes on completion', async () => {
+      const { unwrappedRouter: router, taskBroker } = await createTestRouter();
+
+      (taskBroker.get as jest.Mocked<TaskBroker>['get']).mockResolvedValue({
+        id: CONTRACT_LOG_EVENT.taskId,
+        spec: {} as TaskSpec,
+        status: 'completed',
+        createdAt: '',
+        createdBy: 'user:default/contract-user',
+      });
+
+      (
+        taskBroker.event$ as jest.Mocked<TaskBroker>['event$']
+      ).mockImplementation(
+        () =>
+          new ObservableImpl(observer => {
+            setImmediate(() => {
+              observer.next({ events: [CONTRACT_LOG_EVENT] });
+              observer.next({
+                events: [
+                  {
+                    ...CONTRACT_COMPLETION_EVENT,
+                    taskId: CONTRACT_LOG_EVENT.taskId,
+                  },
+                ],
+              });
+            });
+          }),
+      );
+
+      let statusCode: number | undefined;
+      let contentType: string | undefined;
+      let responseData = '';
+
+      const req = request(router)
+        .get(`/v2/tasks/${CONTRACT_LOG_EVENT.taskId}/eventstream`)
+        .set('accept', 'text/event-stream')
+        .parse((res, _) => {
+          ({ statusCode } = res as unknown as { statusCode: number });
+          contentType = (
+            res as unknown as { headers: Record<string, string> }
+          ).headers['content-type'];
+          res.setEncoding('utf8');
+          res.on('data', (chunk: string) => {
+            responseData += chunk;
+            if (
+              responseData.includes('event: completion\n') &&
+              responseData.endsWith('\n\n')
+            ) {
+              req.abort();
+            }
+          });
+        });
+
+      await req.catch(() => {
+        /* ignore abort error */
+      });
+
+      expect(statusCode).toBe(200);
+      expect(contentType).toBe('text/event-stream');
+      expect(responseData).toContain('event: log\n');
+      expect(responseData).toContain('event: completion\n');
+      // Secrets must not appear in the event stream
+      expect(responseData).not.toContain('PLACEHOLDER_DO_NOT_USE');
+      expect(responseData).not.toContain('__initiatorCredentials');
+    });
+  });
+
+  describe('characterization: GET /v2/actions (empty actions list)', () => {
+    it('returns 200 with the available actions including built-in actions', async () => {
+      const { router } = await createTestRouter();
+      const response = await request(router).get('/v2/actions');
+
+      expect(response.status).toBe(200);
+      expect(Array.isArray(response.body)).toBe(true);
+      // The test router registers two actions (test and debug:log)
+      expect(response.body.length).toBeGreaterThanOrEqual(1);
+      // Each action entry must have an id
+      for (const action of response.body) {
+        expect(action).toHaveProperty('id');
+      }
+    });
+  });
+
+  describe('characterization: GET /v2/tasks/:taskId/events (not-found task)', () => {
+    it('returns 404 when the task does not exist', async () => {
+      const { router, taskBroker } = await createTestRouter();
+
+      (taskBroker.get as jest.Mocked<TaskBroker>['get']).mockResolvedValue(
+        undefined,
+      );
+
+      const response = await request(router).get(
+        '/v2/tasks/nonexistent/events',
+      );
+
+      expect(response.status).toBe(404);
+      expect(taskBroker.event$).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('characterization: POST /v2/tasks (permission denied)', () => {
+    it('returns 403 when taskCreate permission is denied and does not dispatch', async () => {
+      const { router, taskBroker, permissions } = await createTestRouter();
+
+      jest.spyOn(permissions, 'authorize').mockResolvedValue([
+        { result: AuthorizeResult.DENY },
+      ]);
+
+      const response = await request(router)
+        .post('/v2/tasks')
+        .send({
+          templateRef: 'template:default/create-react-app-template',
+          values: {
+            requiredParameter1: 'v1',
+            requiredParameter2: 'v2',
+          },
+        });
+
+      expect(response.status).toBe(403);
+      expect(taskBroker.dispatch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('characterization: GET /v2/templates/:namespace/:kind/:name/parameter-schema (not found)', () => {
+    it('returns 404 when the template entity does not exist in the catalog', async () => {
+      const { router } = await createTestRouter({ entities: [] });
+
+      const response = await request(router).get(
+        '/v2/templates/default/Template/nonexistent/parameter-schema',
+      );
+
+      expect(response.status).toBe(404);
+    });
+  });
+
+  describe('characterization: fixture integrity — no live credentials', () => {
+    it('CONTRACT_SERIALIZED_TASK secrets are recognisable synthetic placeholders', () => {
+      // This test asserts that the fixture values are not real tokens; the word
+      // "PLACEHOLDER" is a deliberate sentinel that must never appear in a real
+      // production secret value.
+      expect(CONTRACT_SERIALIZED_TASK.secrets?.DEPLOY_TOKEN).toContain(
+        'PLACEHOLDER',
+      );
+      expect(CONTRACT_SERIALIZED_TASK.secrets?.backstageToken).toContain(
+        'PLACEHOLDER',
+      );
     });
   });
 });

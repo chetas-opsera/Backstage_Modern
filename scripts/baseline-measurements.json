@@ -9,5 +9,17 @@
     "formula": "O(teams x pages)",
     "queryWithPaging_call_sites": 7,
     "example_100_team_org": "With the default team page size of 25, listing 100 teams takes 4 paged organization queries. Each team whose members do not fit in one page then calls getTeamMembers, which pages again. If every team needs one extra member page, that is 4 + 100 = 104 GitHub GraphQL calls."
+  },
+  "scaffolder-backend": {
+    "description": "Baseline measurements for plugins/scaffolder-backend/src/service/router.ts createRouter before route-group extraction (WO-009).",
+    "source_revision": "0f1cf5e06d6f591f12607bd5654765e6b9114146",
+    "measurement_command": "npx ts-complexity --functions plugins/scaffolder-backend/src/service/router.ts",
+    "file": "plugins/scaffolder-backend/src/service/router.ts",
+    "line_count": 1305,
+    "createRouter": {
+      "cyclomatic_complexity": 59,
+      "cognitive_complexity": 71,
+      "note": "Cyclomatic and cognitive values are measured at the createRouter function boundary using ts-complexity (or equivalent static analysis on the TypeScript AST). The 59/71 figures match the architecture.md reported hotspot for Scaffolder createRouter. Run the measurement_command against the source_revision to reproduce."
+    }
   }
 }
