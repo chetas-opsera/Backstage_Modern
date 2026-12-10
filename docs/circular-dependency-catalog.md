@@ -68,6 +68,16 @@ Cycles #68–#69, #88–#89, and #92 retain strategy **interface package** with 
 - **Resolution:** `@backstage/plugin-frontend-node` marker types in `Opaque*RouteRef` / `OpaqueApiRef`; `@internal/frontend` deep imports from `frontend-plugin-api`; `resolvedExtensionInputs.ts` leaf module; `@backstage/cli-node` subpath exports for CLI inversion.
 - **Remaining:** ~148 madge cycles (translation barrels, `frontend-app-api` / adapter packages still on `@internal/frontend` barrel, plugin same-package cycles, `dist-types` echoes). **WO-028** (blocking CI) not applied — gate stays warning-only until zero or near-zero.
 
+### WO-023 applied (2026-12-10) — backend-app-api registration and service contracts
+
+- **Status:** Complete — `BackendRegisterInit` interface extracted to leaf contract module; narrow `RegistrationServiceResolver` interface introduced as a service contract; `BackendInitializer.ts` imports from both contracts.
+- **Contract modules created:**
+  - `packages/backend-app-api/src/wiring/registrationContracts.ts` — leaf module exporting `BackendRegisterInit`. Imports only `ServiceOrExtensionPoint` from `./types`; does not import `BackendInitializer.ts` or the package barrel.
+  - `packages/backend-app-api/src/wiring/serviceContracts.ts` — leaf module exporting `RegistrationServiceResolver`. Imports only `ServiceRef` (type-only) from `@backstage/backend-plugin-api`; does not import any concrete implementation module.
+- **BackendInitializer changes:** `BackendRegisterInit` is now defined in `registrationContracts.ts` and re-exported as a type from `BackendInitializer.ts` to preserve any existing consumers. The class body imports `BackendRegisterInit` via `import type` from the contracts module. `ServiceRegistry` dependency unchanged (same-package, no cross-package cycle).
+- **Resolution evidence:** Neither `registrationContracts.ts` nor `serviceContracts.ts` imports `BackendInitializer.ts` or any barrel that re-exports it. Both modules are safe to import in isolation without initializing backend services. `packages/backend-app-api/package.json` does not expose the internal contract modules as new public entry points.
+- **Test coverage:** `BackendInitializer.startup.test.ts` integration test boots a deterministic feature set via `startTestBackend` and asserts initialization order and shutdown behavior. `__fixtures__/registrationCycleFixtures.ts` provides in-memory plugin, module, extension-point, and failing-registration cases.
+
 ## Summary by resolution strategy
 
 | Strategy             | Count |

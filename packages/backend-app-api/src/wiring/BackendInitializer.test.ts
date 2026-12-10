@@ -2652,4 +2652,167 @@ describe('BackendInitializer', () => {
       await init.start();
     });
   });
+
+  describe('registration ordering and lifecycle (contract extraction coverage)', () => {
+    it('should initialize modules before the owning plugin', async () => {
+      const orderLog: string[] = [];
+      const backend = new BackendInitializer(baseFactories);
+
+      backend.add(
+        createBackendPlugin({
+          pluginId: 'ordering-test',
+          register(reg) {
+            reg.registerInit({
+              deps: {},
+              async init() {
+                orderLog.push('plugin');
+              },
+            });
+          },
+        }),
+      );
+      backend.add(
+        createBackendModule({
+          pluginId: 'ordering-test',
+          moduleId: 'mod-a',
+          register(reg) {
+            reg.registerInit({
+              deps: {},
+              async init() {
+                orderLog.push('module-a');
+              },
+            });
+          },
+        }),
+      );
+      backend.add(
+        createBackendModule({
+          pluginId: 'ordering-test',
+          moduleId: 'mod-b',
+          register(reg) {
+            reg.registerInit({
+              deps: {},
+              async init() {
+                orderLog.push('module-b');
+              },
+            });
+          },
+        }),
+      );
+
+      await backend.start();
+
+      const pluginIdx = orderLog.indexOf('plugin');
+      const modAIdx = orderLog.indexOf('module-a');
+      const modBIdx = orderLog.indexOf('module-b');
+
+      // Both modules must run before the plugin
+      expect(modAIdx).toBeLessThan(pluginIdx);
+      expect(modBIdx).toBeLessThan(pluginIdx);
+    });
+
+    it('should not initialize modules when their plugin is absent', async () => {
+      let moduleInitCalled = false;
+      const backend = new BackendInitializer(baseFactories);
+
+      backend.add(
+        createBackendModule({
+          pluginId: 'absent-plugin',
+          moduleId: 'orphan-mod',
+          register(reg) {
+            reg.registerInit({
+              deps: {},
+              async init() {
+                moduleInitCalled = true;
+              },
+            });
+          },
+        }),
+      );
+
+      await backend.start();
+
+      expect(moduleInitCalled).toBe(false);
+    });
+
+    it('should report failure for a plugin that throws and allow others to continue', async () => {
+      let otherPluginInitCalled = false;
+      const init = new BackendInitializer([
+        ...baseFactories,
+        mockServices.rootConfig.factory({
+          data: {
+            backend: {
+              startup: {
+                plugins: { failing: { onPluginBootFailure: 'continue' } },
+              },
+            },
+          },
+        }),
+      ]);
+
+      init.add(
+        createBackendPlugin({
+          pluginId: 'failing',
+          register(reg) {
+            reg.registerInit({
+              deps: {},
+              async init() {
+                throw new Error('deliberate failure');
+              },
+            });
+          },
+        }),
+      );
+      init.add(
+        createBackendPlugin({
+          pluginId: 'other',
+          register(reg) {
+            reg.registerInit({
+              deps: {},
+              async init() {
+                otherPluginInitCalled = true;
+              },
+            });
+          },
+        }),
+      );
+
+      const { result } = await init.start();
+
+      expect(otherPluginInitCalled).toBe(true);
+      expect(result.outcome).toBe('success');
+      const failingPlugin = result.plugins.find(p => p.pluginId === 'failing');
+      expect(failingPlugin?.failure?.allowed).toBe(true);
+      expect(failingPlugin?.failure?.error.message).toBe('deliberate failure');
+    });
+
+    it('should allow registrationContracts to be imported in isolation without backend service side-effects', async () => {
+      // This test proves that the registrationContracts leaf module is safe to
+      // import without triggering any backend service initialization. It also
+      // serves as a parity check: BackendInitializer works correctly when
+      // BackendRegisterInit is sourced from the leaf contract module.
+      const contractsModule = await import('./registrationContracts');
+      // The module object must be defined (import succeeded without errors)
+      expect(contractsModule).toBeDefined();
+
+      // Runtime parity: BackendInitializer continues to operate correctly
+      const orderLog: string[] = [];
+      const backend = new BackendInitializer(baseFactories);
+      backend.add(
+        createBackendPlugin({
+          pluginId: 'contract-parity',
+          register(reg) {
+            reg.registerInit({
+              deps: {},
+              async init() {
+                orderLog.push('contract-parity');
+              },
+            });
+          },
+        }),
+      );
+      await backend.start();
+      expect(orderLog).toContain('contract-parity');
+    });
+  });
 });

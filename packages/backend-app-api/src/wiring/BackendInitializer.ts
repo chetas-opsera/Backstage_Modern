@@ -48,6 +48,7 @@ import { deepFreeze } from './helpers';
 import type { RootInstanceMetadataServicePluginInfo } from '@backstage/backend-plugin-api';
 import { BackendStartupResult } from './types';
 import { BackendStartupError } from './BackendStartupError';
+import type { BackendRegisterInit } from './registrationContracts';
 import { createAllowBootFailurePredicate } from './createAllowBootFailurePredicate';
 import type { ConnectionsService } from '@backstage/connections';
 import { connectionsServiceRef } from '@backstage/backend-plugin-api/alpha';
@@ -64,14 +65,7 @@ import {
   type ValidatedBackendFeature,
 } from './validateBackendFeature';
 
-export interface BackendRegisterInit {
-  consumes: Set<ServiceOrExtensionPoint>;
-  provides: Set<ServiceOrExtensionPoint>;
-  init: {
-    deps: { [name: string]: ServiceOrExtensionPoint };
-    func: (deps: { [name: string]: unknown }) => Promise<void>;
-  };
-}
+export type { BackendRegisterInit } from './registrationContracts';
 
 type InstalledFeatureLoader = {
   feature: InternalBackendFeatureLoader;
