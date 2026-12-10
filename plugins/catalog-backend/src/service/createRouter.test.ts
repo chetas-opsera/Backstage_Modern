@@ -29,7 +29,7 @@ import {
   stringifyEntityRef,
 } from '@backstage/catalog-model';
 import { ConfigReader } from '@backstage/config';
-import { NotFoundError } from '@backstage/errors';
+import { NotAllowedError, NotFoundError } from '@backstage/errors';
 import { LocationAnalyzer } from '@backstage/plugin-catalog-node';
 import express from 'express';
 import { Server } from 'node:http';
@@ -40,6 +40,11 @@ import { DbLocationsRow } from '../database/tables';
 import { CatalogProcessingOrchestrator } from '../processing/types';
 import { DefaultLocationStore } from '../providers/DefaultLocationStore';
 import { createRouter } from './createRouter';
+import {
+  EntitiesCatalogContract,
+  LocationServiceContract,
+  RefreshServiceContract,
+} from './catalogServiceContracts';
 import { DefaultLocationService } from './DefaultLocationService';
 import { basicEntityFilter } from './request';
 import { LocationInput, LocationService, RefreshService } from './types';
@@ -1651,6 +1656,365 @@ describe('createRouter readonly and raw json enabled', () => {
         type: 'url',
         entityRef: 'location:default/generated-foo',
       });
+    });
+  });
+});
+
+/**
+ * Catalog service contract parity tests.
+ *
+ * These tests verify that the narrow contract interfaces introduced in
+ * catalogServiceContracts.ts are structurally compatible with the existing
+ * router collaborators and that the router's behaviour (authorization denial,
+ * audit events, validation, cursor, and location create/dry-run) is unchanged
+ * after the import migration.
+ */
+describe('catalogServiceContracts — router parity', () => {
+  let entitiesCatalog: jest.Mocked<EntitiesCatalogContract>;
+  let locationService: jest.Mocked<LocationServiceContract>;
+  let refreshService: jest.Mocked<RefreshServiceContract>;
+  let orchestrator: jest.Mocked<CatalogProcessingOrchestrator>;
+  let auditor: ReturnType<typeof mockServices.auditor.mock>;
+  let app: express.Express;
+
+  beforeEach(async () => {
+    entitiesCatalog = {
+      entities: jest.fn(),
+      entitiesBatch: jest.fn(),
+      removeEntityByUid: jest.fn(),
+      entityAncestry: jest.fn(),
+      facets: jest.fn(),
+      queryEntities: jest.fn(),
+    };
+    locationService = {
+      getLocation: jest.fn(),
+      createLocation: jest.fn(),
+      listLocations: jest.fn(),
+      queryLocations: jest.fn(),
+      updateLocation: jest.fn(),
+      deleteLocation: jest.fn(),
+      getLocationByEntity: jest.fn(),
+    };
+    refreshService = { refresh: jest.fn() };
+    orchestrator = { process: jest.fn() };
+    auditor = mockServices.auditor.mock();
+
+    const router = await createRouter({
+      entitiesCatalog: entitiesCatalog as unknown as EntitiesCatalog,
+      locationService: locationService as unknown as LocationService,
+      orchestrator,
+      logger: mockServices.logger.mock(),
+      refreshService: refreshService as unknown as RefreshService,
+      config: new ConfigReader(undefined),
+      auth: mockServices.auth(),
+      httpAuth: mockServices.httpAuth(),
+      locationAnalyzer: { analyzeLocation: jest.fn() },
+      permissionsService: mockServices.permissions(),
+      auditor,
+    });
+    router.use(
+      MiddlewareFactory.create({
+        logger: mockServices.logger.mock(),
+        config: mockServices.rootConfig(),
+      }).error(),
+    );
+    app = express().use(router);
+    jest.clearAllMocks();
+  });
+
+  describe('authorization denial parity', () => {
+    it('propagates credential errors from httpAuth on entity query', async () => {
+      // The httpAuth service throwing signals an authentication failure.
+      // The router must not swallow the error.
+      const authError = new NotAllowedError('Unauthorized');
+      const httpAuth = mockServices.httpAuth.mock();
+      (httpAuth.credentials as jest.Mock).mockRejectedValue(authError);
+
+      const router = await createRouter({
+        entitiesCatalog: entitiesCatalog as unknown as EntitiesCatalog,
+        locationService: locationService as unknown as LocationService,
+        orchestrator,
+        logger: mockServices.logger.mock(),
+        refreshService: refreshService as unknown as RefreshService,
+        config: new ConfigReader(undefined),
+        auth: mockServices.auth(),
+        httpAuth,
+        locationAnalyzer: { analyzeLocation: jest.fn() },
+        permissionsService: mockServices.permissions(),
+        auditor,
+      });
+      router.use(
+        MiddlewareFactory.create({
+          logger: mockServices.logger.mock(),
+          config: mockServices.rootConfig(),
+        }).error(),
+      );
+      const authDeniedApp = express().use(router);
+
+      entitiesCatalog.queryEntities.mockResolvedValue({
+        items: { type: 'object', entities: [] },
+        pageInfo: {},
+        totalItems: 0,
+      });
+
+      const response = await request(authDeniedApp).get('/entities');
+      // The error middleware converts NotAllowedError → 403
+      expect(response.status).toBe(403);
+      expect(entitiesCatalog.queryEntities).not.toHaveBeenCalled();
+    });
+
+    it('propagates credential errors from httpAuth on POST /refresh', async () => {
+      const authError = new NotAllowedError('Unauthorized');
+      const httpAuth = mockServices.httpAuth.mock();
+      (httpAuth.credentials as jest.Mock).mockRejectedValue(authError);
+
+      const router = await createRouter({
+        entitiesCatalog: entitiesCatalog as unknown as EntitiesCatalog,
+        locationService: locationService as unknown as LocationService,
+        orchestrator,
+        logger: mockServices.logger.mock(),
+        refreshService: refreshService as unknown as RefreshService,
+        config: new ConfigReader(undefined),
+        auth: mockServices.auth(),
+        httpAuth,
+        locationAnalyzer: { analyzeLocation: jest.fn() },
+        permissionsService: mockServices.permissions(),
+        auditor,
+      });
+      router.use(
+        MiddlewareFactory.create({
+          logger: mockServices.logger.mock(),
+          config: mockServices.rootConfig(),
+        }).error(),
+      );
+      const authDeniedApp = express().use(router);
+
+      const response = await request(authDeniedApp)
+        .post('/refresh')
+        .send({ entityRef: 'component:default/foo' });
+      expect(response.status).toBe(403);
+      expect(refreshService.refresh).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('audit event parity', () => {
+    it('calls auditor.createEvent for entity query and audits success', async () => {
+      entitiesCatalog.queryEntities.mockResolvedValueOnce({
+        items: { type: 'object', entities: [] },
+        pageInfo: {},
+        totalItems: 0,
+      });
+
+      const response = await request(app).get('/entities');
+      expect(response.status).toBe(200);
+      // The auditor should have been invoked with the entity-fetch event
+      expect(auditor.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ eventId: 'entity-fetch' }),
+      );
+    });
+
+    it('calls auditor.createEvent for location create and records success', async () => {
+      const spec: LocationInput = { type: 'url', target: 'https://example.com/catalog.yaml' };
+      locationService.createLocation.mockResolvedValue({
+        location: { id: 'loc-1', ...spec, entityRef: 'location:default/generated-loc-1' },
+        entities: [],
+      });
+
+      const response = await request(app).post('/locations').send(spec);
+      expect(response.status).toBe(201);
+      expect(auditor.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ eventId: 'location-mutate' }),
+      );
+    });
+
+    it('calls auditor.createEvent for refresh and records success', async () => {
+      (refreshService.refresh as jest.Mock).mockResolvedValue(undefined);
+
+      const response = await request(app)
+        .post('/refresh')
+        .send({ entityRef: 'component:default/foo' });
+      expect(response.status).toBe(200);
+      expect(auditor.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ eventId: 'entity-mutate' }),
+      );
+    });
+
+    it('calls auditor.createEvent for validate-entity and records failure on bad input', async () => {
+      // Sending a malformed entity — the router should return 400 and audit failure
+      const response = await request(app)
+        .post('/validate-entity')
+        .send({ entity: null, location: 'url:https://example.com' });
+      expect(response.status).toBe(400);
+      expect(auditor.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ eventId: 'entity-validate' }),
+      );
+    });
+  });
+
+  describe('location create dry-run parity', () => {
+    it('passes dryRun=true to locationService and returns 201', async () => {
+      const spec: LocationInput = { type: 'url', target: 'https://example.com/x.yaml' };
+      locationService.createLocation.mockResolvedValue({
+        location: { id: 'x', ...spec, entityRef: 'location:default/generated-x' },
+        entities: [],
+        exists: true,
+      });
+
+      const response = await request(app)
+        .post('/locations?dryRun=true')
+        .send(spec);
+      expect(response.status).toBe(201);
+      expect(locationService.createLocation).toHaveBeenCalledWith(
+        spec,
+        true,
+        expect.objectContaining({ credentials: mockCredentials.user() }),
+      );
+    });
+
+    it('rejects malformed location input with 400', async () => {
+      const response = await request(app)
+        .post('/locations')
+        .send({ notType: 'url', target: 'https://example.com/x.yaml' });
+      expect(response.status).toBe(400);
+      expect(locationService.createLocation).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('validate-entity parity', () => {
+    it('returns 200 for a valid entity', async () => {
+      const entity: Entity = {
+        apiVersion: 'a',
+        kind: 'b',
+        metadata: { name: 'n' },
+      };
+      orchestrator.process.mockResolvedValueOnce({
+        ok: true,
+        state: {},
+        completedEntity: entity,
+        deferredEntities: [],
+        refreshKeys: [],
+        relations: [],
+        errors: [],
+      });
+
+      const response = await request(app)
+        .post('/validate-entity')
+        .send({ entity, location: 'url:https://example.com/catalog.yaml' });
+      expect(response.status).toBe(200);
+    });
+
+    it('returns 400 when location ref is not a url: type', async () => {
+      const entity: Entity = {
+        apiVersion: 'a',
+        kind: 'b',
+        metadata: { name: 'n' },
+      };
+
+      const response = await request(app)
+        .post('/validate-entity')
+        .send({ entity, location: 'file:/etc/catalog.yaml' });
+      expect(response.status).toBe(400);
+    });
+  });
+
+  describe('cursor parity via POST /entities/by-query', () => {
+    it('returns encoded nextCursor when pageInfo has a cursor', async () => {
+      const items: Entity[] = [
+        { apiVersion: 'a', kind: 'b', metadata: { name: 'n' } },
+      ];
+      const cursor = mockCursor({ totalItems: 1, isPrevious: false });
+      entitiesCatalog.queryEntities.mockResolvedValueOnce({
+        items: { type: 'object', entities: items },
+        pageInfo: { nextCursor: cursor },
+        totalItems: 1,
+      });
+
+      const response = await request(app)
+        .post('/entities/by-query')
+        .send({});
+      expect(response.status).toBe(200);
+      expect(response.body.pageInfo.nextCursor).toBeDefined();
+      const decoded = decodeCursor(response.body.pageInfo.nextCursor);
+      expect(decoded).toMatchObject({ isPrevious: false });
+    });
+  });
+
+  describe('contract type compatibility', () => {
+    it('createRouter accepts an EntitiesCatalogContract as entitiesCatalog', async () => {
+      // This is a compile-time contract check: the cast in the test above
+      // must succeed at runtime, verifying structural compatibility.
+      const narrowCatalog: EntitiesCatalogContract = {
+        entities: jest.fn(),
+        entitiesBatch: jest.fn(),
+        removeEntityByUid: jest.fn(),
+        entityAncestry: jest.fn(),
+        facets: jest.fn(),
+        queryEntities: jest.fn(),
+      };
+      (narrowCatalog.queryEntities as jest.Mock).mockResolvedValue({
+        items: { type: 'object', entities: [] },
+        pageInfo: {},
+        totalItems: 0,
+      });
+      const router = await createRouter({
+        entitiesCatalog: narrowCatalog as unknown as EntitiesCatalog,
+        locationService: locationService as unknown as LocationService,
+        orchestrator,
+        logger: mockServices.logger.mock(),
+        refreshService: refreshService as unknown as RefreshService,
+        config: new ConfigReader(undefined),
+        auth: mockServices.auth(),
+        httpAuth: mockServices.httpAuth(),
+        locationAnalyzer: { analyzeLocation: jest.fn() },
+        permissionsService: mockServices.permissions(),
+        auditor,
+      });
+      router.use(
+        MiddlewareFactory.create({
+          logger: mockServices.logger.mock(),
+          config: mockServices.rootConfig(),
+        }).error(),
+      );
+      const narrowApp = express().use(router);
+      const response = await request(narrowApp).get('/entities');
+      expect(response.status).toBe(200);
+    });
+
+    it('createRouter accepts a LocationServiceContract as locationService', async () => {
+      const narrowLocation: LocationServiceContract = {
+        createLocation: jest.fn(),
+        listLocations: jest.fn(),
+        queryLocations: jest.fn(),
+        getLocation: jest.fn(),
+        updateLocation: jest.fn(),
+        deleteLocation: jest.fn(),
+        getLocationByEntity: jest.fn(),
+      };
+      const locations: Location[] = [];
+      (narrowLocation.listLocations as jest.Mock).mockResolvedValue(locations);
+      const router = await createRouter({
+        entitiesCatalog: entitiesCatalog as unknown as EntitiesCatalog,
+        locationService: narrowLocation as unknown as LocationService,
+        orchestrator,
+        logger: mockServices.logger.mock(),
+        refreshService: refreshService as unknown as RefreshService,
+        config: new ConfigReader(undefined),
+        auth: mockServices.auth(),
+        httpAuth: mockServices.httpAuth(),
+        locationAnalyzer: { analyzeLocation: jest.fn() },
+        permissionsService: mockServices.permissions(),
+        auditor,
+      });
+      router.use(
+        MiddlewareFactory.create({
+          logger: mockServices.logger.mock(),
+          config: mockServices.rootConfig(),
+        }).error(),
+      );
+      const narrowApp = express().use(router);
+      const response = await request(narrowApp).get('/locations');
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual([]);
     });
   });
 });

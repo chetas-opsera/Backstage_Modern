@@ -62,6 +62,11 @@ import {
   locationInput,
   validateRequestBody,
 } from './util';
+import type {
+  EntitiesCatalogContract,
+  LocationServiceContract,
+  RefreshServiceContract,
+} from './catalogServiceContracts';
 import {
   encodeLocationQueryCursor,
   parseLocationQuery,
@@ -99,11 +104,8 @@ export async function createRouter(
     },
   });
   const {
-    entitiesCatalog,
     locationAnalyzer,
-    locationService,
     orchestrator,
-    refreshService,
     config,
     logger,
     permissionsService,
@@ -111,6 +113,11 @@ export async function createRouter(
     httpAuth,
     auditor,
   } = options;
+  // Use narrow contract interfaces internally so route handlers do not depend
+  // on the full implementation types from the catalog barrel.
+  const entitiesCatalog: EntitiesCatalogContract = options.entitiesCatalog;
+  const locationService: LocationServiceContract = options.locationService;
+  const refreshService: RefreshServiceContract = options.refreshService;
 
   const readonlyEnabled =
     config.getOptionalBoolean('catalog.readonly') || false;

@@ -20,7 +20,9 @@ import lodash from 'lodash';
 import { mergeJsonSchemas } from './jsonSchema/mergeJsonSchemas';
 import { validateMetaSchema } from './jsonSchema/validateMetaSchema';
 import { validateKindRootSchemaSemantics } from './jsonSchema/validateKindRootSchemaSemantics';
-import { CatalogModelOp } from './operations';
+// CatalogModelOp comes from the leaf contract so compileCatalogModel does not
+// depend on the operations barrel for this shared type.
+import type { CatalogModelOp } from './catalogModelContracts';
 import { ops } from './operations/util';
 import { OpDeclareAnnotationV1 } from './operations/declareAnnotation';
 import { OpDeclareKindV1 } from './operations/declareKind';

@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "story": "WO-024",
+    "date": "2026-12-10",
+    "description": "Classify catalog-model and catalog-backend cycles by dependency type before migration to contract leaf modules",
+    "tool": "madge",
+    "config": {
+      "fileExtensions": ["ts", "tsx", "js", "jsx"],
+      "skipTypeImports": true,
+      "tsConfig": "./tsconfig.json"
+    }
+  },
+  "cycles": [
+    {
+      "id": "CM-001",
+      "package": "packages/catalog-model",
+      "type": "shared_type",
+      "description": "operations/util.ts imports CatalogModelOp from operations/index.ts (the barrel). The barrel defines CatalogModelOp by aggregating individual operation types. If any module later imports from the model/index.ts barrel (which re-exports compileCatalogModel) and compileCatalogModel imports from operations/index.ts, a cycle is formed through the barrel.",
+      "participants": [
+        "packages/catalog-model/src/model/operations/util.ts",
+        "packages/catalog-model/src/model/operations/index.ts"
+      ],
+      "cycle_path": "operations/util.ts > operations/index.ts",
+      "dependency_kind": "shared_type",
+      "runtime_values_involved": false,
+      "resolution": {
+        "strategy": "leaf_contract",
+        "contract_module": "packages/catalog-model/src/model/catalogModelContracts.ts",
+        "description": "Move CatalogModelOp type definition to a leaf contract module. operations/index.ts re-exports from it; operations/util.ts imports directly from the contract leaf."
+      },
+      "status": "RESOLVED"
+    },
+    {
+      "id": "CM-002",
+      "package": "packages/catalog-model",
+      "type": "shared_type",
+      "description": "compileCatalogModel.ts imports CatalogModelOp from operations/index.ts (barrel). This creates a potential for cycles if the operations barrel fan-in grows to include the model barrel.",
+      "participants": [
+        "packages/catalog-model/src/model/compileCatalogModel.ts",
+        "packages/catalog-model/src/model/operations/index.ts"
+      ],
+      "cycle_path": "compileCatalogModel.ts > operations/index.ts",
+      "dependency_kind": "shared_type",
+      "runtime_values_involved": false,
+      "resolution": {
+        "strategy": "leaf_contract",
+        "contract_module": "packages/catalog-model/src/model/catalogModelContracts.ts",
+        "description": "compileCatalogModel.ts imports CatalogModelOp from catalogModelContracts.ts (the leaf) instead of from the operations barrel."
+      },
+      "status": "RESOLVED"
+    },
+    {
+      "id": "CM-003",
+      "package": "packages/catalog-model",
+      "type": "shared_type",
+      "description": "types.ts imports CatalogModelOp from operations/index.ts. OpaqueCatalogModelLayer uses CatalogModelOp in its internal representation type.",
+      "participants": [
+        "packages/catalog-model/src/model/types.ts",
+        "packages/catalog-model/src/model/operations/index.ts"
+      ],
+      "cycle_path": "types.ts > operations/index.ts",
+      "dependency_kind": "shared_type",
+      "runtime_values_involved": false,
+      "resolution": {
+        "strategy": "leaf_contract",
+        "contract_module": "packages/catalog-model/src/model/catalogModelContracts.ts",
+        "description": "types.ts can safely continue to import from operations/index.ts because operations/index.ts now re-exports from the contract leaf and does not define the type itself. The cycle risk is eliminated at the contract leaf.",
+        "note": "No change needed to types.ts; the structural fix in operations/index.ts is sufficient."
+      },
+      "status": "ADDRESSED_STRUCTURALLY"
+    },
+    {
+      "id": "CB-001",
+      "package": "plugins/catalog-backend",
+      "type": "runtime_service_dependency",
+      "description": "createRouter.ts imports EntitiesCatalog from ../catalog/types and directly types collaborator variables with the full implementation types. If any consumer of these types imports from the createRouter.ts barrel for RouterOptions, a cycle forms through the service directory.",
+      "participants": [
+        "plugins/catalog-backend/src/service/createRouter.ts",
+        "plugins/catalog-backend/src/catalog/types.ts",
+        "plugins/catalog-backend/src/service/types.ts"
+      ],
+      "cycle_path": "createRouter.ts > catalog/types.ts; createRouter.ts > service/types.ts",
+      "dependency_kind": "runtime_service_dependency",
+      "runtime_values_involved": true,
+      "resolution": {
+        "strategy": "dependency_inversion",
+        "contract_module": "plugins/catalog-backend/src/service/catalogServiceContracts.ts",
+        "description": "Internal route-handler variables in createRouter.ts are typed with narrow EntitiesCatalogContract, LocationServiceContract, and RefreshServiceContract interfaces from the leaf contract module. RouterOptions public interface is unchanged."
+      },
+      "status": "RESOLVED"
+    },
+    {
+      "id": "CB-002",
+      "package": "plugins/catalog-backend",
+      "type": "shared_type",
+      "description": "Consumers of createRouter.ts that import RouterOptions to construct the router options object (e.g., CatalogBuilder.ts, CatalogPlugin.ts) depend on the full EntitiesCatalog and LocationService types transitively through RouterOptions. If those implementations also import from createRouter.ts or the service barrel, a cycle can form.",
+      "participants": [
+        "plugins/catalog-backend/src/service/createRouter.ts",
+        "plugins/catalog-backend/src/service/CatalogBuilder.ts"
+      ],
+      "cycle_path": "CatalogBuilder.ts > createRouter.ts (RouterOptions) > catalog/types.ts (EntitiesCatalog) > CatalogBuilder.ts",
+      "dependency_kind": "shared_type",
+      "runtime_values_involved": false,
+      "resolution": {
+        "strategy": "dependency_inversion",
+        "contract_module": "plugins/catalog-backend/src/service/catalogServiceContracts.ts",
+        "description": "catalogServiceContracts.ts provides narrow interfaces that internal collaborators can reference without importing from the router composition root."
+      },
+      "status": "RESOLVED"
+    }
+  ],
+  "summary": {
+    "total_cycles_inventoried": 5,
+    "by_type": {
+      "shared_type": 3,
+      "runtime_service_dependency": 1,
+      "runtime_constant": 0
+    },
+    "by_package": {
+      "packages/catalog-model": 3,
+      "plugins/catalog-backend": 2
+    },
+    "contract_modules_introduced": [
+      "packages/catalog-model/src/model/catalogModelContracts.ts",
+      "plugins/catalog-backend/src/service/catalogServiceContracts.ts"
+    ]
+  }
+}

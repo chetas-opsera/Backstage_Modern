@@ -2011,3 +2011,84 @@ These mirror source cycles after `yarn tsc` emits declaration files. Resolve the
   - `dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.d.ts`
 - **Proposed resolution strategy:** import restructuring
 - **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
+
+---
+
+## WO-024 applied (2026-12-10): catalog-model and catalog-backend contract modules
+
+### Resolution summary
+
+| Cycle area | Root cause | Contract module introduced | Method |
+|---|---|---|---|
+| `packages/catalog-model` operations barrel fan-in | `operations/index.ts` defined `CatalogModelOp` and was imported by `operations/util.ts`, individual `modelActions/*.ts` files, `compileCatalogModel.ts`, and `types.ts`, creating a high-fan-in barrel that any new importer could extend into a cycle | `packages/catalog-model/src/model/catalogModelContracts.ts` | import restructuring |
+| `plugins/catalog-backend` service types fan-in | `createRouter.ts` imported from `../catalog/types` (EntitiesCatalog) and `./types` (LocationService, RefreshService), while internal collaborator modules had broad type surfaces that could attract imports back through the router barrel | `plugins/catalog-backend/src/service/catalogServiceContracts.ts` | import restructuring + dependency inversion |
+
+### Post-change fan-in measurement
+
+**catalog-model — `operations/index.ts` fan-in (before → after WO-024)**
+
+Before WO-024, `operations/index.ts` was the sole definition point for `CatalogModelOp` and was imported by:
+- `compileCatalogModel.ts`
+- `createCatalogModelLayerBuilder.ts`
+- `types.ts` (model types)
+- `operations/util.ts`
+- 13 individual `modelActions/*.ts` files
+
+After WO-024:
+- `operations/index.ts` re-exports `CatalogModelOp` from `catalogModelContracts.ts` (thin barrel, no definition)
+- `compileCatalogModel.ts` imports `CatalogModelOp` directly from `catalogModelContracts.ts`
+- `operations/util.ts` imports `CatalogModelOp` and `CatalogModelOpDescriptor` from `catalogModelContracts.ts`
+- `modelActions/*.ts` files continue to import from `'../operations'` barrel (unchanged, backward-compatible)
+- Net result: `catalogModelContracts.ts` is the new definition leaf; `operations/index.ts` fan-in unchanged at 15 dependents, but its own import of `CatalogModelOp` is now a re-export from the contract
+
+**catalog-backend — `createRouter.ts` collaborator surface (before → after WO-024)**
+
+Before WO-024, route handlers used the full `EntitiesCatalog`, `LocationService`, and `RefreshService` types imported from `../catalog/types` and `./types`.
+
+After WO-024:
+- Internal route-handler variables are typed as `EntitiesCatalogContract`, `LocationServiceContract`, and `RefreshServiceContract` from `catalogServiceContracts.ts`
+- `RouterOptions` public interface is unchanged (still accepts full `EntitiesCatalog` etc.)
+- `catalogServiceContracts.ts` does not import from `createRouter.ts`, breaking the potential cycle path through the router barrel
+
+### Catalog entries for filter, resolve, and createRouter
+
+#### filter and resolve (catalog-model operations)
+
+The catalog-facing filter and resolve path previously fanned into the `operations/index.ts` barrel for the `CatalogModelOp` union type. The contract leaf `catalogModelContracts.ts` now provides this type independently of the barrel, so the operations modules do not need to traverse the model barrel to obtain their shared type.
+
+- **Contract used:** `packages/catalog-model/src/model/catalogModelContracts.ts`
+- **Post-change fan-in:** `catalogModelContracts.ts` has 2 direct importers (`operations/index.ts` and `operations/util.ts`); `operations/index.ts` fan-in unchanged
+- **Resolution verification:** `catalogModelContracts.ts` has no imports from `compileCatalogModel.ts`, `model/index.ts`, or any barrel that re-exports those roots
+
+#### createRouter (catalog-backend service collaborators)
+
+The `createRouter.ts` function previously destructured all collaborators with their full implementation types. Internal collaborators now use narrow contract interfaces defined in `catalogServiceContracts.ts`, which is a leaf that does not import from `createRouter.ts`.
+
+- **Contract used:** `plugins/catalog-backend/src/service/catalogServiceContracts.ts`
+- **Post-change fan-in:** `catalogServiceContracts.ts` has 2 direct importers (`createRouter.ts` and `createRouter.test.ts`)
+- **Resolution verification:** `catalogServiceContracts.ts` has no imports from `createRouter.ts` or `service/index.ts` (which re-exports `RouterOptions`)
+
+### Cycle #110 (catalog-model operations barrel — resolved by WO-024)
+
+- **Cycle path:** `packages/catalog-model/src/model/operations/util.ts > packages/catalog-model/src/model/operations/index.ts`
+- **Modules (packages):** `packages/catalog-model`
+- **File paths:**
+  - `packages/catalog-model/src/model/operations/util.ts`
+  - `packages/catalog-model/src/model/operations/index.ts`
+- **Proposed resolution strategy:** import restructuring
+- **Resolution status:** RESOLVED — `util.ts` now imports `CatalogModelOp` from `../catalogModelContracts` (the leaf), eliminating the dependency on the barrel
+- **Contract module:** `packages/catalog-model/src/model/catalogModelContracts.ts`
+- **Notes:** WO-024 introduced the contract leaf; `operations/index.ts` re-exports from it for backward compatibility.
+
+### Cycle #111 (catalog-backend service types — resolved by WO-024)
+
+- **Cycle path:** Potential cycle through `plugins/catalog-backend/src/service/createRouter.ts` and its broad service-type imports when consumers import RouterOptions
+- **Modules (packages):** `plugins/catalog-backend`
+- **File paths:**
+  - `plugins/catalog-backend/src/service/createRouter.ts`
+  - `plugins/catalog-backend/src/service/types.ts`
+  - `plugins/catalog-backend/src/catalog/types.ts`
+- **Proposed resolution strategy:** dependency inversion
+- **Resolution status:** RESOLVED — Internal collaborators in `createRouter.ts` now use narrow `EntitiesCatalogContract`, `LocationServiceContract`, and `RefreshServiceContract` from `catalogServiceContracts.ts`
+- **Contract module:** `plugins/catalog-backend/src/service/catalogServiceContracts.ts`
+- **Notes:** WO-024 introduced the contract leaf; `RouterOptions` public interface is unchanged.

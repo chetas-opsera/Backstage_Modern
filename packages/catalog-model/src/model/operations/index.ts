@@ -14,56 +14,23 @@
  * limitations under the License.
  */
 
-import { OpDeclareAnnotationV1 } from './declareAnnotation';
-import { OpDeclareKindV1 } from './declareKind';
-import { OpDeclareKindVersionV1 } from './declareKindVersion';
-import { OpDeclareLabelV1 } from './declareLabel';
-import { OpDeclareRelationV1 } from './declareRelation';
-import { OpDeclareTagV1 } from './declareTag';
-import { OpRemoveAnnotationV1 } from './removeAnnotation';
-import { OpRemoveKindV1 } from './removeKind';
-import { OpRemoveLabelV1 } from './removeLabel';
-import { OpRemoveTagV1 } from './removeTag';
-import { OpUpdateAnnotationV1 } from './updateAnnotation';
-import { OpUpdateKindV1 } from './updateKind';
-import { OpUpdateKindVersionV1 } from './updateKindVersion';
-import { OpUpdateLabelV1 } from './updateLabel';
-import { OpUpdateRelationV1 } from './updateRelation';
-import { OpUpdateTagV1 } from './updateTag';
+// CatalogModelOp is defined in the leaf contract module so that this barrel
+// and compileCatalogModel can both depend on it without creating a cycle.
+export type { CatalogModelOp } from '../catalogModelContracts';
 
-export type {
-  OpDeclareAnnotationV1,
-  OpDeclareKindV1,
-  OpDeclareKindVersionV1,
-  OpDeclareLabelV1,
-  OpDeclareRelationV1,
-  OpDeclareTagV1,
-  OpRemoveAnnotationV1,
-  OpRemoveKindV1,
-  OpRemoveLabelV1,
-  OpRemoveTagV1,
-  OpUpdateAnnotationV1,
-  OpUpdateKindV1,
-  OpUpdateKindVersionV1,
-  OpUpdateLabelV1,
-  OpUpdateRelationV1,
-  OpUpdateTagV1,
-};
-
-export type CatalogModelOp =
-  | OpDeclareAnnotationV1
-  | OpDeclareKindV1
-  | OpDeclareKindVersionV1
-  | OpDeclareLabelV1
-  | OpDeclareRelationV1
-  | OpDeclareTagV1
-  | OpRemoveAnnotationV1
-  | OpRemoveKindV1
-  | OpRemoveLabelV1
-  | OpRemoveTagV1
-  | OpUpdateAnnotationV1
-  | OpUpdateKindV1
-  | OpUpdateKindVersionV1
-  | OpUpdateLabelV1
-  | OpUpdateRelationV1
-  | OpUpdateTagV1;
+export type { OpDeclareAnnotationV1 } from './declareAnnotation';
+export type { OpDeclareKindV1 } from './declareKind';
+export type { OpDeclareKindVersionV1 } from './declareKindVersion';
+export type { OpDeclareLabelV1 } from './declareLabel';
+export type { OpDeclareRelationV1 } from './declareRelation';
+export type { OpDeclareTagV1 } from './declareTag';
+export type { OpRemoveAnnotationV1 } from './removeAnnotation';
+export type { OpRemoveKindV1 } from './removeKind';
+export type { OpRemoveLabelV1 } from './removeLabel';
+export type { OpRemoveTagV1 } from './removeTag';
+export type { OpUpdateAnnotationV1 } from './updateAnnotation';
+export type { OpUpdateKindV1 } from './updateKind';
+export type { OpUpdateKindVersionV1 } from './updateKindVersion';
+export type { OpUpdateLabelV1 } from './updateLabel';
+export type { OpUpdateRelationV1 } from './updateRelation';
+export type { OpUpdateTagV1 } from './updateTag';

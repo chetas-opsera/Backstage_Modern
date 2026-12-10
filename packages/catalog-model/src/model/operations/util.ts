@@ -22,7 +22,12 @@ import { opDeclareKindVersionV1Schema } from './declareKindVersion';
 import { opDeclareLabelV1Schema } from './declareLabel';
 import { opDeclareRelationV1Schema } from './declareRelation';
 import { opDeclareTagV1Schema } from './declareTag';
-import { CatalogModelOp } from './index';
+// CatalogModelOp and CatalogModelOpDescriptor come from the leaf contract so
+// this module does not depend on the operations barrel (./index).
+import type {
+  CatalogModelOp,
+  CatalogModelOpDescriptor,
+} from '../catalogModelContracts';
 import { opRemoveAnnotationV1Schema } from './removeAnnotation';
 import { opRemoveKindV1Schema } from './removeKind';
 import { opRemoveLabelV1Schema } from './removeLabel';
@@ -34,14 +39,7 @@ import { opUpdateLabelV1Schema } from './updateLabel';
 import { opUpdateRelationV1Schema } from './updateRelation';
 import { opUpdateTagV1Schema } from './updateTag';
 
-/**
- * Descriptor for a catalog model operation, mapping it to its parser.
- */
-export interface CatalogModelOpDescriptor<T extends CatalogModelOp> {
-  op: T['op'];
-  order: number;
-  parse: (data: unknown) => T;
-}
+export type { CatalogModelOpDescriptor };
 
 /**
  * A mapping from each operation's `op` string to its descriptor, containing
