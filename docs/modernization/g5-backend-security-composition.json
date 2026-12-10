@@ -1,0 +1,145 @@
+{
+  "snapshot_metadata": {
+    "description": "Security composition snapshot for G5 Trust baseline — enumerates authentication modules, permission modules, and security-sensitive configuration keys present in the reference backend at capture time.",
+    "assessment_date": "2026-12-10",
+    "repository_revision": "0f1cf5e",
+    "branch": "modern/master",
+    "scope": "packages/backend composition and app-config security keys",
+    "evidence_sources": [
+      "packages/backend/src/index.ts",
+      "packages/backend/package.json",
+      "app-config.yaml",
+      "packages/backend/Dockerfile",
+      "packages/create-app/templates/default-app/app-config.production.yaml",
+      "packages/create-app/templates/legacy-app/app-config.production.yaml"
+    ]
+  },
+  "authentication_modules": {
+    "note": "Modules registered via backend.add() in packages/backend/src/index.ts. Module presence indicates the plugin is loaded; it does not by itself confirm effective security posture.",
+    "entries": [
+      {
+        "module_identifier": "@backstage/plugin-auth-backend",
+        "registration_call": "backend.add(import('@backstage/plugin-auth-backend'))",
+        "source_file": "packages/backend/src/index.ts",
+        "line_approx": 42,
+        "presence": "registered"
+      },
+      {
+        "module_identifier": "./authModuleGithubProvider",
+        "registration_call": "backend.add(import('./authModuleGithubProvider'))",
+        "source_file": "packages/backend/src/index.ts",
+        "line_approx": 43,
+        "presence": "registered",
+        "local_source": "packages/backend/src/authModuleGithubProvider.ts"
+      },
+      {
+        "module_identifier": "@backstage/plugin-auth-backend-module-guest-provider",
+        "registration_call": "backend.add(import('@backstage/plugin-auth-backend-module-guest-provider'))",
+        "source_file": "packages/backend/src/index.ts",
+        "line_approx": 44,
+        "presence": "registered",
+        "security_note": "Enables unauthenticated guest access; must not be active in production without explicit risk acceptance."
+      },
+      {
+        "module_identifier": "@backstage/plugin-auth-backend-module-openshift-provider",
+        "registration_call": "backend.add(import('@backstage/plugin-auth-backend-module-openshift-provider'))",
+        "source_file": "packages/backend/src/index.ts",
+        "line_approx": 45,
+        "presence": "registered"
+      }
+    ]
+  },
+  "permission_modules": {
+    "note": "Permission-related modules. allow-all-policy bypasses access control; must not be deployed to production without explicit risk acceptance.",
+    "entries": [
+      {
+        "module_identifier": "@backstage/plugin-permission-backend",
+        "registration_call": "backend.add(import('@backstage/plugin-permission-backend'))",
+        "source_file": "packages/backend/src/index.ts",
+        "line_approx": 60,
+        "presence": "registered"
+      },
+      {
+        "module_identifier": "@backstage/plugin-permission-backend-module-allow-all-policy",
+        "registration_call": "backend.add(import('@backstage/plugin-permission-backend-module-allow-all-policy'))",
+        "source_file": "packages/backend/src/index.ts",
+        "line_approx": 58,
+        "presence": "registered",
+        "security_note": "Grants all permissions to all callers. This policy makes the permission system a no-op and is unsafe for production."
+      }
+    ]
+  },
+  "configuration_keys": {
+    "note": "Security-sensitive configuration keys captured from app-config.yaml. Secret and credential values are intentionally omitted; only key names, structural presence, and literal non-secret values are recorded. 'absent' means the key does not appear in the file; null means the key is present but explicitly set to null.",
+    "app_config_yaml": {
+      "path": "app-config.yaml",
+      "backend.auth.dangerouslyDisableDefaultAuthPolicy": {
+        "value": true,
+        "yaml_path": "backend.auth.dangerouslyDisableDefaultAuthPolicy",
+        "approximate_line": 263,
+        "security_note": "Disables the default service-to-service auth policy. Setting this to true means backend plugins accept unauthenticated calls from any caller. Must be removed before production hardening."
+      },
+      "auth.providers.guest": {
+        "value": "{}",
+        "yaml_path": "auth.providers.guest",
+        "approximate_line": 527,
+        "security_note": "Enables the guest auth provider. An empty map {} means guest login is active with default settings."
+      },
+      "auth.environment": {
+        "value": "development",
+        "yaml_path": "auth.environment"
+      },
+      "permission.enabled": {
+        "value": true,
+        "yaml_path": "permission.enabled"
+      }
+    },
+    "create_app_default_production_config": {
+      "path": "packages/create-app/templates/default-app/app-config.production.yaml",
+      "backend.auth.dangerouslyDisableDefaultAuthPolicy": {
+        "value": "absent",
+        "note": "Key is not present in the default-app production template."
+      },
+      "auth.providers.guest": {
+        "value": "{}",
+        "yaml_path": "auth.providers.guest",
+        "approximate_line": 33,
+        "security_note": "Guest provider is active in this production template. Adopters should remove this before production deployment."
+      }
+    },
+    "create_app_legacy_production_config": {
+      "path": "packages/create-app/templates/legacy-app/app-config.production.yaml",
+      "backend.auth.dangerouslyDisableDefaultAuthPolicy": {
+        "value": "absent",
+        "note": "Key is not present in the legacy-app production template."
+      },
+      "auth.providers.guest": {
+        "value": "{}",
+        "yaml_path": "auth.providers.guest",
+        "approximate_line": 33,
+        "security_note": "Guest provider is active in this production template. Adopters should remove this before production deployment."
+      }
+    }
+  },
+  "deployment_configuration": {
+    "dockerfile": {
+      "path": "packages/backend/Dockerfile",
+      "base_image": "node:24-trixie-slim",
+      "runtime_user": "node",
+      "node_env": "production",
+      "cmd": ["node", "packages/backend", "--config", "app-config.yaml"],
+      "config_files_copied": "app-config*.yaml",
+      "security_note": "The Dockerfile copies all app-config*.yaml files. The CMD launches the backend with app-config.yaml only; additional config layers (e.g. app-config.local.yaml) are not passed at Docker launch time, so dangerouslyDisableDefaultAuthPolicy from app-config.yaml is active unless overridden by a stacked config supplied at runtime."
+    }
+  },
+  "disposition_summary": {
+    "unsafe_for_production_copy": true,
+    "reasons": [
+      "backend.auth.dangerouslyDisableDefaultAuthPolicy is true in app-config.yaml and is included in the Docker CMD config layer.",
+      "@backstage/plugin-auth-backend-module-guest-provider is registered, enabling anonymous access.",
+      "@backstage/plugin-permission-backend-module-allow-all-policy is registered, making the permission system a no-op.",
+      "auth.providers.guest is set to {} (empty map, not null) in both create-app production templates — active guest login in production templates."
+    ],
+    "note": "Module presence, configuration presence, and Docker launch behavior are each recorded independently. Any one of the three can independently make this composition unsafe to copy into a production deployment."
+  }
+}

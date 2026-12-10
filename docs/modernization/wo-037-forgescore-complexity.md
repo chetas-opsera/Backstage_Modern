@@ -34,11 +34,13 @@ Monolithic `createRouter` was split into composable route modules (WO-008/009/01
 
 Compare project ForgeScore on the Forge dashboard before F1–F5 vs after this tip. Export JSON/screenshots into the release notes PR if product requires a numeric delta; structural decomposition above is the code evidence for WO-037.
 
-## ForgeScore snapshot (2026-12-02)
+## ForgeScore snapshot (2026-12-02) — Historical
+
+> **Note:** This score is a historical measurement. The authoritative baseline for subsequent security work is **70**, established on 2026-12-10 at revision `0f1cf5e`. See [G5 Trust Baseline Decision Record](g5-trust-baseline.md) for the full reconciliation, provenance, and phase targets.
 
 | Metric          | Value                                                               |
 | --------------- | ------------------------------------------------------------------- |
-| Composite score | **66**                                                              |
+| Composite score | **66** _(historical — superseded by 70 baseline; see above)_       |
 | Maturity        | Established                                                         |
 | Source          | `get_forge_score` on project `e888933a-47b7-403d-8e82-a0040e67b133` |
 

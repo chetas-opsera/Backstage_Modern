@@ -53,6 +53,13 @@ in `app-config.yaml` under `catalog.locations`. For local development you can ov
 
 The example backend has guest access enabled by default. This means you do not need to configure a real authentication provider, but will instead be logged in as a guest user.
 
+## Security Evidence
+
+The backend's authentication and authorization composition (registered modules, security-sensitive configuration keys, and Docker launch behavior) is documented in two artifacts:
+
+- **Composition snapshot:** [`docs/modernization/g5-backend-security-composition.json`](../../docs/modernization/g5-backend-security-composition.json) — JSON inventory of auth/permission modules, security config keys, and deployment details.
+- **Trust baseline record:** [`docs/modernization/g5-trust-baseline.md`](../../docs/modernization/g5-trust-baseline.md) — Authoritative ForgeScore baseline (70), reconciliation of the historical 66 score, and phase targets.
+
 ## Documentation
 
 - [Backstage Readme](https://github.com/backstage/backstage/blob/master/README.md)
