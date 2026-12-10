@@ -1,0 +1,5 @@
+{
+  "policyModule": "deny-by-default-policy",
+  "policyPluginId": "permission",
+  "description": "Production deny-by-default permission policy. Registered by packages/backend/src/permissions/module.ts. Only the permissions listed in docs/modernization/g5-production-security-matrix.md are allowed; all others are denied."
+}

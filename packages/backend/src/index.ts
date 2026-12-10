@@ -20,6 +20,22 @@ import {
   createBackendFeatureLoader,
 } from '@backstage/backend-plugin-api';
 
+// Selects the permission policy based on the runtime environment.
+// Production uses the deny-by-default reference policy; development retains
+// the allow-all policy for local convenience.
+const permissionPolicyLoader = createBackendFeatureLoader({
+  deps: {},
+  async *loader() {
+    if (process.env.BACKSTAGE_ENV === 'production') {
+      yield import('./permissions/module');
+    } else {
+      yield import(
+        '@backstage/plugin-permission-backend-module-allow-all-policy'
+      );
+    }
+  },
+});
+
 const backend = createBackend();
 
 // An example of how to group together and load multiple features. You can also
@@ -54,9 +70,7 @@ backend.add(import('@backstage/plugin-catalog-backend-module-logs'));
 backend.add(import('@backstage/plugin-events-backend'));
 backend.add(import('@backstage/plugin-devtools-backend'));
 backend.add(import('@backstage/plugin-kubernetes-backend'));
-backend.add(
-  import('@backstage/plugin-permission-backend-module-allow-all-policy'),
-);
+backend.add(permissionPolicyLoader);
 backend.add(import('@backstage/plugin-permission-backend'));
 backend.add(import('@backstage/plugin-proxy-backend'));
 backend.add(import('@backstage/plugin-scaffolder-backend'));

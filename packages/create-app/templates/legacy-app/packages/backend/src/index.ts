@@ -7,6 +7,23 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
+import { createBackendFeatureLoader } from '@backstage/backend-plugin-api';
+
+// Selects the permission policy based on the runtime environment.
+// Set BACKSTAGE_ENV=production in your deployment environment to enable the
+// deny-by-default policy. Development uses allow-all for local convenience.
+const permissionPolicyLoader = createBackendFeatureLoader({
+  deps: {},
+  async *loader() {
+    if (process.env.BACKSTAGE_ENV === 'production') {
+      yield import('./permissions/module');
+    } else {
+      yield import(
+        '@backstage/plugin-permission-backend-module-allow-all-policy'
+      );
+    }
+  },
+});
 
 const backend = createBackend();
 
@@ -41,9 +58,8 @@ backend.add(import('@backstage/plugin-catalog-backend-module-logs'));
 // permission plugin
 backend.add(import('@backstage/plugin-permission-backend'));
 // See https://backstage.io/docs/permissions/getting-started for how to create your own permission policy
-backend.add(
-  import('@backstage/plugin-permission-backend-module-allow-all-policy'),
-);
+// Production uses deny-by-default; development uses allow-all. Set BACKSTAGE_ENV=production in deployment.
+backend.add(permissionPolicyLoader);
 
 // search plugin
 backend.add(import('@backstage/plugin-search-backend'));
