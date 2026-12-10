@@ -115,11 +115,8 @@ import {
 import {
   convertFiltersToRecord,
   convertGlobalsToRecord,
-  extractFilterMetadata,
-  extractGlobalFunctionMetadata,
-  extractGlobalValueMetadata,
 } from '../util/templating';
-import { createDefaultFilters } from '../lib/templating/filters/createDefaultFilters';
+import { registerActionRoutes } from './routes/actionRoutes';
 import {
   ActionPermissionRuleInput,
   isActionPermissionRuleInput,
@@ -540,34 +537,6 @@ export async function createRouter(
         }
       },
     )
-    .get('/v2/actions', async (req, res) => {
-      const auditorEvent = await auditor?.createEvent({
-        eventId: 'action-fetch',
-        request: req,
-      });
-      const credentials = await httpAuth.credentials(req);
-
-      try {
-        const list = await actionRegistry.list({ credentials });
-        const actionsList = Array.from(list.values())
-          .map(action => {
-            return {
-              id: action.id,
-              description: action.description,
-              examples: action.examples,
-              schema: action.schema,
-            };
-          })
-          .sort((a, b) => a.id.localeCompare(b.id));
-
-        await auditorEvent?.success();
-
-        res.json(actionsList);
-      } catch (err) {
-        await auditorEvent?.fail({ error: err });
-        throw err;
-      }
-    })
     .post('/v2/tasks', async (req, res) => {
       const templateRef: string = req.body.templateRef;
       const { kind, namespace, name } = parseEntityRef(templateRef, {
@@ -1214,37 +1183,18 @@ export async function createRouter(
         await auditorEvent?.fail({ error: err });
         throw err;
       }
-    })
-    .post('/v2/autocomplete/:provider/:resource', async (req, res) => {
-      const { token, context } = req.body;
-      const { provider, resource } = req.params;
-
-      if (!token) throw new InputError('Missing token query parameter');
-
-      if (!autocompleteHandlers[provider]) {
-        throw new InputError(`Unsupported provider: ${provider}`);
-      }
-
-      const { results } = await autocompleteHandlers[provider]({
-        resource,
-        token,
-        context,
-      });
-
-      res.status(200).json({ results });
-    })
-    .get('/v2/templating-extensions', async (_req, res) => {
-      res.status(200).json({
-        filters: {
-          ...extractFilterMetadata(createDefaultFilters({ integrations })),
-          ...extractFilterMetadata(additionalTemplateFilters),
-        },
-        globals: {
-          functions: extractGlobalFunctionMetadata(additionalTemplateGlobals),
-          values: extractGlobalValueMetadata(additionalTemplateGlobals),
-        },
-      });
     });
+
+  registerActionRoutes(router as express.Router, {
+    actionRegistry,
+    autocompleteHandlers,
+    integrations,
+    logger,
+    httpAuth,
+    auditor,
+    additionalTemplateFilters,
+    additionalTemplateGlobals,
+  });
 
   const app = express();
   app.set('logger', logger);
