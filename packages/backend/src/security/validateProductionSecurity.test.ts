@@ -601,10 +601,10 @@ describe('integration: production permission policy boundary', () => {
     ).toThrow(ProductionSecurityValidationError);
   });
 
-  it('a null guest config key is treated as absent (safe)', () => {
-    // null at auth.providers.guest means the key was explicitly unset
-    // getOptionalConfig returns undefined for null, which is safe
-    const configWithNullGuest = new ConfigReader({
+  it('an absent guest config key is treated as safe', () => {
+    // When auth.providers.guest is not present in the configuration,
+    // getOptionalConfig returns undefined and no violation is raised.
+    const configWithoutGuest = new ConfigReader({
       auth: {
         providers: {
           github: {
@@ -620,9 +620,35 @@ describe('integration: production permission policy boundary', () => {
     expect(() =>
       validateProductionSecurity({
         mode: 'production',
-        config: configWithNullGuest,
+        config: configWithoutGuest,
         manifest: validProductionManifest,
       }),
     ).not.toThrow();
+  });
+
+  it('an empty guest object in configuration is unsafe (empty map is not null)', () => {
+    // Per architecture: an empty guest map is unsafe even without credentials.
+    // getOptionalConfig returns a Config object for {}, triggering the rule.
+    const configWithEmptyGuest = new ConfigReader({
+      auth: {
+        providers: {
+          guest: {},
+          github: {
+            development: {
+              clientId: 'id',
+              clientSecret: TEST_SECRET_SENTINEL,
+            },
+          },
+        },
+      },
+    });
+
+    expect(() =>
+      validateProductionSecurity({
+        mode: 'production',
+        config: configWithEmptyGuest,
+        manifest: validProductionManifest,
+      }),
+    ).toThrow(ProductionSecurityValidationError);
   });
 });

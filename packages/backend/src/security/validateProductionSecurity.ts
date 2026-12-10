@@ -336,6 +336,7 @@ export function validateEnvironment({
     throw new ProductionSecurityValidationError([
       {
         ruleId: productionSecurityRuleIds.MODE_REQUIRED,
+        featureIdentifier: 'BACKSTAGE_ENV',
         message:
           'Missing explicit backend environment mode; set BACKSTAGE_ENV to development or production',
       },
@@ -346,6 +347,7 @@ export function validateEnvironment({
     throw new ProductionSecurityValidationError([
       {
         ruleId: productionSecurityRuleIds.MODE_UNSUPPORTED,
+        featureIdentifier: 'BACKSTAGE_ENV',
         message: `Unsupported backend environment mode; set BACKSTAGE_ENV to development or production`,
       },
     ]);
