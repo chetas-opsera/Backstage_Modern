@@ -260,6 +260,8 @@ backend:
   auth:
     # TODO: once plugins have been migrated we can remove this, but right now it
     # is require for the backend-next to work in this repo
+    # NOTE: This is a development-only setting. Production overrides this to
+    # false via app-config.production.yaml.
     dangerouslyDisableDefaultAuthPolicy: true
 
   baseUrl: http://localhost:7007
@@ -447,6 +449,8 @@ auth:
   #    projectId: my-project
   #    path: my-sessions
 
+  # NOTE: This is a development-only setting. Production overrides this to
+  # 'production' via app-config.production.yaml.
   environment: development
   ### Providing an auth.session.secret will enable session support in the auth-backend
   # session:
@@ -524,6 +528,8 @@ auth:
         clientSecret: ${AUTH_ATLASSIAN_CLIENT_SECRET}
         scope: ${AUTH_ATLASSIAN_SCOPES}
     myproxy: {}
+    # NOTE: This is a development-only setting. Production disables guest access
+    # by setting guest to null in app-config.production.yaml.
     guest: {}
 
 permission:

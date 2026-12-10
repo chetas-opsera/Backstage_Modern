@@ -51,7 +51,40 @@ in `app-config.yaml` under `catalog.locations`. For local development you can ov
 
 ## Authentication
 
-The example backend has guest access enabled by default. This means you do not need to configure a real authentication provider, but will instead be logged in as a guest user.
+### Development
+
+The example backend has guest access enabled by default for local development. This means you do not need to configure a real authentication provider, but will instead be logged in as a guest user.
+
+The development configuration stack is:
+
+```
+app-config.yaml
+```
+
+This sets `auth.environment: development`, enables `auth.providers.guest`, and sets `backend.auth.dangerouslyDisableDefaultAuthPolicy: true` for local development convenience.
+
+### Production
+
+For production deployments, load both configuration files in order so that `app-config.production.yaml` overrides the development defaults:
+
+```
+node packages/backend --config app-config.yaml --config app-config.production.yaml
+```
+
+The production overrides in `app-config.production.yaml`:
+
+- Set `auth.environment: production` to activate provider production credentials.
+- Set `auth.providers.guest: null` to disable guest access.
+- Set `backend.auth.dangerouslyDisableDefaultAuthPolicy: false` to enforce backend authentication.
+
+Configure the GitHub OAuth provider by setting these environment variables in your deployment:
+
+```
+AUTH_GITHUB_CLIENT_ID=<your-client-id>
+AUTH_GITHUB_CLIENT_SECRET=<your-client-secret>
+```
+
+Do not commit real client secrets or tokens to source control. Use environment variables or a secrets manager instead.
 
 ## Documentation
 

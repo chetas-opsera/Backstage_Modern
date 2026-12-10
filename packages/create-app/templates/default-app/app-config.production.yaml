@@ -28,9 +28,25 @@ backend:
       #   ca: # if you have a CA file and want to verify it you can uncomment this section
       #     $file: <file-path>/ca/server.crt
 
+  auth:
+    # Ensure the backend enforces default authentication policy in production.
+    dangerouslyDisableDefaultAuthPolicy: false
+
 auth:
+  # Use the production environment for all provider configurations.
+  environment: production
+
   providers:
-    guest: {}
+    # Disable guest access in production. Setting to null cancels the base
+    # configuration's guest map so no guest sessions can be created.
+    guest: null
+
+    # GitHub OAuth provider for production. Set the environment variables
+    # AUTH_GITHUB_CLIENT_ID and AUTH_GITHUB_CLIENT_SECRET in your deployment.
+    github:
+      production:
+        clientId: ${AUTH_GITHUB_CLIENT_ID}
+        clientSecret: ${AUTH_GITHUB_CLIENT_SECRET}
 
 catalog:
   # Overrides the default list locations from app-config.yaml as these contain example data.

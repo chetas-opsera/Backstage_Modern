@@ -1,0 +1,33 @@
+# Production configuration overrides.
+# This file is loaded after app-config.yaml and wins over all base settings.
+# It disables development-only permissive authentication settings and enables
+# production-safe authentication.
+#
+# Configuration stack for production:
+#   node packages/backend --config app-config.yaml --config app-config.production.yaml
+
+app:
+  baseUrl: ${APP_BASE_URL}
+
+backend:
+  baseUrl: ${BACKEND_BASE_URL}
+
+  auth:
+    # Ensure the backend enforces default authentication policy in production.
+    dangerouslyDisableDefaultAuthPolicy: false
+
+auth:
+  # Use the production environment for all provider configurations.
+  environment: production
+
+  providers:
+    # Disable guest access in production. Setting to null cancels the base
+    # configuration's guest map so no guest sessions can be created.
+    guest: null
+
+    # GitHub OAuth provider for production. Set the environment variables
+    # AUTH_GITHUB_CLIENT_ID and AUTH_GITHUB_CLIENT_SECRET in your deployment.
+    github:
+      production:
+        clientId: ${AUTH_GITHUB_CLIENT_ID}
+        clientSecret: ${AUTH_GITHUB_CLIENT_SECRET}
