@@ -1,0 +1,171 @@
+{
+  "description": "Baseline snapshot of the shared backend feature identifiers used in both development and production compositions. This file is the authoritative reference for AC-4 (shared feature parity) and is consumed by composition tests to verify that addSharedFeatures preserves every non-security feature in its original order.",
+  "capturedAt": "2026-12-10",
+  "workOrder": "WO-003",
+  "sharedFeatures": [
+    {
+      "id": "auth-backend",
+      "package": "@backstage/plugin-auth-backend",
+      "category": "auth-base",
+      "notes": "Base authentication plugin; providers are added by security compositions"
+    },
+    {
+      "id": "app-backend",
+      "package": "@backstage/plugin-app-backend",
+      "category": "app"
+    },
+    {
+      "id": "catalog-backend-module-unprocessed",
+      "package": "@backstage/plugin-catalog-backend-module-unprocessed",
+      "category": "catalog"
+    },
+    {
+      "id": "catalog-backend-module-ai-model",
+      "package": "@backstage/plugin-catalog-backend-module-ai-model",
+      "category": "catalog"
+    },
+    {
+      "id": "catalog-backend-module-scaffolder-entity-model",
+      "package": "@backstage/plugin-catalog-backend-module-scaffolder-entity-model",
+      "category": "catalog"
+    },
+    {
+      "id": "catalog-backend",
+      "package": "@backstage/plugin-catalog-backend",
+      "category": "catalog"
+    },
+    {
+      "id": "catalog-backend-module-logs",
+      "package": "@backstage/plugin-catalog-backend-module-logs",
+      "category": "catalog"
+    },
+    {
+      "id": "events-backend",
+      "package": "@backstage/plugin-events-backend",
+      "category": "events"
+    },
+    {
+      "id": "devtools-backend",
+      "package": "@backstage/plugin-devtools-backend",
+      "category": "devtools"
+    },
+    {
+      "id": "kubernetes-backend",
+      "package": "@backstage/plugin-kubernetes-backend",
+      "category": "kubernetes"
+    },
+    {
+      "id": "permission-backend",
+      "package": "@backstage/plugin-permission-backend",
+      "category": "permission-base",
+      "notes": "Base permission plugin; policy is added by security compositions"
+    },
+    {
+      "id": "proxy-backend",
+      "package": "@backstage/plugin-proxy-backend",
+      "category": "proxy"
+    },
+    {
+      "id": "scaffolder-backend",
+      "package": "@backstage/plugin-scaffolder-backend",
+      "category": "scaffolder"
+    },
+    {
+      "id": "scaffolder-backend-module-github",
+      "package": "@backstage/plugin-scaffolder-backend-module-github",
+      "category": "scaffolder"
+    },
+    {
+      "id": "scaffolder-backend-module-notifications",
+      "package": "@backstage/plugin-scaffolder-backend-module-notifications",
+      "category": "scaffolder"
+    },
+    {
+      "id": "catalog-backend-module-backstage-openapi",
+      "package": "@backstage/plugin-catalog-backend-module-backstage-openapi",
+      "category": "catalog"
+    },
+    {
+      "id": "search-loader",
+      "package": "createBackendFeatureLoader",
+      "category": "search",
+      "conditional": true,
+      "conditionalBehavior": "Always yields search-backend, search-backend-module-catalog, search-backend-module-explore, search-backend-module-techdocs; additionally yields search-backend-module-elasticsearch when config key 'search.elasticsearch' is present",
+      "contains": [
+        "@backstage/plugin-search-backend",
+        "@backstage/plugin-search-backend-module-catalog",
+        "@backstage/plugin-search-backend-module-explore",
+        "@backstage/plugin-search-backend-module-techdocs",
+        "@backstage/plugin-search-backend-module-elasticsearch"
+      ]
+    },
+    {
+      "id": "techdocs-backend",
+      "package": "@backstage/plugin-techdocs-backend",
+      "category": "techdocs"
+    },
+    {
+      "id": "techdocs-backend-module-zensical",
+      "package": "@backstage/plugin-techdocs-backend-module-zensical",
+      "category": "techdocs"
+    },
+    {
+      "id": "signals-backend",
+      "package": "@backstage/plugin-signals-backend",
+      "category": "signals"
+    },
+    {
+      "id": "notifications-backend",
+      "package": "@backstage/plugin-notifications-backend",
+      "category": "notifications"
+    },
+    {
+      "id": "events-backend-module-google-pubsub",
+      "package": "@backstage/plugin-events-backend-module-google-pubsub",
+      "category": "events"
+    },
+    {
+      "id": "mcp-actions-backend",
+      "package": "@backstage/plugin-mcp-actions-backend",
+      "category": "mcp"
+    },
+    {
+      "id": "user-settings-backend",
+      "package": "@backstage/plugin-user-settings-backend",
+      "category": "user-settings"
+    }
+  ],
+  "securityModules": {
+    "developmentOnly": [
+      {
+        "id": "auth.guestProvider",
+        "package": "@backstage/plugin-auth-backend-module-guest-provider",
+        "reason": "Grants unauthenticated access; unsafe for production"
+      },
+      {
+        "id": "permission.allowAllPolicy",
+        "package": "@backstage/plugin-permission-backend-module-allow-all-policy",
+        "reason": "Grants unconditional authorization; unsafe for production"
+      }
+    ],
+    "bothEnvironments": [
+      {
+        "id": "auth.githubProvider",
+        "package": "local:./authModuleGithubProvider",
+        "approvedForProduction": true
+      },
+      {
+        "id": "auth.openshiftProvider",
+        "package": "@backstage/plugin-auth-backend-module-openshift-provider",
+        "approvedForProduction": true
+      }
+    ],
+    "productionOnly": [
+      {
+        "id": "permission.denyByDefaultPolicy",
+        "package": "PENDING:@backstage/plugin-permission-backend-module-deny-by-default-policy",
+        "notes": "Integration point for WO-004; not yet implemented"
+      }
+    ]
+  }
+}

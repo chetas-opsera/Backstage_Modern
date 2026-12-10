@@ -1,0 +1,33 @@
+{
+  "environment": "development",
+  "description": "Security feature manifest for the development composition. This manifest records which authentication providers and permission policies are active in the development environment. It is used by runtime validation and deployment preflight checks.",
+  "authProviders": [
+    {
+      "moduleId": "auth.githubProvider",
+      "package": "local:./authModuleGithubProvider",
+      "approvedForProduction": true,
+      "notes": "GitHub OAuth provider with custom sign-in resolver"
+    },
+    {
+      "moduleId": "auth.openshiftProvider",
+      "package": "@backstage/plugin-auth-backend-module-openshift-provider",
+      "approvedForProduction": true,
+      "notes": "OpenShift OAuth provider"
+    },
+    {
+      "moduleId": "auth.guestProvider",
+      "package": "@backstage/plugin-auth-backend-module-guest-provider",
+      "approvedForProduction": false,
+      "notes": "Guest provider — development convenience only. MUST NOT be present in production."
+    }
+  ],
+  "permissionPolicy": {
+    "moduleId": "permission.allowAllPolicy",
+    "package": "@backstage/plugin-permission-backend-module-allow-all-policy",
+    "denyByDefault": false,
+    "approvedForProduction": false,
+    "notes": "Allow-all policy — development convenience only. MUST NOT be present in production."
+  },
+  "defaultAuthPolicyEnforced": false,
+  "notes": "The development composition enables guest authentication and allow-all authorization for local developer convenience. These modules are structurally excluded from the production composition."
+}

@@ -26,6 +26,8 @@
     "clean": "backstage-cli package clean",
     "lint": "backstage-cli package lint",
     "start": "backstage-cli package start --require ./src/instrumentation.js",
+    "start:development": "BACKSTAGE_ENV=development backstage-cli package start --require ./src/instrumentation.js",
+    "start:production": "BACKSTAGE_ENV=production backstage-cli package start --require ./src/instrumentation.js",
     "start:prometheus": "docker run --mount type=bind,source=./prometheus.yml,destination=/etc/prometheus/prometheus.yml --publish published=9090,target=9090,protocol=tcp prom/prometheus",
     "test": "backstage-cli package test"
   },

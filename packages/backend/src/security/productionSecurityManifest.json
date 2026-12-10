@@ -1,0 +1,27 @@
+{
+  "environment": "production",
+  "description": "Security feature manifest for the production composition. This manifest records which authentication providers and permission policies are active in the production environment. It is used by runtime validation and deployment preflight checks.",
+  "authProviders": [
+    {
+      "moduleId": "auth.githubProvider",
+      "package": "local:./authModuleGithubProvider",
+      "approvedForProduction": true,
+      "notes": "GitHub OAuth provider with custom sign-in resolver"
+    },
+    {
+      "moduleId": "auth.openshiftProvider",
+      "package": "@backstage/plugin-auth-backend-module-openshift-provider",
+      "approvedForProduction": true,
+      "notes": "OpenShift OAuth provider"
+    }
+  ],
+  "permissionPolicy": {
+    "moduleId": "permission.denyByDefaultPolicy",
+    "package": "PENDING:@backstage/plugin-permission-backend-module-deny-by-default-policy",
+    "denyByDefault": true,
+    "approvedForProduction": true,
+    "notes": "Deny-by-default policy — integration point for WO-004. The module is not yet present; this entry describes the intended production policy once implemented."
+  },
+  "defaultAuthPolicyEnforced": true,
+  "notes": "The production composition excludes guest authentication and allow-all authorization. The deny-by-default policy module must be wired in at the DENY_BY_DEFAULT_POLICY_REGISTRATION_POINT in productionComposition.ts before this backend is fully secure."
+}

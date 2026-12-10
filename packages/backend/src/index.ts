@@ -15,65 +15,31 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
-import {
-  coreServices,
-  createBackendFeatureLoader,
-} from '@backstage/backend-plugin-api';
+import { applyDevelopmentComposition } from './security/developmentComposition';
+import { applyProductionComposition } from './security/productionComposition';
+
+const BACKSTAGE_ENV = process.env.BACKSTAGE_ENV;
+
+if (!BACKSTAGE_ENV) {
+  process.stderr.write(
+    'Missing explicit backend environment mode; set BACKSTAGE_ENV to development or production\n',
+  );
+  process.exit(1);
+}
+
+if (BACKSTAGE_ENV !== 'development' && BACKSTAGE_ENV !== 'production') {
+  process.stderr.write(
+    `Unknown backend environment mode "${BACKSTAGE_ENV}"; set BACKSTAGE_ENV to development or production\n`,
+  );
+  process.exit(1);
+}
 
 const backend = createBackend();
 
-// An example of how to group together and load multiple features. You can also
-// access root-scoped services by adding `deps`.
-const searchLoader = createBackendFeatureLoader({
-  deps: {
-    config: coreServices.rootConfig,
-  },
-  *loader({ config }) {
-    yield import('@backstage/plugin-search-backend');
-    yield import('@backstage/plugin-search-backend-module-catalog');
-    yield import('@backstage/plugin-search-backend-module-explore');
-    yield import('@backstage/plugin-search-backend-module-techdocs');
-    if (config.has('search.elasticsearch')) {
-      yield import('@backstage/plugin-search-backend-module-elasticsearch');
-    }
-  },
-});
+if (BACKSTAGE_ENV === 'development') {
+  applyDevelopmentComposition(backend);
+} else {
+  applyProductionComposition(backend);
+}
 
-backend.add(import('@backstage/plugin-auth-backend'));
-backend.add(import('./authModuleGithubProvider'));
-backend.add(import('@backstage/plugin-auth-backend-module-guest-provider'));
-backend.add(import('@backstage/plugin-auth-backend-module-openshift-provider'));
-backend.add(import('@backstage/plugin-app-backend'));
-backend.add(import('@backstage/plugin-catalog-backend-module-unprocessed'));
-backend.add(import('@backstage/plugin-catalog-backend-module-ai-model'));
-backend.add(
-  import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),
-);
-backend.add(import('@backstage/plugin-catalog-backend'));
-backend.add(import('@backstage/plugin-catalog-backend-module-logs'));
-backend.add(import('@backstage/plugin-events-backend'));
-backend.add(import('@backstage/plugin-devtools-backend'));
-backend.add(import('@backstage/plugin-kubernetes-backend'));
-backend.add(
-  import('@backstage/plugin-permission-backend-module-allow-all-policy'),
-);
-backend.add(import('@backstage/plugin-permission-backend'));
-backend.add(import('@backstage/plugin-proxy-backend'));
-backend.add(import('@backstage/plugin-scaffolder-backend'));
-backend.add(import('@backstage/plugin-scaffolder-backend-module-github'));
-backend.add(
-  import('@backstage/plugin-scaffolder-backend-module-notifications'),
-);
-backend.add(
-  import('@backstage/plugin-catalog-backend-module-backstage-openapi'),
-);
-backend.add(searchLoader);
-backend.add(import('@backstage/plugin-techdocs-backend'));
-backend.add(import('@backstage/plugin-techdocs-backend-module-zensical'));
-backend.add(import('@backstage/plugin-signals-backend'));
-backend.add(import('@backstage/plugin-notifications-backend'));
-
-backend.add(import('@backstage/plugin-events-backend-module-google-pubsub'));
-backend.add(import('@backstage/plugin-mcp-actions-backend'));
-backend.add(import('@backstage/plugin-user-settings-backend'));
 backend.start();
