@@ -25,7 +25,6 @@ import {
   LoggerService,
   PermissionsRegistryService,
   PermissionsService,
-  resolveSafeChildPath,
   SchedulerService,
 } from '@backstage/backend-plugin-api';
 import { validate, ValidatorResult } from 'jsonschema';
@@ -50,7 +49,6 @@ import {
 import {
   TaskSpec,
   TemplateEntityV1beta3,
-  templateEntityV1beta3Validator,
 } from '@backstage/plugin-scaffolder-common';
 import {
   resolveParameterSteps,
@@ -86,9 +84,6 @@ import {
 import { HumanDuration, JsonObject, JsonValue } from '@backstage/types';
 import express from 'express';
 import { Duration } from 'luxon';
-import { pathToFileURL } from 'node:url';
-import { randomUUID as uuid } from 'node:crypto';
-import { z } from 'zod/v3';
 import {
   DatabaseTaskStore,
   DefaultTemplateActionRegistry,
@@ -130,6 +125,7 @@ import {
   TemplatePermissionRuleInput,
 } from './permissions';
 import { CatalogService } from '@backstage/plugin-catalog-node';
+import { registerDryRunRoutes } from './routes/dryRunRoutes';
 
 import {
   scaffolderActionRules,
@@ -1071,150 +1067,6 @@ export async function createRouter(
         throw err;
       }
     })
-    .post('/v2/dry-run', async (req, res) => {
-      const auditorEvent = await auditor?.createEvent({
-        eventId: 'task',
-        request: req,
-        meta: {
-          actionType: 'dry-run',
-        },
-      });
-
-      try {
-        const credentials = await httpAuth.credentials(req);
-        await checkPermission({
-          credentials,
-          permissions: [taskCreatePermission, templateDryRunPermission],
-          permissionService: permissions,
-        });
-
-        const bodySchema = z.object({
-          template: z.unknown(),
-          values: z.record(z.unknown()),
-          secrets: z.record(z.string()).optional(),
-          directoryContents: z.array(
-            z.object({ path: z.string(), base64Content: z.string() }),
-          ),
-        });
-        const body = await bodySchema.parseAsync(req.body).catch(e => {
-          throw new InputError(`Malformed request: ${e}`);
-        });
-
-        const template = body.template as TemplateEntityV1beta3;
-        if (!(await templateEntityV1beta3Validator.check(template))) {
-          throw new InputError('Input template is not a template');
-        }
-
-        const userEntityRef = auth.isPrincipal(credentials, 'user')
-          ? credentials.principal.userEntityRef
-          : undefined;
-
-        const userEntity = userEntityRef
-          ? await catalog.getEntityByRef(userEntityRef, { credentials })
-          : undefined;
-
-        const templateRef: string = `${template.kind}:${
-          template.metadata.namespace || 'default'
-        }/${template.metadata.name}`;
-
-        const { result: validationResult, values: dryRunFilteredValues } =
-          validateParameterSteps(
-            template,
-            body.values as Record<string, JsonValue>,
-          );
-
-        if (validationResult) {
-          await auditorEvent?.fail({
-            // TODO(Rugvip): Seems like there aren't proper types for AggregateError yet
-            error: (AggregateError as any)(
-              validationResult.errors,
-              'Could not execute dry run',
-            ),
-            meta: {
-              templateRef: templateRef,
-              parameters: template.spec.parameters,
-            },
-          });
-
-          res.status(400).json({ errors: validationResult.errors });
-          return;
-        }
-
-        const secretsValid = await validateSecrets({
-          template,
-          secrets: body.secrets ?? {},
-          res,
-          auditorEvent,
-        });
-        if (!secretsValid) {
-          return;
-        }
-
-        const steps = template.spec.steps.map((step, index) => ({
-          ...step,
-          id: step.id ?? `step-${index + 1}`,
-          name: step.name ?? step.action,
-        }));
-
-        const dryRunId = uuid();
-        const contentsPath = resolveSafeChildPath(
-          workingDirectory,
-          `dry-run-content-${dryRunId}`,
-        );
-        const templateInfo = {
-          entityRef: 'template:default/dry-run',
-          entity: {
-            metadata: template.metadata,
-          },
-          baseUrl: pathToFileURL(
-            resolveSafeChildPath(contentsPath, 'template.yaml'),
-          ).toString(),
-        };
-
-        const result = await dryRunner({
-          spec: {
-            apiVersion: template.apiVersion,
-            steps,
-            output: template.spec.output ?? {},
-            parameters: dryRunFilteredValues as JsonObject,
-            user: {
-              entity: userEntity as UserEntity,
-              ref: userEntityRef,
-            },
-          },
-          templateInfo: templateInfo,
-          directoryContents: (body.directoryContents ?? []).map(file => ({
-            path: file.path,
-            content: Buffer.from(file.base64Content, 'base64'),
-          })),
-          secrets: {
-            ...body.secrets,
-            backstageToken: (credentials as any).token,
-          },
-          credentials,
-        });
-
-        await auditorEvent?.success({
-          meta: {
-            templateRef: templateRef,
-            parameters: template.spec.parameters,
-          },
-        });
-
-        res.status(200).json({
-          ...result,
-          steps,
-          directoryContents: result.directoryContents.map(file => ({
-            path: file.path,
-            executable: file.executable,
-            base64Content: file.content.toString('base64'),
-          })),
-        });
-      } catch (err) {
-        await auditorEvent?.fail({ error: err });
-        throw err;
-      }
-    })
     .post('/v2/autocomplete/:provider/:resource', async (req, res) => {
       const { token, context } = req.body;
       const { provider, resource } = req.params;
@@ -1245,6 +1097,20 @@ export async function createRouter(
         },
       });
     });
+
+  // Register the extracted dry-run route module.
+  registerDryRunRoutes(router as express.Router, {
+    logger,
+    catalog,
+    auth,
+    httpAuth,
+    permissions,
+    auditor,
+    workingDirectory,
+    dryRunner,
+    validateParameterSteps,
+    validateSecrets,
+  });
 
   const app = express();
   app.set('logger', logger);

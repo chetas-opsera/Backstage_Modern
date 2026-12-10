@@ -2362,6 +2362,111 @@ data: {"id":1,"taskId":"a-random-id","type":"completion","createdAt":"","body":{
 
       expect(response.status).toBe(200);
     });
+
+    it('returns 200 with baseline log, output, error, and directoryContents fields', async () => {
+      const { router } = await createTestRouter();
+      const mockToken = mockCredentials.user.token();
+
+      const response = await request(router)
+        .post('/v2/dry-run')
+        .set('Authorization', `Bearer ${mockToken}`)
+        .send({
+          template: generateMockTemplate(),
+          values: {
+            requiredParameter1: 'value-1',
+            requiredParameter2: 'value-2',
+          },
+          directoryContents: [],
+        });
+
+      expect(response.status).toBe(200);
+      // Response must include the baseline dry-run fields
+      expect(response.body).toHaveProperty('log');
+      expect(response.body).toHaveProperty('output');
+      expect(response.body).toHaveProperty('directoryContents');
+      expect(response.body).toHaveProperty('steps');
+      expect(Array.isArray(response.body.log)).toBe(true);
+      expect(Array.isArray(response.body.directoryContents)).toBe(true);
+    });
+
+    it('does not write to taskBroker (no persisted task created)', async () => {
+      const { router, taskBroker } = await createTestRouter();
+      const mockToken = mockCredentials.user.token();
+
+      await request(router)
+        .post('/v2/dry-run')
+        .set('Authorization', `Bearer ${mockToken}`)
+        .send({
+          template: generateMockTemplate(),
+          values: {
+            requiredParameter1: 'value-1',
+            requiredParameter2: 'value-2',
+          },
+          directoryContents: [],
+        });
+
+      expect(taskBroker.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('propagates caller credentials to catalog for user entity resolution', async () => {
+      const { router, catalog } = await createTestRouter();
+      const mockToken = mockCredentials.user.token();
+      const getEntityByRefSpy = jest.spyOn(catalog, 'getEntityByRef');
+
+      await request(router)
+        .post('/v2/dry-run')
+        .set('Authorization', `Bearer ${mockToken}`)
+        .send({
+          template: generateMockTemplate(),
+          values: {
+            requiredParameter1: 'value-1',
+            requiredParameter2: 'value-2',
+          },
+          directoryContents: [],
+        });
+
+      expect(getEntityByRefSpy).toHaveBeenCalledWith(
+        'user:default/mock',
+        expect.anything(),
+      );
+    });
+
+    it('returns 400 when template apiVersion is not v1beta3', async () => {
+      const { router } = await createTestRouter();
+      const mockToken = mockCredentials.user.token();
+
+      const response = await request(router)
+        .post('/v2/dry-run')
+        .set('Authorization', `Bearer ${mockToken}`)
+        .send({
+          template: {
+            apiVersion: 'scaffolder.backstage.io/v1alpha1',
+            kind: 'Template',
+            metadata: { name: 'old', annotations: {} },
+            spec: { owner: 'test', type: 'service', steps: [] },
+          },
+          values: {},
+          directoryContents: [],
+        });
+
+      expect(response.status).toBe(400);
+    });
+
+    it('returns 400 for malformed request body (missing directoryContents)', async () => {
+      const { unwrappedRouter } = await createTestRouter();
+      const mockToken = mockCredentials.user.token();
+
+      const response = await request(unwrappedRouter)
+        .post('/v2/dry-run')
+        .set('Authorization', `Bearer ${mockToken}`)
+        .send({
+          template: generateMockTemplate(),
+          values: {},
+          // directoryContents is missing
+        });
+
+      expect(response.status).toBe(400);
+    });
   });
 
   describe.each(['/v2/tasks', '/v2/dry-run'])(
