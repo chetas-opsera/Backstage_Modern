@@ -29,7 +29,7 @@ import {
   stringifyEntityRef,
 } from '@backstage/catalog-model';
 import { ConfigReader } from '@backstage/config';
-import { NotFoundError } from '@backstage/errors';
+import { NotAllowedError, NotFoundError } from '@backstage/errors';
 import { LocationAnalyzer } from '@backstage/plugin-catalog-node';
 import express from 'express';
 import { Server } from 'node:http';
@@ -1652,6 +1652,166 @@ describe('createRouter readonly and raw json enabled', () => {
         entityRef: 'location:default/generated-foo',
       });
     });
+  });
+});
+
+describe('createRouter entity query parity (assembled router)', () => {
+  let entitiesCatalog: jest.Mocked<EntitiesCatalog>;
+  let app: express.Express;
+  const permissionsService = mockServices.permissions();
+
+  beforeEach(async () => {
+    entitiesCatalog = {
+      entities: jest.fn(),
+      entitiesBatch: jest.fn(),
+      removeEntityByUid: jest.fn(),
+      entityAncestry: jest.fn(),
+      facets: jest.fn(),
+      queryEntities: jest.fn(),
+    };
+    const router = await createRouter({
+      entitiesCatalog,
+      locationService: {
+        getLocation: jest.fn(),
+        createLocation: jest.fn(),
+        queryLocations: jest.fn(),
+        listLocations: jest.fn(),
+        updateLocation: jest.fn(),
+        deleteLocation: jest.fn(),
+        getLocationByEntity: jest.fn(),
+      },
+      orchestrator: { process: jest.fn() },
+      logger: mockServices.logger.mock(),
+      refreshService: { refresh: jest.fn() },
+      config: new ConfigReader(undefined),
+      auth: mockServices.auth(),
+      httpAuth: mockServices.httpAuth(),
+      locationAnalyzer: { analyzeLocation: jest.fn() },
+      permissionsService,
+      auditor: mockServices.auditor.mock(),
+    });
+    router.use(middleware.error());
+    app = await wrapServer(express().use(router));
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('GET /entities - streams entities from assembled router', async () => {
+    const entities: Entity[] = [
+      { apiVersion: 'a', kind: 'b', metadata: { name: 'parity' } },
+    ];
+    entitiesCatalog.queryEntities.mockResolvedValueOnce({
+      items: { type: 'object', entities },
+      pageInfo: {},
+      totalItems: 1,
+    });
+
+    const response = await request(app).get('/entities');
+
+    expect(response.status).toEqual(200);
+    expect(response.body).toEqual(entities);
+    expect(entitiesCatalog.queryEntities).toHaveBeenCalledWith(
+      expect.objectContaining({
+        credentials: mockCredentials.user(),
+        limit: 10000,
+        totalItems: 'exclude',
+      }),
+    );
+  });
+
+  it('GET /entities - returns 403 when catalog throws NotAllowedError', async () => {
+    entitiesCatalog.queryEntities.mockRejectedValueOnce(
+      new NotAllowedError('not allowed'),
+    );
+
+    const response = await request(app).get('/entities');
+
+    expect(response.status).toEqual(403);
+    expect(entitiesCatalog.queryEntities).toHaveBeenCalledTimes(1);
+  });
+
+  it('GET /entities/by-query - returns entities and pagination metadata', async () => {
+    const items: Entity[] = [
+      { apiVersion: 'a', kind: 'b', metadata: { name: 'n' } },
+    ];
+    entitiesCatalog.queryEntities.mockResolvedValueOnce({
+      items: { type: 'object', entities: items },
+      totalItems: 50,
+      pageInfo: { nextCursor: mockCursor() },
+    });
+
+    const response = await request(app).get('/entities/by-query');
+
+    expect(response.status).toEqual(200);
+    expect(response.body).toMatchObject({
+      items,
+      totalItems: 50,
+      pageInfo: { nextCursor: expect.any(String) },
+    });
+  });
+
+  it('POST /entities/by-query - returns entities with predicate filter', async () => {
+    const items: Entity[] = [
+      { apiVersion: 'a', kind: 'b', metadata: { name: 'n' } },
+    ];
+    entitiesCatalog.queryEntities.mockResolvedValueOnce({
+      items: { type: 'object', entities: items },
+      pageInfo: {},
+      totalItems: 1,
+    });
+
+    const response = await request(app)
+      .post('/entities/by-query')
+      .send({ query: { kind: 'b' }, limit: 5 });
+
+    expect(response.status).toEqual(200);
+    expect(response.body).toMatchObject({ items, totalItems: 1 });
+    expect(entitiesCatalog.queryEntities).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filter: { kind: 'b' },
+        limit: 5,
+        credentials: mockCredentials.user(),
+      }),
+    );
+  });
+
+  it('POST /entities/by-refs - returns batch entities', async () => {
+    const items: (Entity | null)[] = [
+      { apiVersion: 'a', kind: 'b', metadata: { name: 'n' } },
+      null,
+    ];
+    entitiesCatalog.entitiesBatch.mockResolvedValueOnce({
+      items: { type: 'object', entities: items },
+    });
+
+    const response = await request(app)
+      .post('/entities/by-refs')
+      .send({ entityRefs: ['b:default/n', 'b:default/missing'] });
+
+    expect(response.status).toEqual(200);
+    expect(response.body).toMatchObject({
+      items: [items[0], null],
+    });
+    expect(entitiesCatalog.entitiesBatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityRefs: ['b:default/n', 'b:default/missing'],
+        credentials: mockCredentials.user(),
+      }),
+    );
+  });
+
+  it('POST /entities/by-refs - returns 403 when catalog throws NotAllowedError', async () => {
+    entitiesCatalog.entitiesBatch.mockRejectedValueOnce(
+      new NotAllowedError('not allowed'),
+    );
+
+    const response = await request(app)
+      .post('/entities/by-refs')
+      .send({ entityRefs: ['b:default/n'] });
+
+    expect(response.status).toEqual(403);
   });
 });
 

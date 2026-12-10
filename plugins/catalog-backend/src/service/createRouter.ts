@@ -34,31 +34,23 @@ import { LocationAnalyzer } from '@backstage/plugin-catalog-node';
 import express from 'express';
 import yn from 'yn';
 import { z } from 'zod/v3';
-import { Cursor, EntitiesCatalog } from '../catalog/types';
+import { EntitiesCatalog } from '../catalog/types';
 import { CatalogProcessingOrchestrator } from '../processing/types';
 import { validateEntityEnvelope } from '../processing/util';
 import { createOpenApiRouter } from '../schema/openapi';
 import { AuthorizedValidationService } from './AuthorizedValidationService';
 import {
   basicEntityFilter,
-  entitiesBatchRequest,
   parseEntityFilterParams,
-  parseEntityTransformParams,
-  parseQueryEntitiesParams,
 } from './request';
 import { parseEntityFacetParams } from './request/parseEntityFacetParams';
 import { parseEntityFacetsQuery } from './request/parseEntityFacetsQuery';
-import { parseEntityOrderParams } from './request/parseEntityOrderParams';
-import { parseEntityPaginationParams } from './request/parseEntityPaginationParams';
 import {
-  createEntityArrayJsonStream,
-  writeEntitiesResponse,
   writeSingleEntityResponse,
 } from './response';
 import { LocationService, RefreshService } from './types';
 import {
   disallowReadonlyMode,
-  encodeCursor,
   locationInput,
   validateRequestBody,
 } from './util';
@@ -66,7 +58,7 @@ import {
   encodeLocationQueryCursor,
   parseLocationQuery,
 } from './request/parseLocationQuery';
-import { parseEntityQuery } from './request/parseEntityQuery';
+import { createEntityQueryRoutes } from './entityQueryRoutes';
 
 /**
  * Options used by {@link createRouter}.
@@ -150,203 +142,12 @@ export async function createRouter(
     }
   });
 
+  // Mount entity query routes (GET /entities, GET /entities/by-query,
+  // POST /entities/by-query, POST /entities/by-refs) at the original
+  // registration point so no path or registration-order change occurs.
+  router.use(createEntityQueryRoutes({ entitiesCatalog, httpAuth, auditor }));
+
   router
-    .get('/entities', async (req, res) => {
-      const auditorEvent = await auditor.createEvent({
-        eventId: 'entity-fetch',
-        request: req,
-        meta: {
-          queryType: 'all',
-          query: req.query,
-        },
-      });
-
-      try {
-        const filter = parseEntityFilterParams(req.query);
-        const fields = parseEntityTransformParams(req.query);
-        const order = parseEntityOrderParams(req.query);
-        const pagination = parseEntityPaginationParams(req.query);
-        const credentials = await httpAuth.credentials(req);
-
-        // When pagination parameters are passed in, use the legacy slow path
-        // that loads all entities into memory
-
-        if (pagination) {
-          const { entities, pageInfo } = await entitiesCatalog.entities({
-            filter,
-            fields,
-            order,
-            pagination,
-            credentials,
-          });
-
-          // Add a Link header to the next page
-          if (pageInfo.hasNextPage) {
-            const url = new URL(`http://ignored${req.url}`);
-            url.searchParams.delete('offset');
-            url.searchParams.set('after', pageInfo.endCursor);
-            res.setHeader('link', `<${url.pathname}${url.search}>; rel="next"`);
-          }
-
-          await auditorEvent?.success();
-
-          await writeEntitiesResponse({
-            res,
-            items: entities,
-          });
-          return;
-        }
-
-        const responseStream = createEntityArrayJsonStream(res);
-        const limit = 10000;
-        let cursor: Cursor | undefined;
-
-        try {
-          let currentWrite: Promise<'ok' | 'closed'> | undefined = undefined;
-          do {
-            const result = await entitiesCatalog.queryEntities(
-              !cursor
-                ? {
-                    credentials,
-                    fields,
-                    limit,
-                    filter,
-                    orderFields: order,
-                    totalItems: 'exclude',
-                  }
-                : { credentials, fields, limit, cursor },
-            );
-
-            // Wait for previous write to complete
-            if ((await currentWrite) === 'closed') {
-              return; // Client closed connection
-            }
-
-            if (result.items.entities.length) {
-              currentWrite = responseStream.send(result.items);
-            }
-
-            cursor = result.pageInfo?.nextCursor;
-          } while (cursor);
-
-          // Wait for last write to complete
-          await currentWrite;
-
-          await auditorEvent?.success();
-
-          responseStream.complete();
-        } finally {
-          responseStream.close();
-        }
-      } catch (err) {
-        await auditorEvent?.fail({
-          error: err,
-        });
-        throw err;
-      }
-    })
-    .post('/entities/by-query', async (req, res) => {
-      const auditorEvent = await auditor.createEvent({
-        eventId: 'entity-fetch',
-        request: req,
-        meta: {
-          queryType: 'by-query',
-        },
-      });
-
-      try {
-        const credentials = await httpAuth.credentials(req);
-        const { fields: rawFields, ...parsed } = parseEntityQuery(
-          req.body ?? {},
-        );
-        const fields = rawFields?.length
-          ? parseEntityTransformParams({ fields: rawFields })
-          : undefined;
-
-        const { items, pageInfo, totalItems } =
-          await entitiesCatalog.queryEntities({
-            credentials,
-            fields,
-            ...parsed,
-          });
-
-        const meta = {
-          totalItems,
-          pageInfo: {
-            ...(pageInfo.nextCursor && {
-              nextCursor: encodeCursor(pageInfo.nextCursor),
-            }),
-            ...(pageInfo.prevCursor && {
-              prevCursor: encodeCursor(pageInfo.prevCursor),
-            }),
-          },
-        };
-
-        await auditorEvent?.success({ meta });
-
-        await writeEntitiesResponse({
-          res,
-          items,
-          responseWrapper: entities => ({
-            items: entities,
-            ...meta,
-          }),
-        });
-      } catch (err) {
-        await auditorEvent?.fail({ error: err });
-        throw err;
-      }
-    })
-    .get('/entities/by-query', async (req, res) => {
-      const auditorEvent = await auditor.createEvent({
-        eventId: 'entity-fetch',
-        request: req,
-        meta: {
-          queryType: 'by-query',
-        },
-      });
-
-      try {
-        const { items, pageInfo, totalItems } =
-          await entitiesCatalog.queryEntities({
-            limit: req.query.limit,
-            offset: req.query.offset,
-            ...parseQueryEntitiesParams(req.query),
-            credentials: await httpAuth.credentials(req),
-          });
-
-        const meta = {
-          totalItems,
-          pageInfo: {
-            ...(pageInfo.nextCursor && {
-              nextCursor: encodeCursor(pageInfo.nextCursor),
-            }),
-            ...(pageInfo.prevCursor && {
-              prevCursor: encodeCursor(pageInfo.prevCursor),
-            }),
-          },
-        };
-
-        await auditorEvent?.success({
-          // Let's not log out the entities since this can make the log very big
-          meta,
-        });
-
-        await writeEntitiesResponse({
-          res,
-          items,
-          responseWrapper: entities => ({
-            items: entities,
-            ...meta,
-          }),
-        });
-      } catch (err) {
-        await auditorEvent?.fail({
-          error: err,
-        });
-        throw err;
-      }
-    })
     .get('/entities/by-uid/:uid', async (req, res) => {
       const { uid } = req.params;
 
@@ -494,49 +295,6 @@ export async function createRouter(
         }
       },
     )
-    .post('/entities/by-refs', async (req, res) => {
-      const auditorEvent = await auditor.createEvent({
-        eventId: 'entity-fetch',
-        request: req,
-        meta: {
-          queryType: 'by-refs',
-        },
-      });
-
-      try {
-        const request = entitiesBatchRequest(req);
-        const parsedFilter = parseEntityFilterParams(req.query);
-        const combinedFilter =
-          parsedFilter && request.filter
-            ? { $all: [parsedFilter, request.filter] }
-            : parsedFilter ?? request.filter;
-        const { items } = await entitiesCatalog.entitiesBatch({
-          entityRefs: request.entityRefs,
-          filter: combinedFilter,
-          fields: parseEntityTransformParams(req.query, request.fields),
-          credentials: await httpAuth.credentials(req),
-        });
-
-        await auditorEvent?.success({
-          meta: {
-            ...request,
-          },
-        });
-
-        await writeEntitiesResponse({
-          res,
-          items,
-          responseWrapper: entities => ({
-            items: entities,
-          }),
-        });
-      } catch (err) {
-        await auditorEvent?.fail({
-          error: err,
-        });
-        throw err;
-      }
-    })
     .get('/entity-facets', async (req, res) => {
       const auditorEvent = await auditor.createEvent({
         eventId: 'entity-facets',
