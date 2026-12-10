@@ -26,7 +26,6 @@ import {
   ANNOTATION_ORIGIN_LOCATION,
   Entity,
   parseLocationRef,
-  stringifyEntityRef,
 } from '@backstage/catalog-model';
 import { Config } from '@backstage/config';
 import { InputError, serializeError } from '@backstage/errors';
@@ -40,20 +39,16 @@ import { validateEntityEnvelope } from '../processing/util';
 import { createOpenApiRouter } from '../schema/openapi';
 import { AuthorizedValidationService } from './AuthorizedValidationService';
 import {
-  basicEntityFilter,
   entitiesBatchRequest,
   parseEntityFilterParams,
   parseEntityTransformParams,
   parseQueryEntitiesParams,
 } from './request';
-import { parseEntityFacetParams } from './request/parseEntityFacetParams';
-import { parseEntityFacetsQuery } from './request/parseEntityFacetsQuery';
 import { parseEntityOrderParams } from './request/parseEntityOrderParams';
 import { parseEntityPaginationParams } from './request/parseEntityPaginationParams';
 import {
   createEntityArrayJsonStream,
   writeEntitiesResponse,
-  writeSingleEntityResponse,
 } from './response';
 import { LocationService, RefreshService } from './types';
 import {
@@ -62,6 +57,7 @@ import {
   locationInput,
   validateRequestBody,
 } from './util';
+import { createEntityIdentityRoutes } from './entityIdentityRoutes';
 import {
   encodeLocationQueryCursor,
   parseLocationQuery,
@@ -346,245 +342,53 @@ export async function createRouter(
         });
         throw err;
       }
-    })
-    .get('/entities/by-uid/:uid', async (req, res) => {
-      const { uid } = req.params;
-
-      const auditorEvent = await auditor.createEvent({
-        eventId: 'entity-fetch',
-        request: req,
-        meta: {
-          queryType: 'by-uid',
-          uid: uid,
-        },
-      });
-
-      try {
-        const { entities } = await entitiesCatalog.entities({
-          filter: basicEntityFilter({ 'metadata.uid': uid }),
-          credentials: await httpAuth.credentials(req),
-        });
-
-        writeSingleEntityResponse(res, entities, `No entity with uid ${uid}`);
-
-        await auditorEvent?.success({
-          meta: {
-            // stringify to entity refs
-            entities: entities.entities.reduce((arr, element) => {
-              if (!element) {
-                return arr;
-              }
-
-              if (typeof element === 'string') {
-                arr.push(element);
-                return arr;
-              }
-
-              arr.push(stringifyEntityRef(element));
-              return arr;
-            }, [] as string[]),
-          },
-        });
-      } catch (err) {
-        await auditorEvent?.fail({
-          error: err,
-        });
-        throw err;
-      }
-    })
-    .delete('/entities/by-uid/:uid', async (req, res) => {
-      const { uid } = req.params;
-
-      const auditorEvent = await auditor.createEvent({
-        eventId: 'entity-mutate',
-        severityLevel: 'medium',
-        request: req,
-        meta: {
-          actionType: 'delete',
-          uid: uid,
-        },
-      });
-
-      try {
-        await entitiesCatalog.removeEntityByUid(uid, {
-          credentials: await httpAuth.credentials(req),
-        });
-
-        await auditorEvent?.success();
-
-        res.status(204).end();
-      } catch (err) {
-        await auditorEvent?.fail({
-          error: err,
-        });
-        throw err;
-      }
-    })
-    .get('/entities/by-name/:kind/:namespace/:name', async (req, res) => {
-      const { kind, namespace, name } = req.params;
-      const entityRef = stringifyEntityRef({ kind, namespace, name });
-
-      const auditorEvent = await auditor.createEvent({
-        eventId: 'entity-fetch',
-        request: req,
-        meta: {
-          queryType: 'by-name',
-          entityRef: entityRef,
-        },
-      });
-
-      try {
-        const { items } = await entitiesCatalog.entitiesBatch({
-          entityRefs: [stringifyEntityRef({ kind, namespace, name })],
-          credentials: await httpAuth.credentials(req),
-        });
-
-        await auditorEvent?.success();
-
-        writeSingleEntityResponse(
-          res,
-          items,
-          `No entity named '${name}' found, with kind '${kind}' in namespace '${namespace}'`,
-        );
-      } catch (err) {
-        await auditorEvent?.fail({
-          error: err,
-        });
-        throw err;
-      }
-    })
-    .get(
-      '/entities/by-name/:kind/:namespace/:name/ancestry',
-      async (req, res) => {
-        const { kind, namespace, name } = req.params;
-        const entityRef = stringifyEntityRef({ kind, namespace, name });
-
-        const auditorEvent = await auditor.createEvent({
-          eventId: 'entity-fetch',
-          request: req,
-          meta: {
-            actionType: 'ancestry',
-            entityRef: entityRef,
-          },
-        });
-
-        try {
-          const response = await entitiesCatalog.entityAncestry(entityRef, {
-            credentials: await httpAuth.credentials(req),
-          });
-
-          await auditorEvent?.success({
-            meta: {
-              rootEntityRef: response.rootEntityRef,
-              ancestry: response.items.map(ancestryLink => {
-                return {
-                  entityRef: stringifyEntityRef(ancestryLink.entity),
-                  parentEntityRefs: ancestryLink.parentEntityRefs,
-                };
-              }),
-            },
-          });
-
-          res.status(200).json(response);
-        } catch (err) {
-          await auditorEvent?.fail({
-            error: err,
-          });
-          throw err;
-        }
-      },
-    )
-    .post('/entities/by-refs', async (req, res) => {
-      const auditorEvent = await auditor.createEvent({
-        eventId: 'entity-fetch',
-        request: req,
-        meta: {
-          queryType: 'by-refs',
-        },
-      });
-
-      try {
-        const request = entitiesBatchRequest(req);
-        const parsedFilter = parseEntityFilterParams(req.query);
-        const combinedFilter =
-          parsedFilter && request.filter
-            ? { $all: [parsedFilter, request.filter] }
-            : parsedFilter ?? request.filter;
-        const { items } = await entitiesCatalog.entitiesBatch({
-          entityRefs: request.entityRefs,
-          filter: combinedFilter,
-          fields: parseEntityTransformParams(req.query, request.fields),
-          credentials: await httpAuth.credentials(req),
-        });
-
-        await auditorEvent?.success({
-          meta: {
-            ...request,
-          },
-        });
-
-        await writeEntitiesResponse({
-          res,
-          items,
-          responseWrapper: entities => ({
-            items: entities,
-          }),
-        });
-      } catch (err) {
-        await auditorEvent?.fail({
-          error: err,
-        });
-        throw err;
-      }
-    })
-    .get('/entity-facets', async (req, res) => {
-      const auditorEvent = await auditor.createEvent({
-        eventId: 'entity-facets',
-        request: req,
-      });
-
-      try {
-        const response = await entitiesCatalog.facets({
-          filter: parseEntityFilterParams(req.query),
-          facets: parseEntityFacetParams(req.query),
-          credentials: await httpAuth.credentials(req),
-        });
-
-        await auditorEvent?.success();
-
-        res.status(200).json(response);
-      } catch (err) {
-        await auditorEvent?.fail({
-          error: err,
-        });
-        throw err;
-      }
-    })
-    .post('/entity-facets', async (req, res) => {
-      const auditorEvent = await auditor.createEvent({
-        eventId: 'entity-facets',
-        request: req,
-      });
-
-      try {
-        const { facets, filter } = parseEntityFacetsQuery(req.body ?? {});
-
-        const response = await entitiesCatalog.facets({
-          filter,
-          facets,
-          credentials: await httpAuth.credentials(req),
-        });
-
-        await auditorEvent?.success();
-
-        res.status(200).json(response);
-      } catch (err) {
-        await auditorEvent?.fail({
-          error: err,
-        });
-        throw err;
-      }
     });
+
+  router.use(createEntityIdentityRoutes({ entitiesCatalog, httpAuth, auditor }));
+
+  router.post('/entities/by-refs', async (req, res) => {
+    const auditorEvent = await auditor.createEvent({
+      eventId: 'entity-fetch',
+      request: req,
+      meta: {
+        queryType: 'by-refs',
+      },
+    });
+
+    try {
+      const request = entitiesBatchRequest(req);
+      const parsedFilter = parseEntityFilterParams(req.query);
+      const combinedFilter =
+        parsedFilter && request.filter
+          ? { $all: [parsedFilter, request.filter] }
+          : parsedFilter ?? request.filter;
+      const { items } = await entitiesCatalog.entitiesBatch({
+        entityRefs: request.entityRefs,
+        filter: combinedFilter,
+        fields: parseEntityTransformParams(req.query, request.fields),
+        credentials: await httpAuth.credentials(req),
+      });
+
+      await auditorEvent?.success({
+        meta: {
+          ...request,
+        },
+      });
+
+      await writeEntitiesResponse({
+        res,
+        items,
+        responseWrapper: entities => ({
+          items: entities,
+        }),
+      });
+    } catch (err) {
+      await auditorEvent?.fail({
+        error: err,
+      });
+      throw err;
+    }
+  });
 
   router
     .post('/locations', async (req, res) => {

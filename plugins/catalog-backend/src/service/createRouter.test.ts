@@ -580,6 +580,49 @@ describe('createRouter readonly disabled', () => {
     });
   });
 
+  describe('GET /entities/by-name/:kind/:namespace/:name/ancestry', () => {
+    it('returns the ancestry chain for a known entity', async () => {
+      const ancestryResponse = {
+        rootEntityRef: 'Component:default/root',
+        items: [
+          {
+            entity: {
+              apiVersion: 'a',
+              kind: 'Component',
+              metadata: { name: 'root', namespace: 'default' },
+            },
+            parentEntityRefs: [],
+          },
+        ],
+      };
+      entitiesCatalog.entityAncestry.mockResolvedValueOnce(ancestryResponse);
+
+      const response = await request(app).get(
+        '/entities/by-name/Component/default/root/ancestry',
+      );
+
+      expect(response.status).toEqual(200);
+      expect(response.body).toEqual(ancestryResponse);
+      expect(entitiesCatalog.entityAncestry).toHaveBeenCalledTimes(1);
+      expect(entitiesCatalog.entityAncestry).toHaveBeenCalledWith(
+        'Component:default/root',
+        { credentials: mockCredentials.user() },
+      );
+    });
+
+    it('responds with a 404 when the entity is not found', async () => {
+      entitiesCatalog.entityAncestry.mockRejectedValueOnce(
+        new NotFoundError('not found'),
+      );
+
+      const response = await request(app).get(
+        '/entities/by-name/Component/default/missing/ancestry',
+      );
+
+      expect(response.status).toEqual(404);
+    });
+  });
+
   describe('POST /entities/by-refs', () => {
     it.each([
       '',
