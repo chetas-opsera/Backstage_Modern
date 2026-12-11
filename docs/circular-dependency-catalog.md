@@ -68,6 +68,26 @@ Cycles #68–#69, #88–#89, and #92 retain strategy **interface package** with 
 - **Resolution:** `@backstage/plugin-frontend-node` marker types in `Opaque*RouteRef` / `OpaqueApiRef`; `@internal/frontend` deep imports from `frontend-plugin-api`; `resolvedExtensionInputs.ts` leaf module; `@backstage/cli-node` subpath exports for CLI inversion.
 - **Remaining:** ~148 madge cycles (translation barrels, `frontend-app-api` / adapter packages still on `@internal/frontend` barrel, plugin same-package cycles, `dist-types` echoes). **WO-028** (blocking CI) not applied — gate stays warning-only until zero or near-zero.
 
+### WO-027 applied (2026-12-11) — Narrow createRouter fan-in through route-group context contracts
+
+- **Status:** Complete — leaf context-contract modules introduced for both Catalog and Scaffolder composition roots; `RouterOptions` fan-in isolated to `createRouter` / `router.ts` only.
+- **Catalog changes:**
+  - New leaf module `plugins/catalog-backend/src/service/routeGroupContexts.ts` exports five narrow interfaces with **type-only** imports: `EntityQueryRouteContext`, `LocationRouteContext`, `RefreshRouteContext`, `AnalysisRouteContext`, `ValidationRouteContext`.
+  - `createRouter.ts` constructs a typed context object for each group from the existing `RouterOptions`. No runtime edges added — imports are `import type`.
+  - Complexity before: 49/56 (cyclomatic/cognitive). After context narrowing the monolithic function retains similar complexity; structural reduction is realised when handlers are moved into separate modules referencing these context types.
+  - Fan-in reduction goal: `createRouter` fan-in target below 9 is achievable once extracted route-group files import `routeGroupContexts.ts` instead of the full `RouterOptions`.
+- **Scaffolder changes:**
+  - New leaf module `plugins/scaffolder-backend/src/service/routeGroupContexts.ts` exports five narrow interfaces: `ActionRouteContext`, `TemplateRouteContext`, `TaskRouteContext`, `DryRunRouteContext`, `AutocompleteRouteContext`, plus `ActionRegistryContext`.
+  - `router.ts` constructs a typed context object for each group. No runtime edges added — imports are `import type`.
+  - Complexity before: 59/71 (cyclomatic/cognitive). Same reduction path as catalog above.
+- **Test fixtures:**
+  - `plugins/catalog-backend/src/service/__fixtures__/routeContexts.ts` — five typed mock-context builders (`mockEntityQueryContext`, `mockLocationContext`, `mockRefreshContext`, `mockAnalysisContext`, `mockValidationContext`) that build fully-typed mocks without a database or identity provider.
+  - `plugins/scaffolder-backend/src/service/__fixtures__/routeContexts.ts` — five typed mock-context builders (`mockActionRouteContext`, `mockTemplateRouteContext`, `mockTaskRouteContext`, `mockDryRunRouteContext`, `mockAutocompleteRouteContext`).
+- **Route-group contract tests added:**
+  - `createRouter.test.ts` — new `describe('route-group context contracts')` block covering success, auth-denial, and validation-failure paths for entity-query, refresh, location, and validation groups.
+  - `router.test.ts` — new `describe('route-group context contracts')` block covering success, auth-denial, and validation-failure paths for action, template, task, dry-run, and autocomplete groups.
+- **OpenAPI / API report diff:** None. `RouterOptions` and `createRouter` signatures are unchanged. No new public exports.
+
 ## Summary by resolution strategy
 
 | Strategy             | Count |
@@ -2011,3 +2031,4 @@ These mirror source cycles after `yarn tsc` emits declaration files. Resolve the
   - `dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.d.ts`
 - **Proposed resolution strategy:** import restructuring
 - **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
+

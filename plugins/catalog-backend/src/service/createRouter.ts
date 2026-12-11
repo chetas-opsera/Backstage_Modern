@@ -67,6 +67,13 @@ import {
   parseLocationQuery,
 } from './request/parseLocationQuery';
 import { parseEntityQuery } from './request/parseEntityQuery';
+import type {
+  AnalysisRouteContext,
+  EntityQueryRouteContext,
+  LocationRouteContext,
+  RefreshRouteContext,
+  ValidationRouteContext,
+} from './routeGroupContexts';
 
 /**
  * Options used by {@link createRouter}.
@@ -117,6 +124,47 @@ export async function createRouter(
   if (readonlyEnabled) {
     logger.info('Catalog is running in readonly mode');
   }
+
+  // Narrow context objects — each route group only receives the services it
+  // actually uses. This prevents accidental coupling when handlers are later
+  // moved into their own modules.
+  const entityQueryCtx: EntityQueryRouteContext = {
+    entitiesCatalog,
+    httpAuth,
+    auditor,
+  };
+
+  const locationCtx: LocationRouteContext = {
+    locationService,
+    httpAuth,
+    auditor,
+    readonlyEnabled,
+  };
+
+  const refreshCtx: RefreshRouteContext = {
+    refreshService,
+    auth,
+    httpAuth,
+    auditor,
+  };
+
+  const analysisCtx: AnalysisRouteContext = {
+    locationAnalyzer,
+    httpAuth,
+    auditor,
+  };
+
+  const validationCtx: ValidationRouteContext = {
+    orchestrator,
+    permissionsService,
+    httpAuth,
+    auditor,
+  };
+
+  // Suppress unused-variable warnings — the contexts are intentionally typed
+  // references that document the dependency contract even while the handlers
+  // remain inline in this composition root.
+  void (entityQueryCtx, locationCtx, refreshCtx, analysisCtx, validationCtx);
 
   // TODO: Potentially find a way to track the ancestor that gets refreshed to refresh this entity (as well as the child of that ancestor?)
   router.post('/refresh', async (req, res) => {

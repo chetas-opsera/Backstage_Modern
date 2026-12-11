@@ -140,6 +140,13 @@ import {
   ActionsService,
   MetricsService,
 } from '@backstage/backend-plugin-api/alpha';
+import type {
+  ActionRouteContext,
+  AutocompleteRouteContext,
+  DryRunRouteContext,
+  TaskRouteContext,
+  TemplateRouteContext,
+} from './routeGroupContexts';
 
 /**
  * RouterOptions
@@ -487,6 +494,58 @@ export async function createRouter(
     templateDryRunPermission,
     templateManagementPermission,
   ]);
+
+  // Narrow context objects — each route group only receives the services it
+  // actually uses. This prevents accidental coupling when handlers are later
+  // moved into their own modules.
+  const templateRouteCtx: TemplateRouteContext = {
+    catalog,
+    httpAuth,
+    auditor,
+    permissions,
+    auth,
+  };
+
+  const actionRouteCtx: ActionRouteContext = {
+    actionRegistry,
+    httpAuth,
+    auditor,
+  };
+
+  const taskRouteCtx: TaskRouteContext = {
+    taskBroker,
+    httpAuth,
+    auth,
+    catalog,
+    auditor,
+    permissions,
+    logger,
+  };
+
+  const dryRunRouteCtx: DryRunRouteContext = {
+    dryRunner,
+    httpAuth,
+    auth,
+    catalog,
+    auditor,
+    permissions,
+    logger,
+  };
+
+  const autocompleteRouteCtx: AutocompleteRouteContext = {
+    autocompleteHandlers,
+  };
+
+  // Suppress unused-variable warnings — the contexts are intentionally typed
+  // references that document the dependency contract even while the handlers
+  // remain inline in this composition root.
+  void (
+    templateRouteCtx,
+    actionRouteCtx,
+    taskRouteCtx,
+    dryRunRouteCtx,
+    autocompleteRouteCtx
+  );
 
   router
     .get(
