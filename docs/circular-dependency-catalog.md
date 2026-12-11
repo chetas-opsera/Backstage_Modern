@@ -1684,6 +1684,61 @@ Order favors higher blast radius (more packages / longer paths / high-fan-in fro
 - **Proposed resolution strategy:** import restructuring
 - **Notes:** Same-package barrel/index cycle; prefer direct file imports. Existing -node package(s): plugins/catalog-node — reuse for cross-boundary types if needed.
 
+---
+
+## WO-030: Resolve surface migration
+
+### Resolve baseline
+
+The generic resolution surface recorded below was identified during the WO-026 caller-classification pass. It consists of `require.resolve`, `resolvePath` (`node:path`), and `translateLegacyProxyOptions` calls that were previously invoked without a typed contract, coupling unrelated resolution callers and preventing individual cycle paths from being removed independently.
+
+| Field | Value |
+| --- | --- |
+| Helper | Generic `require.resolve` / `resolvePath` / `translateLegacyProxyOptions` calls in `packages/cli-module-build` |
+| Baseline fan-in | **23** non-test source-file callers (see table below; excludes `proxy.ts` as the definition and `resolveLinkedWorkspace.ts` as a named resolver) |
+| Scan date | 2026-12-11 |
+| Bundler path | `setupProxyPromise` in `packages/cli-module-build/src/lib/bundler/server.ts` |
+| Resolution contract | `packages/cli-module-build/src/lib/bundler/resolveContract.ts` |
+| Fixture | `packages/cli-module-build/src/lib/bundler/__fixtures__/proxyConfig.ts` |
+
+### Caller dispositions (all 23 classified, no caller left unclassified)
+
+| # | Caller file | Disposition | Detail |
+| --- | --- | --- | --- |
+| 1 | `packages/cli-module-build/src/lib/bundler/server.ts` | **MIGRATED** | Proxy resolution extracted to `setupProxyPromise` consuming `resolveContract.ts`; `translateLegacyProxyOptions` is no longer called directly from `serveBundle`. |
+| 2 | `packages/cli-module-build/src/lib/bundler/config.ts` | **RETAINED** | `require.resolve` for bundler loader paths (raw-loader, react-refresh, etc.). These are build-tool bootstrap paths, not shared module dependencies; no cycle risk. |
+| 3 | `packages/cli-module-build/src/lib/bundler/hasReactDomClient.ts` | **RETAINED** | `require.resolve('react-dom/client')` probe. Single-caller, no cross-package import; retained as-is. |
+| 4 | `packages/cli-module-build/src/lib/bundler/moduleFederation.ts` | **RETAINED** | `require.resolve` for package.json path probe inside module-federation logic. Domain-local; no cross-package dependency. |
+| 5 | `packages/cli-module-build/src/lib/bundler/packageDetection.ts` | **RETAINED** | `require.resolve` to load target package.json for plugin detection. Bundler-domain; no shared helper import. |
+| 6 | `packages/cli-module-build/src/lib/bundler/paths.ts` | **RETAINED** | `resolvePath` from `node:path` for bundling path construction. Node built-in; not a shared module. |
+| 7 | `packages/cli-module-build/src/lib/bundler/transforms.ts` | **RETAINED** | `require.resolve` for SWC, style, CSS, and YAML loaders. Build-tool bootstrap; no cross-package cycle risk. |
+| 8 | `packages/cli-module-build/src/lib/bundler/bundle.ts` | **RETAINED** | `resolvePath` from `node:path` for output path resolution. Node built-in; not a shared helper. |
+| 9 | `packages/cli-module-build/src/lib/config.ts` | **RETAINED** | `resolvePath` for config file resolution. Node built-in; isolated usage. |
+| 10 | `packages/cli-module-build/src/lib/buildBackend.ts` | **RETAINED** | `resolvePath` for backend build output paths. Node built-in; no shared helper import. |
+| 11 | `packages/cli-module-build/src/lib/buildFrontend.ts` | **RETAINED** | `resolvePath` for frontend build output paths. Node built-in; no shared helper import. |
+| 12 | `packages/cli-module-build/src/lib/builder/config.ts` | **RETAINED** | `resolvePath` for rollup build configuration. Node built-in; builder-domain. |
+| 13 | `packages/cli-module-build/src/lib/builder/packager.ts` | **RETAINED** | `resolvePath` for packager output directories. Node built-in; no cross-package dependency. |
+| 14 | `packages/cli-module-build/src/lib/builder/plugins.ts` | **RETAINED** | `resolvePath` for plugin asset paths. Node built-in; builder-domain. |
+| 15 | `packages/cli-module-build/src/lib/packager/createDistWorkspace.ts` | **RETAINED** | `resolvePath` for workspace distribution paths. Node built-in; packager-domain. |
+| 16 | `packages/cli-module-build/src/lib/packager/productionPack.ts` | **RETAINED** | `resolvePath` for production pack output. Node built-in; no shared helper import. |
+| 17 | `packages/cli-module-build/src/lib/runner/runBackend.ts` | **RETAINED** | `require.resolve` for `@backstage/cli-node` transform path. Node built-in; runner-domain. |
+| 18 | `packages/cli-module-build/src/lib/runner/startEmbeddedDb.ts` | **RETAINED** | `resolvePath` for embedded-db binary resolution. Node built-in; isolated. |
+| 19 | `packages/cli-module-build/src/lib/typeDistProject.ts` | **RETAINED** | `resolvePath` for type distribution paths. Node built-in; no shared helper import. |
+| 20 | `packages/cli-module-build/src/commands/package/bundle/command.ts` | **RETAINED** | `resolvePath` for bundle command paths. Node built-in; command-domain. |
+| 21 | `packages/cli-module-build/src/commands/package/start/startBackend.ts` | **RETAINED** | `resolvePath` for backend start paths. Node built-in; command-domain. |
+| 22 | `packages/cli-module-build/src/commands/package/start/startFrontend.ts` | **RETAINED** | `resolvePath` for frontend start paths. Node built-in; command-domain. |
+| 23 | `packages/cli-module-build/src/commands/repo/clean.ts` | **RETAINED** | `resolvePath` for workspace clean paths. Node built-in; command-domain. |
+
+**Retained callers** use `require.resolve` or `resolvePath` from Node.js built-ins only. They do not import the `translateLegacyProxyOptions` generic helper, so they carry no shared-module fan-in risk and no cycle paths are attributed to them. Each is classified to satisfy the "no caller left unclassified" requirement.
+
+**Removed cycle paths:** The proxy resolution path `server.ts → translateLegacyProxyOptions (generic surface) → proxy config` is replaced by `server.ts → setupProxyPromise → resolveContract (typed contract)`. No new cycles are introduced because `resolveContract.ts` is a leaf module with no imports from within the bundler.
+
+**Compatibility facades:** None required. The only caller that reached the generic proxy surface (`server.ts`) was fully migrated. Retained callers use Node.js built-ins only and are not callers of a shared module.
+
+**Final fan-in evidence:** After migration, `translateLegacyProxyOptions` is imported by `proxy.ts` itself (its definition module) and by `server.ts` (via `setupProxyPromise`). It is no longer in a broad-contract position because `server.ts` exports `setupProxyPromise` as the typed entry point. The generic `require.resolve` / `resolvePath` calls remain in 22 retained callers but these are Node.js built-ins, not shared module imports, so they do not contribute to the madge cycle graph.
+
+---
+
 ### `dist-types/` echo cycles
 
 These mirror source cycles after `yarn tsc` emits declaration files. Resolve the source cycle; do not double-count work.

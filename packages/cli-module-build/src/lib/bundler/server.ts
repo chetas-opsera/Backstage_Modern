@@ -29,8 +29,45 @@ import { createConfig, resolveBaseUrl, resolveEndpoint } from './config';
 import { createDetectedModulesEntryPoint } from './packageDetection';
 import { resolveBundlingPaths, resolveOptionalBundlingPaths } from './paths';
 import { translateLegacyProxyOptions } from './proxy';
+import type {
+  BundlerProxyConfig,
+  ProxyResolutionInput,
+  ProxyResolutionResult,
+} from './resolveContract';
 import { ServeOptions } from './types';
 import { createRuntimeSharedDependenciesEntryPoint } from './moduleFederation';
+
+/**
+ * Resolves the proxy route table for the bundler dev server from raw
+ * package.json proxy configuration.
+ *
+ * This is the single entry point for proxy resolution within the bundler.
+ * It consumes the bundler-local contract defined in `./resolveContract` so
+ * that server.ts no longer calls the generic resolution surface directly.
+ * Proxy target resolution, route ordering, and error behaviour are identical
+ * to the pre-migration inline call.
+ *
+ * WO-030: replaces the inline `translateLegacyProxyOptions` call in
+ * `serveBundle` with a typed, testable contract boundary.
+ */
+export async function setupProxyPromise(
+  input: ProxyResolutionInput,
+): Promise<ProxyResolutionResult> {
+  const { rawProxy, useLegacyWebpack } = input;
+  if (rawProxy === undefined || rawProxy === null) {
+    return { proxy: undefined };
+  }
+  if (useLegacyWebpack) {
+    // The legacy WebPack dev server accepts the old option names as-is.
+    return { proxy: rawProxy as BundlerProxyConfig };
+  }
+  // translateLegacyProxyOptions validates the array shape and translates
+  // deprecated option names; it throws on non-array input, preserving the
+  // existing error category and message.
+  return {
+    proxy: translateLegacyProxyOptions(rawProxy) as BundlerProxyConfig,
+  };
+}
 
 export async function serveBundle(options: ServeOptions) {
   const paths = resolveBundlingPaths(options);
@@ -180,6 +217,13 @@ DEPRECATION WARNING: React Router Beta is deprecated and support for it will be 
     ? bundler([config, await createConfig(publicPaths, commonConfigOptions)])
     : bundler(config);
 
+  // Resolve the proxy route table through the bundler-local contract so that
+  // server.ts no longer calls the generic resolution surface inline (WO-030).
+  const { proxy: resolvedProxy } = await setupProxyPromise({
+    rawProxy: targetPkg.proxy,
+    useLegacyWebpack: !!webpack,
+  });
+
   devServer = new DevServer(
     {
       hot: !process.env.CI,
@@ -244,11 +288,7 @@ DEPRECATION WARNING: React Router Beta is deprecated and support for it will be 
           ...middlewares.slice(devMiddlewareIndex),
         ];
       },
-      // The legacy WebPack dev server runs the `http-proxy-middleware` major
-      // that accepts the old option names, so it needs no translation.
-      proxy: webpack
-        ? targetPkg.proxy
-        : translateLegacyProxyOptions(targetPkg.proxy),
+      proxy: resolvedProxy,
       // When the dev server is behind a proxy, the host and public hostname differ
       allowedHosts: [url.hostname],
       client: {
