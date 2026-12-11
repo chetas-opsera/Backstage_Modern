@@ -9,5 +9,143 @@
     "formula": "O(teams x pages)",
     "queryWithPaging_call_sites": 7,
     "example_100_team_org": "With the default team page size of 25, listing 100 teams takes 4 paged organization queries. Each team whose members do not fit in one page then calls getTeamMembers, which pages again. If every team needs one extra member page, that is 4 + 100 = 104 GitHub GraphQL calls."
+  },
+  "queryWithPaging_baselines": {
+    "description": "Retained transformed-item counts and controlled heap observations for the legacy queryWithPaging whole-array accumulation behavior. The 1x and 2x entries demonstrate that retained items grow proportionally with total results, confirming the before-state for bounded-retention comparison.",
+    "inter_page_delay_ms": 1000,
+    "page_guard_limit": 1000,
+    "entries": [
+      {
+        "fixture_family": "organization_members_1x",
+        "description": "10 org members, 1 page",
+        "fixture": "synthetic — 10 GithubUser nodes, 1 membersWithRole page",
+        "total_results": 10,
+        "page_count": 1,
+        "graphql_request_count": 1,
+        "retained_transformed_items": 10,
+        "heapUsed_checkpoint_before_mb": null,
+        "heapUsed_checkpoint_after_mb": null,
+        "note": "heapUsed samples are illustrative; run measure-baselines.sh in a pinned Node environment for authoritative values"
+      },
+      {
+        "fixture_family": "organization_members_2x",
+        "description": "20 org members across 2 pages — legacy whole-array growth: 2x results retain 2x items",
+        "fixture": "synthetic — 20 GithubUser nodes split across 2 membersWithRole pages of 10",
+        "total_results": 20,
+        "page_count": 2,
+        "graphql_request_count": 2,
+        "retained_transformed_items": 20,
+        "heapUsed_checkpoint_before_mb": null,
+        "heapUsed_checkpoint_after_mb": null,
+        "note": "2x scale demonstrates linear retained-item growth with total results"
+      },
+      {
+        "fixture_family": "repositories_1x",
+        "description": "5 repositories, 1 page",
+        "fixture": "synthetic — 5 RepositoryResponse nodes, 1 repositories page",
+        "total_results": 5,
+        "page_count": 1,
+        "graphql_request_count": 1,
+        "retained_transformed_items": 5,
+        "heapUsed_checkpoint_before_mb": null,
+        "heapUsed_checkpoint_after_mb": null,
+        "note": "heapUsed samples are illustrative"
+      },
+      {
+        "fixture_family": "repositories_2x",
+        "description": "10 repositories across 2 pages — legacy whole-array growth: 2x results retain 2x items",
+        "fixture": "synthetic — 10 RepositoryResponse nodes split across 2 repositories pages of 5",
+        "total_results": 10,
+        "page_count": 2,
+        "graphql_request_count": 2,
+        "retained_transformed_items": 10,
+        "heapUsed_checkpoint_before_mb": null,
+        "heapUsed_checkpoint_after_mb": null,
+        "note": "2x scale demonstrates linear retained-item growth with total results"
+      },
+      {
+        "fixture_family": "integration_10_teams",
+        "description": "10-team org, single team-list page, no overflow batching — from integration-10-teams.json",
+        "fixture": "batched-team-members-10-teams.json",
+        "org": "my-org",
+        "teams_page_size": 25,
+        "members_page_size": 50,
+        "total_results": 10,
+        "page_count": 1,
+        "graphql_request_count": 1,
+        "retained_transformed_items": 10,
+        "batch_member_calls": 0,
+        "heapUsed_checkpoint_before_mb": null,
+        "heapUsed_checkpoint_after_mb": null
+      },
+      {
+        "fixture_family": "integration_100_teams_pages",
+        "description": "100-team org across 4 team-list pages with 30 overflow teams requiring batched member resolution — from integration-100-teams-pages.json",
+        "fixture": "batched-team-members-100-teams-overflow.json",
+        "org": "my-org",
+        "teams_page_size": 25,
+        "members_page_size": 5,
+        "total_results": 100,
+        "page_count": 4,
+        "graphql_request_count_formula": "4 team-list pages + batch_member_calls",
+        "retained_transformed_items": 100,
+        "batch_member_calls": ">=1",
+        "heapUsed_checkpoint_before_mb": null,
+        "heapUsed_checkpoint_after_mb": null,
+        "call_count_formula": "With teamsPageSize=25 and 100 teams, the team-list takes 4 pages. The 30 overflow teams are resolved by BatchedTeamMemberResolver in one or more batched calls. Total = 4 + batch_calls."
+      },
+      {
+        "fixture_family": "integration_500k_boundary",
+        "description": "500K-node boundary: 801 teams all with overflow (501 members each, membersPageSize=500) — BatchedTeamMemberResolver partitions batch calls to stay within ~500K GraphQL node limit",
+        "fixture": "batched-team-members-500k-boundary.json",
+        "org": "my-org",
+        "teams_page_size": 801,
+        "members_page_size": 500,
+        "members_per_team": 501,
+        "total_results": 801,
+        "page_count": 1,
+        "graphql_request_count_formula": "1 team-list page + batch_member_calls (>=2 partitioned rounds)",
+        "retained_transformed_items": 801,
+        "batch_member_calls": ">=2",
+        "max_teams_per_batch_call": 800,
+        "heapUsed_checkpoint_before_mb": null,
+        "heapUsed_checkpoint_after_mb": null,
+        "note": "Each batch call covers ≤800 teams; 801 × 500 = 400,500 nodes per batch is below the limit but 801 teams requires at least 2 rounds to cover all overflow teams."
+      },
+      {
+        "fixture_family": "page_guard_1000_pages_partial",
+        "description": "1000-page guard: queryWithPaging with hasNextPage=true for all 1000 iterations returns a partial whole-array result of 1000 items",
+        "fixture": "synthetic — 1 node per page, hasNextPage always true",
+        "total_results_attempted": "unlimited",
+        "page_count": 1000,
+        "graphql_request_count": 1000,
+        "retained_transformed_items": 1000,
+        "guard_triggered": true,
+        "note": "Legacy behavior: traversal ends silently after 1000 pages with no error. The bounded-retention refactor will instead propagate an explicit error when the guard fires with hasNextPage=true."
+      },
+      {
+        "fixture_family": "page_guard_1000_pages_clean",
+        "description": "Normal exit at exactly 1000 pages: hasNextPage=false on the 1000th page — identical retained-item count to the guard path",
+        "fixture": "synthetic — 1 node per page, hasNextPage=false on page 1000",
+        "total_results": 1000,
+        "page_count": 1000,
+        "graphql_request_count": 1000,
+        "retained_transformed_items": 1000,
+        "guard_triggered": false,
+        "note": "Distinguishes the clean-exit path from the guard-triggered path; both yield 1000 items in the legacy implementation."
+      }
+    ],
+    "conditional_rest_cache_behavior": {
+      "description": "REST-backed suspended-user lookups produce identical filtering outcomes whether the response is a fresh 200 (cache miss) or a revalidated 304-turned-200 (cache hit). The conditional cache installed by installConditionalRequestCache is transparent to isSuspended callers.",
+      "cache_miss_outcome": "isSuspended returns a value based on data.suspended_at and org-membership role from a fresh 200 response",
+      "cache_hit_outcome": "isSuspended returns the same value from a 304-revalidated response with identical payload",
+      "graphql_uses_rest_cache": false,
+      "note": "The REST cache covers GET /users/{username} and GET /orgs/{org}/memberships/{username} requests only; GraphQL paging does not use this cache."
+    },
+    "empty_connection_behavior": {
+      "description": "When the connection selector returns undefined (the response path is absent), queryWithPaging throws 'Found no match for <variables JSON>' rather than returning an empty array.",
+      "error_message_pattern": "Found no match for",
+      "note": "This is distinct from an empty-nodes page (hasNextPage=false, nodes=[]), which completes normally with an empty result array."
+    }
   }
 }

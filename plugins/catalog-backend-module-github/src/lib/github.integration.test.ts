@@ -31,17 +31,17 @@ import tenTeamsMembers from './__fixtures__/batched-team-members-10-teams.json';
 import hundredTeamsMembers from './__fixtures__/batched-team-members-100-teams-overflow.json';
 import boundaryTeamsMembers from './__fixtures__/batched-team-members-500k-boundary.json';
 
-type FixtureTeam = {
+export type FixtureTeam = {
   slug: string;
   members: GithubUser[];
   memberCount?: number;
 };
 
-function memberAt(slug: string, index: number): GithubUser {
+export function memberAt(slug: string, index: number): GithubUser {
   return { login: `${slug}-user-${index}` };
 }
 
-function membersForTeam(team: FixtureTeam): GithubUser[] {
+export function membersForTeam(team: FixtureTeam): GithubUser[] {
   if (team.memberCount !== undefined) {
     return Array.from({ length: team.memberCount }, (_, i) =>
       memberAt(team.slug, i),
@@ -49,12 +49,12 @@ function membersForTeam(team: FixtureTeam): GithubUser[] {
   }
   return team.members;
 }
-type Variables = Record<
+export type Variables = Record<
   string,
   string | number | string[] | boolean | undefined
 >;
 
-function teamNode(
+export function teamNode(
   org: string,
   team: FixtureTeam,
   membersPageSize: number,
@@ -81,7 +81,7 @@ function teamNode(
   };
 }
 
-function isTeamsListQuery(query: string) {
+export function isTeamsListQuery(query: string) {
   return (
     query.includes('teams(first:') &&
     query.includes('members(first:') &&
@@ -89,16 +89,16 @@ function isTeamsListQuery(query: string) {
   );
 }
 
-function isTeamMembersBatchQuery(query: string) {
+export function isTeamMembersBatchQuery(query: string) {
   return query.includes('query teamMembers');
 }
 
-function teamsInBatchCall(variables: Variables) {
+export function teamsInBatchCall(variables: Variables) {
   return Object.keys(variables).filter(key => /^s\d+$/.test(key)).length;
 }
 
 /** Routes list-team and batched teamMembers queries through fixture data. */
-function createIntegrationGraphqlClient(options: {
+export function createIntegrationGraphqlClient(options: {
   org: string;
   teams: FixtureTeam[];
   teamsPageSize: number;
@@ -199,11 +199,11 @@ function createIntegrationGraphqlClient(options: {
   return { client: mock as unknown as typeof graphql, mock };
 }
 
-function membersFromEntities(teams: { spec: { members?: string[] } }[]) {
+export function membersFromEntities(teams: { spec: { members?: string[] } }[]) {
   return teams.map(entity => entity.spec.members ?? []);
 }
 
-function augmentOverflowTeams(
+export function augmentOverflowTeams(
   teams: FixtureTeam[],
   overflowCount: number,
   membersPageSize: number,
@@ -226,7 +226,7 @@ function augmentOverflowTeams(
   });
 }
 
-function pageSizesFromIntegration(
+export function pageSizesFromIntegration(
   teamsPageSize: number,
   membersPageSize: number,
 ): GithubPageSizes {
