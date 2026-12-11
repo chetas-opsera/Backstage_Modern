@@ -1,0 +1,37 @@
+{
+  "description": "Conditional-request cache fixture: a cached GET response (ETag and Last-Modified) and the corresponding 304 Not Modified response. Used to verify that installConditionalRequestCache returns the cached data on 304 without calling the network again.",
+  "cacheKey": "catalog-backend-module-github:GET:https://api.github.com/users/alice",
+  "firstResponse": {
+    "status": 200,
+    "headers": {
+      "etag": "\"abc123\"",
+      "last-modified": "Wed, 01 Jan 2026 00:00:00 GMT",
+      "content-type": "application/json"
+    },
+    "data": {
+      "login": "alice",
+      "id": 1,
+      "name": "Alice",
+      "email": "alice@contract-org.example.com"
+    }
+  },
+  "cachedEntry": {
+    "etag": "\"abc123\"",
+    "lastModified": "Wed, 01 Jan 2026 00:00:00 GMT",
+    "headers": {
+      "etag": "\"abc123\"",
+      "last-modified": "Wed, 01 Jan 2026 00:00:00 GMT",
+      "content-type": "application/json"
+    },
+    "data": {
+      "login": "alice",
+      "id": 1,
+      "name": "Alice",
+      "email": "alice@contract-org.example.com"
+    }
+  },
+  "notModifiedResponse": {
+    "status": 304,
+    "headers": {}
+  }
+}

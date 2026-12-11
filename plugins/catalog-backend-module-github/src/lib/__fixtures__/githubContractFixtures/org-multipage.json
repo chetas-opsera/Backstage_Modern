@@ -1,0 +1,56 @@
+{
+  "description": "Multi-page organization fixture: 3 members across 2 pages (page size 2). Used to verify that queryWithPaging collects all members and that transformer output is stable across pages.",
+  "org": "contract-org",
+  "organizationMembersPageSize": 2,
+  "pages": [
+    {
+      "organization": {
+        "membersWithRole": {
+          "pageInfo": { "hasNextPage": true, "endCursor": "cursor-1" },
+          "nodes": [
+            {
+              "login": "alice",
+              "id": "MDQ6VXNlcjE=",
+              "name": "Alice",
+              "email": "alice@contract-org.example.com",
+              "avatarUrl": "https://avatars.example.com/alice",
+              "bio": "Engineer at contract-org",
+              "organizationVerifiedDomainEmails": ["alice@contract-org.example.com"],
+              "suspendedAt": null
+            },
+            {
+              "login": "bob",
+              "id": "MDQ6VXNlcjI=",
+              "name": "Bob",
+              "email": "bob@contract-org.example.com",
+              "avatarUrl": "https://avatars.example.com/bob",
+              "bio": null,
+              "organizationVerifiedDomainEmails": [],
+              "suspendedAt": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "organization": {
+        "membersWithRole": {
+          "pageInfo": { "hasNextPage": false, "endCursor": null },
+          "nodes": [
+            {
+              "login": "carol",
+              "id": "MDQ6VXNlcjM=",
+              "name": "Carol",
+              "email": "carol@contract-org.example.com",
+              "avatarUrl": "https://avatars.example.com/carol",
+              "bio": "Ops at contract-org",
+              "organizationVerifiedDomainEmails": ["carol@contract-org.example.com"],
+              "suspendedAt": null
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expectedLogins": ["alice", "bob", "carol"]
+}

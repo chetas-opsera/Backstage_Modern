@@ -1,0 +1,29 @@
+{
+  "description": "Suspended-user fixture: one active user and one suspended user (suspendedAt set). Used to verify that excludeSuspendedUsers=true omits suspended users while excludeSuspendedUsers=false includes them.",
+  "org": "contract-org",
+  "organizationMembersPageSize": 50,
+  "users": [
+    {
+      "login": "active-user",
+      "id": "MDQ6VXNlcjEwMA==",
+      "name": "Active User",
+      "email": "active@contract-org.example.com",
+      "avatarUrl": "https://avatars.example.com/active-user",
+      "bio": "Active member",
+      "organizationVerifiedDomainEmails": ["active@contract-org.example.com"],
+      "suspendedAt": null
+    },
+    {
+      "login": "suspended-user",
+      "id": "MDQ6VXNlcjIwMA==",
+      "name": "Suspended User",
+      "email": "suspended@contract-org.example.com",
+      "avatarUrl": "https://avatars.example.com/suspended-user",
+      "bio": "Suspended member",
+      "organizationVerifiedDomainEmails": [],
+      "suspendedAt": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "expectedActiveLogins": ["active-user"],
+  "expectedAllLogins": ["active-user", "suspended-user"]
+}

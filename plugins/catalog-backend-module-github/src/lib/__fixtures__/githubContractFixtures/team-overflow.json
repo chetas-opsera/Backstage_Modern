@@ -1,0 +1,40 @@
+{
+  "description": "Team overflow fixture: 2 teams where one team's members exceed the first-page limit (hasNextPage=true). Used to verify that BatchedTeamMemberResolver fills overflow members correctly.",
+  "org": "contract-org",
+  "membersPageSize": 2,
+  "teams": [
+    {
+      "slug": "fast-team",
+      "combinedSlug": "contract-org/fast-team",
+      "name": "Fast Team",
+      "description": "Team that fits in one page",
+      "avatarUrl": "https://avatars.example.com/fast-team",
+      "editTeamUrl": "https://github.com/orgs/contract-org/teams/fast-team/edit",
+      "parentTeam": null,
+      "members": [
+        { "login": "alice", "avatarUrl": "", "email": "", "name": "Alice" },
+        { "login": "bob", "avatarUrl": "", "email": "", "name": "Bob" }
+      ],
+      "membersOverflow": false
+    },
+    {
+      "slug": "overflow-team",
+      "combinedSlug": "contract-org/overflow-team",
+      "name": "Overflow Team",
+      "description": "Team with more members than the page size",
+      "avatarUrl": "https://avatars.example.com/overflow-team",
+      "editTeamUrl": "https://github.com/orgs/contract-org/teams/overflow-team/edit",
+      "parentTeam": null,
+      "members": [
+        { "login": "carol", "avatarUrl": "", "email": "", "name": "Carol" },
+        { "login": "dave", "avatarUrl": "", "email": "", "name": "Dave" },
+        { "login": "eve", "avatarUrl": "", "email": "", "name": "Eve" }
+      ],
+      "membersOverflow": true
+    }
+  ],
+  "expectedTeamMembers": {
+    "fast-team": ["alice", "bob"],
+    "overflow-team": ["carol", "dave", "eve"]
+  }
+}

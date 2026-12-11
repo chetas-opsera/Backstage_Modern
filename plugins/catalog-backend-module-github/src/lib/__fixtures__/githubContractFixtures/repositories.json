@@ -1,0 +1,42 @@
+{
+  "description": "Repository fixture: a mix of active, archived, fork, and public/private repositories. Used to verify that getOrganizationRepositories returns all repository nodes unchanged.",
+  "org": "contract-org",
+  "catalogPath": "/catalog-info.yaml",
+  "repositoriesPageSize": 25,
+  "repositories": [
+    {
+      "name": "active-repo",
+      "url": "https://github.com/contract-org/active-repo",
+      "isArchived": false,
+      "isFork": false,
+      "visibility": "public",
+      "defaultBranchRef": { "name": "main" },
+      "repositoryTopics": { "nodes": [{ "topic": { "name": "backstage" } }] },
+      "catalogInfoFile": {
+        "__typename": "Blob",
+        "id": "blob-active",
+        "text": "apiVersion: backstage.io/v1alpha1\nkind: Component\n"
+      }
+    },
+    {
+      "name": "archived-repo",
+      "url": "https://github.com/contract-org/archived-repo",
+      "isArchived": true,
+      "isFork": false,
+      "visibility": "public",
+      "defaultBranchRef": { "name": "main" },
+      "repositoryTopics": { "nodes": [] },
+      "catalogInfoFile": null
+    },
+    {
+      "name": "fork-repo",
+      "url": "https://github.com/contract-org/fork-repo",
+      "isArchived": false,
+      "isFork": true,
+      "visibility": "private",
+      "defaultBranchRef": { "name": "main" },
+      "repositoryTopics": { "nodes": [] },
+      "catalogInfoFile": null
+    }
+  ]
+}

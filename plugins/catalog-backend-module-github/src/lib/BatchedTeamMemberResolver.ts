@@ -22,7 +22,7 @@ import {
   DEFAULT_PAGE_SIZES,
   GithubPageSizes,
   GithubUser,
-} from './github';
+} from './githubContracts';
 
 /**
  * GitHub rejects queries that could return more than 500,000 nodes. This

@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import { Entity } from '@backstage/catalog-model';
 import {
   GithubCredentials,
   GithubCredentialsProvider,
@@ -25,9 +24,6 @@ import { OctokitResponse, RequestParameters } from '@octokit/types';
 import {
   defaultOrganizationTeamTransformer,
   defaultUserTransformer,
-  TeamTransformer,
-  TransformerContext,
-  UserTransformer,
 } from './defaultTransformers';
 import { withLocations } from './withLocations';
 import { BatchedTeamMemberResolver } from './BatchedTeamMemberResolver';
@@ -38,148 +34,41 @@ import { CacheService, LoggerService } from '@backstage/backend-plugin-api';
 import { throttling, ThrottlingOptions } from '@octokit/plugin-throttling';
 import { retry } from '@octokit/plugin-retry';
 import { JsonValue } from '@backstage/types';
+import type { Entity } from '@backstage/catalog-model';
+import { DEFAULT_PAGE_SIZES } from './githubContracts';
+import type {
+  Connection,
+  GithubIngestionLogger,
+  GithubOrg,
+  GithubPageSizes,
+  GithubTeam,
+  GithubTeamResponse,
+  GithubUser,
+  OrganizationResponse,
+  PageInfo,
+  QueryResponse,
+  RepositoryResponse,
+  TeamTransformer,
+  TransformerContext,
+  UserResponse,
+  UserTransformer,
+} from './githubContracts';
 
-/**
- * Configuration for GitHub GraphQL API page sizes.
- *
- * @public
- */
-export type GithubPageSizes = {
-  /**
-   * Number of teams to fetch per page when querying organization teams.
-   * Default: 25
-   */
-  teams: number;
-  /**
-   * Number of team members to fetch per page when querying team members.
-   * Default: 50
-   */
-  teamMembers: number;
-  /**
-   * Number of organization members to fetch per page when querying org members.
-   * Default: 50
-   */
-  organizationMembers: number;
-  /**
-   * Number of repositories to fetch per page when querying repositories.
-   * Default: 25
-   */
-  repositories: number;
+// Re-export public types that consumers expect from this module
+export type {
+  GithubUser,
+  GithubTeam,
+  GithubPageSizes,
+  QueryResponse,
+  OrganizationResponse,
+  UserResponse,
+  PageInfo,
+  GithubOrg,
+  GithubTeamResponse,
+  RepositoryResponse,
+  Connection,
 };
-
-/**
- * Default page sizes for GitHub GraphQL API queries.
- * These values are reduced to prevent RESOURCE_LIMITS_EXCEEDED errors with large organizations.
- *
- * @public
- */
-export const DEFAULT_PAGE_SIZES: GithubPageSizes = {
-  teams: 25,
-  teamMembers: 50,
-  organizationMembers: 50,
-  repositories: 25,
-};
-
-// Graphql types
-
-export type QueryResponse = {
-  organization?: OrganizationResponse;
-  repositoryOwner?: RepositoryOwnerResponse;
-  user?: UserResponse;
-};
-
-type RepositoryOwnerResponse = {
-  repositories?: Connection<RepositoryResponse>;
-  repository?: RepositoryResponse;
-};
-
-export type OrganizationResponse = {
-  membersWithRole?: Connection<GithubUser>;
-  team?: GithubTeamResponse;
-  teams?: Connection<GithubTeamResponse>;
-  repositories?: Connection<RepositoryResponse>;
-};
-
-export type UserResponse = {
-  organizations?: Connection<GithubOrg>;
-};
-
-export type PageInfo = {
-  hasNextPage: boolean;
-  endCursor?: string;
-};
-
-export type GithubOrg = {
-  login: string;
-};
-
-/**
- * Github User
- *
- * @public
- */
-export type GithubUser = {
-  login: string;
-  id?: string;
-  bio?: string;
-  avatarUrl?: string;
-  email?: string;
-  name?: string;
-  organizationVerifiedDomainEmails?: string[];
-  suspendedAt?: string;
-};
-
-/**
- * Github Team
- *
- * @public
- */
-export type GithubTeam = {
-  slug: string;
-  combinedSlug: string;
-  name?: string;
-  description?: string;
-  avatarUrl?: string;
-  editTeamUrl?: string;
-  parentTeam?: GithubTeam;
-  members: GithubUser[];
-};
-
-export type GithubTeamResponse = Omit<GithubTeam, 'members'> & {
-  members: Connection<GithubUser>;
-};
-
-export type RepositoryResponse = {
-  name: string;
-  url: string;
-  isArchived: boolean;
-  isFork: boolean;
-  repositoryTopics: RepositoryTopics;
-  defaultBranchRef: {
-    name: string;
-  } | null;
-  catalogInfoFile: {
-    __typename: string;
-    id: string;
-    text: string;
-  } | null;
-  visibility: string;
-};
-
-type RepositoryTopics = {
-  nodes: TopicNodes[];
-};
-
-type TopicNodes = {
-  topic: {
-    name: string;
-  };
-};
-
-export type Connection<T> = {
-  pageInfo: PageInfo;
-  nodes: T[];
-};
+export { DEFAULT_PAGE_SIZES };
 
 /**
  * Gets all the users out of a Github organization.
@@ -927,7 +816,7 @@ export const createGraphqlClient = (args: {
       }
     | undefined;
   baseUrl: string;
-  logger: LoggerService;
+  logger: GithubIngestionLogger;
 }): typeof graphql => {
   const { headers, baseUrl, logger } = args;
   const ThrottledOctokit = Octokit.plugin(throttling, retry);
@@ -972,7 +861,9 @@ export const createGraphqlClient = (args: {
   return client;
 };
 
-function octokitThrottlingOptions(logger: LoggerService): ThrottlingOptions {
+function octokitThrottlingOptions(
+  logger: GithubIngestionLogger,
+): ThrottlingOptions {
   return {
     onRateLimit: (retryAfter, rateLimitData, _, retryCount) => {
       logger.warn(
@@ -1015,7 +906,7 @@ export function createRestClient(options: {
   baseUrl: string | undefined;
   orgUrl: string;
   credentialsProvider: GithubCredentialsProvider;
-  logger: LoggerService;
+  logger: GithubIngestionLogger;
   cache?: CacheService;
 }): Octokit & { auth: () => Promise<GithubCredentials> } {
   const getCredentials = () =>

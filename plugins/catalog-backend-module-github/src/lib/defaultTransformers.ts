@@ -14,45 +14,24 @@
  * limitations under the License.
  */
 
-import { Entity, GroupEntity, UserEntity } from '@backstage/catalog-model';
-import { graphql } from '@octokit/graphql';
+import { GroupEntity, UserEntity } from '@backstage/catalog-model';
 import {
   ANNOTATION_GITHUB_TEAM_SLUG,
   ANNOTATION_GITHUB_USER_LOGIN,
   ANNOTATION_GITHUB_USER_ID,
 } from './annotation';
-import { GithubTeam, GithubUser } from './github';
+import type {
+  GithubTeam,
+  GithubUser,
+  TeamTransformer,
+  UserTransformer,
+} from './githubContracts';
 
-/**
- * Context passed to Transformers
- *
- * @public
- */
-export interface TransformerContext {
-  client: typeof graphql;
-  query: string;
-  org: string;
-}
-
-/**
- * Transformer for GitHub users to an Entity
- *
- * @public
- */
-export type UserTransformer = (
-  item: GithubUser,
-  ctx: TransformerContext,
-) => Promise<Entity | undefined>;
-
-/**
- * Transformer for GitHub Team to an Entity
- *
- * @public
- */
-export type TeamTransformer = (
-  item: GithubTeam,
-  ctx: TransformerContext,
-) => Promise<Entity | undefined>;
+export type {
+  TransformerContext,
+  UserTransformer,
+  TeamTransformer,
+} from './githubContracts';
 
 /**
  * Options for {@link buildDefaultUserTransformer}.

@@ -2011,3 +2011,65 @@ These mirror source cycles after `yarn tsc` emits declaration files. Resolve the
   - `dist-types/plugins/search-react/src/components/SearchFilter/SearchFilter.d.ts`
 - **Proposed resolution strategy:** import restructuring
 - **Notes:** Generated dist-types/ echo of a source cycle — fix the source cycle and/or exclude dist-types from madge.
+
+---
+
+## WO-025: GitHub contract module resolution (2026-12-10)
+
+### Resolved cycles
+
+Both source cycles under `plugins/catalog-backend-module-github` catalogued above (Cycle #95 source, Cycle #96 dist-types echo) are resolved by introducing the internal leaf module `githubContracts.ts`. A third cycle involving `BatchedTeamMemberResolver` (introduced in WO-022) is also resolved.
+
+| Cycle | Former path | Resolution |
+|---|---|---|
+| #95 (source) | `github.ts → defaultTransformers.ts → github.ts` | `defaultTransformers.ts` now imports `GithubTeam`, `GithubUser`, `TransformerContext`, `UserTransformer`, `TeamTransformer` from `githubContracts.ts`; `github.ts` imports shared types from `githubContracts.ts` via `import type`; no runtime-value import path forms a cycle |
+| #96 (dist-types echo) | `defaultTransformers.d.ts → github.d.ts` | Resolved as a consequence of the source-cycle fix above |
+| (BatchedTeamMemberResolver) | `github.ts → BatchedTeamMemberResolver.ts → github.ts` | `BatchedTeamMemberResolver.ts` now imports `Connection`, `DEFAULT_PAGE_SIZES`, `GithubPageSizes`, `GithubUser` from `githubContracts.ts` instead of `github.ts` |
+
+### Contract module: `githubContracts.ts`
+
+**Location:** `plugins/catalog-backend-module-github/src/lib/githubContracts.ts`
+
+**Leaf guarantee:** imports only from external packages (`@backstage/catalog-model`, `@backstage/backend-plugin-api`, `@octokit/graphql`). No imports from other files within the module.
+
+**Exported contracts:**
+
+| Export | Kind | Description |
+|---|---|---|
+| `PageInfo` | type | GraphQL page-info cursor shape |
+| `Connection<T>` | type | Paged GraphQL connection wrapper |
+| `GithubOrg` | type | Minimal org shape (login only) |
+| `GithubUser` | type (public) | GitHub user fields including optional `suspendedAt` |
+| `GithubTeam` | type (public) | GitHub team with resolved `members: GithubUser[]` |
+| `GithubTeamResponse` | type | Raw GraphQL team shape with `members: Connection<GithubUser>` |
+| `GithubPageSizes` | type (public) | Page-size configuration for all connection types |
+| `DEFAULT_PAGE_SIZES` | const (public) | Default page sizes (teams:25, teamMembers:50, orgMembers:50, repos:25) |
+| `RepositoryResponse` | type | GraphQL repository node shape |
+| `OrganizationResponse` | type | GraphQL organization shape |
+| `UserResponse` | type | GraphQL user (orgs query) shape |
+| `QueryResponse` | type | Top-level GraphQL response union |
+| `TransformerContext` | interface (public) | Context passed to user and team transformers |
+| `UserTransformer` | type (public) | `(GithubUser, TransformerContext) => Promise<Entity \| undefined>` |
+| `TeamTransformer` | type (public) | `(GithubTeam, TransformerContext) => Promise<Entity \| undefined>` |
+| `GithubIngestionLogger` | type (internal) | `Pick<LoggerService, 'warn' \| 'error'>` — narrow logger capability |
+
+**Not exported from package root:** `githubContracts.ts` is internal to the lib sub-directory and is not re-exported from `plugins/catalog-backend-module-github/src/lib/index.ts` or the package root.
+
+### Logger fan-in measurements (post WO-025)
+
+| Helper | Logger type | Methods used |
+|---|---|---|
+| `createGraphqlClient` | `GithubIngestionLogger` | `warn` only |
+| `createRestClient` | `GithubIngestionLogger` | `warn` only (via `octokitThrottlingOptions`) |
+| `BatchedTeamMemberResolver` | `LoggerService` | `warn`, `debug` |
+
+`createGraphqlClient` and `createRestClient` now accept the narrow `GithubIngestionLogger = Pick<LoggerService, 'warn' | 'error'>` interface. Any caller holding a full `LoggerService` satisfies the narrower interface without change. `BatchedTeamMemberResolver` retains the full `LoggerService` because it uses `debug` in addition to `warn`.
+
+### Validation evidence
+
+- `githubContracts.ts` has zero imports from `github.ts`, `defaultTransformers.ts`, `withLocations.ts`, or `BatchedTeamMemberResolver.ts`.
+- `defaultTransformers.ts` has zero imports from `github.ts`; uses `import type { ... } from './githubContracts'` only.
+- `BatchedTeamMemberResolver.ts` has zero imports from `github.ts`; imports `Connection`, `DEFAULT_PAGE_SIZES`, `GithubPageSizes`, `GithubUser` from `./githubContracts`.
+- `github.ts` imports shared types via `import type { ... } from './githubContracts'` (skipped by madge `skipTypeImports`) and the runtime const `DEFAULT_PAGE_SIZES` as a regular import from `./githubContracts`.
+- Public exports from `index.ts` are unchanged: `GithubUser`, `GithubTeam`, `GithubPageSizes`, `DEFAULT_PAGE_SIZES`, `TransformerContext`, `UserTransformer`, `TeamTransformer` continue to be accessible from the same re-export paths.
+- Fixtures committed under `plugins/catalog-backend-module-github/src/lib/__fixtures__/githubContractFixtures/` cover: multi-page organization, team overflow, repositories, suspended users, and cache responses.
