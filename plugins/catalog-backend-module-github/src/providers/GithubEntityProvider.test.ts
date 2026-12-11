@@ -46,7 +46,7 @@ type PartialDeep<T> = T extends (...args: unknown[]) => unknown
 
 jest.mock('../lib/github', () => {
   return {
-    getOrganizationRepositories: jest.fn(),
+    getOrganizationRepositoriesIterator: jest.fn(),
     createGraphqlClient: jest.fn().mockReturnValue(jest.fn()),
   };
 });
@@ -194,14 +194,14 @@ describe('GithubEntityProvider', () => {
       schedule,
     })[0];
 
-    const mockGetOrganizationRepositories = jest.spyOn(
+    const mockGetOrganizationRepositoriesIterator = jest.spyOn(
       helpers,
-      'getOrganizationRepositories',
+      'getOrganizationRepositoriesIterator',
     );
 
-    mockGetOrganizationRepositories.mockReturnValue(
-      Promise.resolve({
-        repositories: [
+    mockGetOrganizationRepositoriesIterator.mockImplementation(
+      async function* () {
+        yield [
           {
             name: 'test-repo',
             url: 'https://github.com/test-org/test-repo',
@@ -218,8 +218,8 @@ describe('GithubEntityProvider', () => {
             },
             visibility: 'public',
           },
-        ],
-      }),
+        ];
+      },
     );
 
     await provider.connect(entityProviderConnection);
@@ -269,14 +269,14 @@ describe('GithubEntityProvider', () => {
       schedule,
     })[0];
 
-    const mockGetOrganizationRepositories = jest.spyOn(
+    const mockGetOrganizationRepositoriesIterator = jest.spyOn(
       helpers,
-      'getOrganizationRepositories',
+      'getOrganizationRepositoriesIterator',
     );
 
-    mockGetOrganizationRepositories.mockReturnValue(
-      Promise.resolve({
-        repositories: [
+    mockGetOrganizationRepositoriesIterator.mockImplementation(
+      async function* () {
+        yield [
           {
             name: 'test-repo',
             url: 'https://github.com/test-org/test-repo',
@@ -302,8 +302,8 @@ describe('GithubEntityProvider', () => {
             },
             visibility: 'public',
           },
-        ],
-      }),
+        ];
+      },
     );
 
     await provider.connect(entityProviderConnection);
@@ -350,14 +350,14 @@ describe('GithubEntityProvider', () => {
       schedule,
     })[0];
 
-    const mockGetOrganizationRepositories = jest.spyOn(
+    const mockGetOrganizationRepositoriesIterator = jest.spyOn(
       helpers,
-      'getOrganizationRepositories',
+      'getOrganizationRepositoriesIterator',
     );
 
-    mockGetOrganizationRepositories.mockReturnValue(
-      Promise.resolve({
-        repositories: [
+    mockGetOrganizationRepositoriesIterator.mockImplementation(
+      async function* () {
+        yield [
           {
             name: 'test-repo',
             url: 'https://github.com/test-org/test-repo',
@@ -383,8 +383,8 @@ describe('GithubEntityProvider', () => {
             },
             visibility: 'public',
           },
-        ],
-      }),
+        ];
+      },
     );
 
     await provider.connect(entityProviderConnection);
@@ -431,14 +431,14 @@ describe('GithubEntityProvider', () => {
       schedule,
     })[0];
 
-    const mockGetOrganizationRepositories = jest.spyOn(
+    const mockGetOrganizationRepositoriesIterator = jest.spyOn(
       helpers,
-      'getOrganizationRepositories',
+      'getOrganizationRepositoriesIterator',
     );
 
-    mockGetOrganizationRepositories.mockReturnValue(
-      Promise.resolve({
-        repositories: [
+    mockGetOrganizationRepositoriesIterator.mockImplementation(
+      async function* () {
+        yield [
           {
             name: 'test-repo',
             url: 'https://github.com/test-org/test-repo',
@@ -471,8 +471,8 @@ describe('GithubEntityProvider', () => {
             },
             visibility: 'public',
           },
-        ],
-      }),
+        ];
+      },
     );
 
     await provider.connect(entityProviderConnection);
@@ -481,7 +481,7 @@ describe('GithubEntityProvider', () => {
     expect(taskDef.id).toEqual('github-provider:myProvider:refresh');
     await (taskDef.fn as () => Promise<void>)();
 
-    expect(mockGetOrganizationRepositories).toHaveBeenCalledWith(
+    expect(mockGetOrganizationRepositoriesIterator).toHaveBeenCalledWith(
       expect.anything(),
       'test-org',
       'catalog-custom.yaml',
@@ -531,14 +531,14 @@ describe('GithubEntityProvider', () => {
       schedule,
     })[0];
 
-    const mockGetOrganizationRepositories = jest.spyOn(
+    const mockGetOrganizationRepositoriesIterator = jest.spyOn(
       helpers,
-      'getOrganizationRepositories',
+      'getOrganizationRepositoriesIterator',
     );
 
-    mockGetOrganizationRepositories.mockReturnValue(
-      Promise.resolve({
-        repositories: [
+    mockGetOrganizationRepositoriesIterator.mockImplementation(
+      async function* () {
+        yield [
           {
             name: 'test-repo',
             url: 'https://github.com/test-org/test-repo',
@@ -608,8 +608,8 @@ describe('GithubEntityProvider', () => {
             },
             visibility: 'public',
           },
-        ],
-      }),
+        ];
+      },
     );
 
     await provider.connect(entityProviderConnection);

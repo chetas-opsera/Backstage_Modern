@@ -52,6 +52,11 @@ export type BatchedTeamMemberResolverOptions = {
    * to 400,000, which stays below GitHub's limit of 500,000.
    */
   maxNodesPerQuery?: number;
+  /**
+   * Maximum number of team entries to yield per batch from resolveBatches.
+   * Defaults to Infinity (all resolved entries yielded in one batch).
+   */
+  batch?: number;
 };
 
 type TeamToFetch = {
@@ -60,11 +65,23 @@ type TeamToFetch = {
   cursor?: string;
 };
 
+type GraphqlResponseError = {
+  message: string;
+  type: string;
+  path?: ReadonlyArray<string | number>;
+};
+
+type TeamPartialError = {
+  message: string;
+  type: string;
+};
+
 type BatchResponse = {
   organization?: Record<
     string,
     { slug: string; members: Connection<GithubUser> } | null | undefined
   >;
+  errors?: GraphqlResponseError[];
 };
 
 /**
@@ -83,6 +100,7 @@ export class BatchedTeamMemberResolver {
   readonly #logger: LoggerService;
   readonly #pageSizes: GithubPageSizes;
   readonly #maxNodesPerQuery: number;
+  readonly #batch: number;
 
   constructor(options: BatchedTeamMemberResolverOptions) {
     this.#client = options.client;
@@ -91,17 +109,28 @@ export class BatchedTeamMemberResolver {
     this.#pageSizes = options.pageSizes ?? DEFAULT_PAGE_SIZES;
     this.#maxNodesPerQuery =
       options.maxNodesPerQuery ?? DEFAULT_MAX_NODES_PER_QUERY;
+    this.#batch = options.batch ?? Infinity;
   }
 
   /**
-   * Reads the immediate members of every given team.
+   * Reads the immediate members of every given team, yielding resolved entries
+   * in bounded batches as they become available.
+   *
+   * Each yielded Map contains at most the number of team entries specified by
+   * the `batch` constructor option. Teams are yielded in the order they are
+   * resolved: teams whose members fit in a single page are yielded before teams
+   * that required overflow pages.
+   *
+   * Throws with the unresolved team slugs identified if MAX_ROUNDS is exhausted
+   * before all teams are resolved.
    *
    * @param teamSlugs - The slugs of the teams to read
-   * @returns The members of each team, keyed by team slug. Teams that do not
-   *   exist are left out.
    */
-  async resolveAll(teamSlugs: string[]): Promise<Map<string, GithubUser[]>> {
-    const result = new Map<string, GithubUser[]>();
+  async *resolveBatches(
+    teamSlugs: string[],
+  ): AsyncGenerator<Map<string, GithubUser[]>, void, void> {
+    const batchSize = this.#batch;
+    const accumulated = new Map<string, GithubUser[]>();
 
     let pending: TeamToFetch[] = [...new Set(teamSlugs)].map(slug => ({
       slug,
@@ -109,20 +138,65 @@ export class BatchedTeamMemberResolver {
 
     for (let round = 0; pending.length > 0; round++) {
       if (round >= MAX_ROUNDS) {
+        const unresolvedSlugs = [...new Set(pending.map(t => t.slug))].join(
+          ', ',
+        );
         throw new Error(
-          `Gave up reading team members of ${
-            this.#org
-          } after ${MAX_ROUNDS} rounds`,
+          `Gave up reading team members of ${this.#org} after ${MAX_ROUNDS} rounds; ` +
+            `unresolved teams: ${unresolvedSlugs}`,
         );
       }
 
       const overflow: TeamToFetch[] = [];
-      for (const batch of this.#partition(pending)) {
-        overflow.push(...(await this.#fetchBatch(batch, result)));
+
+      for (const graphqlBatch of this.#partition(pending)) {
+        const batchOverflow = await this.#fetchBatch(graphqlBatch, accumulated);
+        overflow.push(...batchOverflow);
+
+        const overflowSlugs = new Set(batchOverflow.map(t => t.slug));
+
+        // Teams from this batch that are now fully resolved (not in overflow)
+        // and present in accumulated (not missing teams)
+        const justResolved: string[] = [];
+        for (const { slug } of graphqlBatch) {
+          if (!overflowSlugs.has(slug) && accumulated.has(slug)) {
+            justResolved.push(slug);
+          }
+        }
+
+        // Yield resolved teams in bounded chunks
+        for (let i = 0; i < justResolved.length; i += batchSize) {
+          const chunk = justResolved.slice(i, i + batchSize);
+          const result = new Map<string, GithubUser[]>();
+          for (const slug of chunk) {
+            result.set(slug, accumulated.get(slug)!);
+            accumulated.delete(slug);
+          }
+          yield result;
+        }
       }
+
       pending = overflow;
     }
+  }
 
+  /**
+   * Reads the immediate members of every given team.
+   *
+   * Collects the full output of {@link resolveBatches} into a single Map for
+   * callers that require the complete result before proceeding.
+   *
+   * @param teamSlugs - The slugs of the teams to read
+   * @returns The members of each team, keyed by team slug. Teams that do not
+   *   exist are left out.
+   */
+  async resolveAll(teamSlugs: string[]): Promise<Map<string, GithubUser[]>> {
+    const result = new Map<string, GithubUser[]>();
+    for await (const batch of this.resolveBatches(teamSlugs)) {
+      for (const [slug, members] of batch) {
+        result.set(slug, members);
+      }
+    }
     return result;
   }
 

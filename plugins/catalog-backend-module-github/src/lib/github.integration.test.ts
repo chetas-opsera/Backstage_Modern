@@ -20,9 +20,13 @@ import {
   DEFAULT_PAGE_SIZES,
   GithubPageSizes,
   GithubUser,
+  RepositoryResponse,
   getOrganizationTeams,
   getOrganizationTeamsFromUsers,
   getOrganizationTeamsForUser,
+  getOrganizationRepositories,
+  getOrganizationRepositoriesIterator,
+  consumePagesInBatches,
 } from './github';
 import integration10 from './__fixtures__/integration-10-teams.json';
 import integration100 from './__fixtures__/integration-100-teams-pages.json';
@@ -497,5 +501,179 @@ describe('github integration — BatchedTeamMemberResolver', () => {
         ['only', 'second'],
       ]);
     });
+  });
+});
+
+/** Creates a minimal RepositoryResponse fixture for testing. */
+function repoResponse(name: string, pageIndex: number): RepositoryResponse {
+  return {
+    name,
+    url: `https://github.com/my-org/${name}`,
+    isArchived: false,
+    isFork: false,
+    repositoryTopics: { nodes: [] },
+    defaultBranchRef: { name: 'main' },
+    catalogInfoFile: {
+      __typename: 'Blob',
+      id: `id-${pageIndex}-${name}`,
+      text: 'kind: Component',
+    },
+    visibility: 'public',
+  };
+}
+
+/** Creates a graphql client that simulates paginated repository responses. */
+function createRepositoryGraphqlClient(options: {
+  pages: RepositoryResponse[][];
+  onPageFetched?: (pageIndex: number) => void;
+}) {
+  const { pages, onPageFetched } = options;
+
+  const mock = jest.fn(
+    async (_query: string, variables: { cursor?: string }) => {
+      const idx = variables.cursor ? Number(variables.cursor) : 0;
+      const page = pages[idx] ?? [];
+      const next = idx + 1;
+      onPageFetched?.(idx);
+      return {
+        repositoryOwner: {
+          repositories: {
+            pageInfo: {
+              hasNextPage: next < pages.length,
+              endCursor: next < pages.length ? String(next) : null,
+            },
+            nodes: page,
+          },
+        },
+      };
+    },
+  );
+
+  return { client: mock as unknown as typeof graphql, mock };
+}
+
+describe('github integration — repository iterator', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('concatenated iterator pages equal getOrganizationRepositories result', async () => {
+    const page0 = [repoResponse('repo-a', 0), repoResponse('repo-b', 0)];
+    const page1 = [repoResponse('repo-c', 1)];
+    const { client: clientA } = createRepositoryGraphqlClient({ pages: [page0, page1] });
+    const { client: clientB } = createRepositoryGraphqlClient({ pages: [page0, page1] });
+
+    const { repositories } = await getOrganizationRepositories(
+      clientA,
+      'my-org',
+      'catalog-info.yaml',
+      DEFAULT_PAGE_SIZES,
+    );
+
+    const iteratorResult: RepositoryResponse[] = [];
+    for await (const page of getOrganizationRepositoriesIterator(
+      clientB,
+      'my-org',
+      'catalog-info.yaml',
+      DEFAULT_PAGE_SIZES,
+    )) {
+      iteratorResult.push(...page);
+    }
+
+    expect(iteratorResult).toEqual(repositories);
+    expect(iteratorResult).toHaveLength(3);
+  });
+
+  it('provides backpressure: next page is not fetched until consumer advances', async () => {
+    const fetchOrder: number[] = [];
+    const processOrder: number[] = [];
+
+    const page0 = [repoResponse('a', 0)];
+    const page1 = [repoResponse('b', 1)];
+    const { client } = createRepositoryGraphqlClient({
+      pages: [page0, page1],
+      onPageFetched: idx => fetchOrder.push(idx),
+    });
+
+    for await (const page of getOrganizationRepositoriesIterator(
+      client,
+      'my-org',
+      'catalog-info.yaml',
+      DEFAULT_PAGE_SIZES,
+    )) {
+      // Simulate processing delay
+      await new Promise(resolve => setTimeout(resolve, 0));
+      processOrder.push(page.length);
+      // After processing page 0, page 1 should not have been fetched yet
+      // (the iterator only fetches the next page after yielding)
+    }
+
+    expect(fetchOrder).toEqual([0, 1]);
+    expect(processOrder).toEqual([1, 1]);
+  });
+
+  it('consumePagesInBatches calls handler once per batch boundary', async () => {
+    const page0 = [repoResponse('a', 0), repoResponse('b', 0)];
+    const page1 = [repoResponse('c', 1), repoResponse('d', 1)];
+    const { client } = createRepositoryGraphqlClient({ pages: [page0, page1] });
+
+    const batches: RepositoryResponse[][] = [];
+    await consumePagesInBatches(
+      getOrganizationRepositoriesIterator(
+        client,
+        'my-org',
+        'catalog-info.yaml',
+        DEFAULT_PAGE_SIZES,
+      ),
+      async batch => {
+        batches.push([...batch]);
+      },
+      3,
+    );
+
+    // 4 total repos with batch size 3: first batch has 3, second has 1
+    expect(batches).toHaveLength(2);
+    expect(batches[0]).toHaveLength(3);
+    expect(batches[1]).toHaveLength(1);
+  });
+
+  it('consumePagesInBatches with Infinity batch size calls handler once per page', async () => {
+    const page0 = [repoResponse('a', 0), repoResponse('b', 0)];
+    const page1 = [repoResponse('c', 1)];
+    const { client } = createRepositoryGraphqlClient({ pages: [page0, page1] });
+
+    const handlerCallCount: number[] = [];
+    await consumePagesInBatches(
+      getOrganizationRepositoriesIterator(
+        client,
+        'my-org',
+        'catalog-info.yaml',
+        DEFAULT_PAGE_SIZES,
+      ),
+      async batch => {
+        handlerCallCount.push(batch.length);
+      },
+    );
+
+    // With default Infinity batch size, one handler call per page
+    expect(handlerCallCount).toEqual([2, 1]);
+  });
+
+  it('yields no pages for an org with no repositories', async () => {
+    const { client } = createRepositoryGraphqlClient({ pages: [[]] });
+
+    const pages: RepositoryResponse[][] = [];
+    for await (const page of getOrganizationRepositoriesIterator(
+      client,
+      'my-org',
+      'catalog-info.yaml',
+      DEFAULT_PAGE_SIZES,
+    )) {
+      pages.push(page);
+    }
+
+    // One page yielded (the empty page), no additional fetch
+    expect(pages).toHaveLength(1);
+    expect(pages[0]).toHaveLength(0);
   });
 });

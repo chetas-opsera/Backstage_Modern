@@ -444,4 +444,118 @@ describe('BatchedTeamMemberResolver', () => {
     expect(mock).toHaveBeenCalled();
     expect(otherClient).not.toHaveBeenCalled();
   });
+
+  describe('resolveBatches', () => {
+    it('produces the same output as resolveAll when concatenated in team order', async () => {
+      const { client } = mockClient(overflowTeams.teams);
+      const slugs = slugsOf(overflowTeams.teams);
+
+      const resolver = resolverFor(client, 5);
+      const resolveAllResult = await resolver.resolveAll(slugs);
+
+      const resolverForBatches = resolverFor(client, 5);
+      const batchResults = new Map<string, GithubUser[]>();
+      for await (const batch of resolverForBatches.resolveBatches(slugs)) {
+        for (const [slug, members] of batch) {
+          batchResults.set(slug, members);
+        }
+      }
+
+      // Both maps should have the same size and entries
+      expect(batchResults.size).toBe(resolveAllResult.size);
+      for (const [slug, members] of resolveAllResult) {
+        expect(batchResults.get(slug)).toEqual(members);
+      }
+    });
+
+    it('respects the configured batch option, never yielding more than batch entries', async () => {
+      const { client } = mockClient(tenTeams.teams);
+      const slugs = slugsOf(tenTeams.teams);
+      const batchSize = 3;
+
+      const resolver = new BatchedTeamMemberResolver({
+        client,
+        org: 'my-org',
+        logger,
+        pageSizes: { ...DEFAULT_PAGE_SIZES, teamMembers: 5 },
+        batch: batchSize,
+      });
+
+      for await (const batch of resolver.resolveBatches(slugs)) {
+        expect(batch.size).toBeLessThanOrEqual(batchSize);
+      }
+    });
+
+    it('collects all teams across batches when batch size is smaller than total', async () => {
+      const { client } = mockClient(tenTeams.teams);
+      const slugs = slugsOf(tenTeams.teams);
+      const batchSize = 3;
+
+      const resolver = new BatchedTeamMemberResolver({
+        client,
+        org: 'my-org',
+        logger,
+        pageSizes: { ...DEFAULT_PAGE_SIZES, teamMembers: 5 },
+        batch: batchSize,
+      });
+
+      const collected = new Map<string, GithubUser[]>();
+      for await (const batch of resolver.resolveBatches(slugs)) {
+        for (const [slug, members] of batch) {
+          collected.set(slug, members);
+        }
+      }
+
+      expect(collected.size).toBe(tenTeams.teams.length);
+      for (const team of tenTeams.teams) {
+        expect(collected.get(team.slug)).toEqual(team.members);
+      }
+    });
+
+    it('rejects with an error identifying unresolved slugs when MAX_ROUNDS is exhausted', async () => {
+      // Create a mock that always reports hasNextPage = true (infinite loop)
+      const infiniteClient = jest.fn(
+        async (_query: string, variables: Record<string, string | number>) => {
+          const organization: Record<string, unknown> = {};
+          for (let i = 0; `s${i}` in variables; i++) {
+            organization[`t${i}`] = {
+              slug: String(variables[`s${i}`]),
+              members: {
+                pageInfo: { hasNextPage: true, endCursor: 'cursor' },
+                nodes: [{ login: 'user' }],
+              },
+            };
+          }
+          return { organization };
+        },
+      ) as unknown as typeof graphql;
+
+      const resolver = resolverFor(infiniteClient, 5);
+
+      await expect(resolver.resolveAll(['stuck-team'])).rejects.toThrow(
+        /unresolved teams: stuck-team/,
+      );
+    });
+
+    it('resolveBatches parity: 500k boundary fixture matches resolveAll', async () => {
+      const { client } = mockClient(boundaryTeams.teams);
+      const slugs = slugsOf(boundaryTeams.teams);
+
+      const resolverA = resolverFor(client, 500);
+      const expected = await resolverA.resolveAll(slugs);
+
+      const resolverB = resolverFor(client, 500);
+      const collected = new Map<string, GithubUser[]>();
+      for await (const batch of resolverB.resolveBatches(slugs)) {
+        for (const [slug, members] of batch) {
+          collected.set(slug, members);
+        }
+      }
+
+      expect(collected.size).toBe(expected.size);
+      for (const [slug, members] of expected) {
+        expect(collected.get(slug)).toEqual(members);
+      }
+    });
+  });
 });

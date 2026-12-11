@@ -39,7 +39,7 @@ import {
 } from './GithubEntityProviderConfig';
 import {
   createGraphqlClient,
-  getOrganizationRepositories,
+  getOrganizationRepositoriesIterator,
   getOrganizationRepository,
   RepositoryResponse,
   GithubPageSizes,
@@ -209,9 +209,7 @@ export class GithubEntityProvider implements EntityProvider, EventSubscriber {
       throw new Error('Not initialized');
     }
 
-    const targets = await this.findCatalogFiles();
-    const matchingTargets = this.matchesFilters(targets);
-    const entities = this.toDeferredEntitiesFromRepos(matchingTargets);
+    const entities = await this.findCatalogFiles();
 
     await this.connection.applyMutation({
       type: 'full',
@@ -219,7 +217,7 @@ export class GithubEntityProvider implements EntityProvider, EventSubscriber {
     });
 
     logger.info(
-      `Read ${targets.length} GitHub repositories (${entities.length} matching the pattern)`,
+      `Read GitHub repositories (${entities.length} matching the pattern)`,
     );
   }
 
@@ -256,12 +254,12 @@ export class GithubEntityProvider implements EntityProvider, EventSubscriber {
     });
   }
 
-  // go to the server and get all repositories
-  private async findCatalogFiles(): Promise<Repository[]> {
+  // go to the server and get all repositories, applying filters per page
+  private async findCatalogFiles(): Promise<DeferredEntity[]> {
     const organizations = await this.getOrganizations();
     const catalogPath = this.config.catalogPath;
 
-    let repositories: Repository[] = [];
+    const entities: DeferredEntity[] = [];
     for (const organization of organizations) {
       const client = await this.createGraphqlClient(organization);
 
@@ -270,28 +268,27 @@ export class GithubEntityProvider implements EntityProvider, EventSubscriber {
         ...this.config.pageSizes,
       };
 
-      const { repositories: repositoriesFromGithub } =
-        await getOrganizationRepositories(
-          client,
-          organization,
-          catalogPath,
-          pageSizes,
-          this.config.filters.branch,
-        );
-      repositories = repositories.concat(
-        repositoriesFromGithub.map(r =>
+      for await (const page of getOrganizationRepositoriesIterator(
+        client,
+        organization,
+        catalogPath,
+        pageSizes,
+        this.config.filters.branch,
+      )) {
+        const repositories = page.map(r =>
           this.createRepoFromGithubResponse(r, organization),
-        ),
-      );
+        );
+
+        const filtered = this.config.validateLocationsExist
+          ? repositories.filter(r => r.isCatalogInfoFilePresent)
+          : repositories;
+
+        const matchingRepos = this.matchesFilters(filtered);
+        entities.push(...this.toDeferredEntitiesFromRepos(matchingRepos));
+      }
     }
 
-    if (this.config.validateLocationsExist) {
-      return repositories.filter(
-        repository => repository.isCatalogInfoFilePresent,
-      );
-    }
-
-    return repositories;
+    return entities;
   }
 
   private matchesFilters(repositories: Repository[]): Repository[] {

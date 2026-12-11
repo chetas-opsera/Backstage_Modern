@@ -401,6 +401,32 @@ export async function getOrganizationTeamsFromUsers(
 ): Promise<{
   teams: Entity[];
 }> {
+  const teams: Entity[] = [];
+  for await (const page of getOrganizationTeamsFromUsersIterator(
+    client,
+    org,
+    userLogins,
+    teamTransformer,
+    pageSizes,
+  )) {
+    teams.push(...page);
+  }
+  return { teams };
+}
+
+/**
+ * Yields pages of team entities for teams that include any of the given users,
+ * resolving overflow members per page.
+ *
+ * @internal
+ */
+export async function* getOrganizationTeamsFromUsersIterator(
+  client: typeof graphql,
+  org: string,
+  userLogins: string[],
+  teamTransformer: TeamTransformer = defaultOrganizationTeamTransformer,
+  pageSizes: GithubPageSizes = DEFAULT_PAGE_SIZES,
+): AsyncGenerator<Entity[], void, void> {
   const query = `
    query teams($org: String!, $cursor: String, $userLogins: [String!] = "", $teamsPageSize: Int!, $membersPageSize: Int!) {
   organization(login: $org) {
@@ -438,30 +464,27 @@ export async function getOrganizationTeamsFromUsers(
   }
 }`;
 
-  const listedTeamsFromUsers = await queryWithPaging({
+  for await (const nodes of queryWithPagingIterator({
     client,
     query,
-    org,
-    connection: r => r.organization?.teams,
-    transformer: async team => team,
+    connection: (r: QueryResponse) => r.organization?.teams,
     variables: {
       org,
       userLogins,
       teamsPageSize: pageSizes.teams,
       membersPageSize: pageSizes.teamMembers,
     },
-  });
-
-  const teamsFromUsers = await materialiseListedTeams({
-    client,
-    org,
-    query,
-    pageSizes,
-    listedTeams: listedTeamsFromUsers,
-    teamTransformer,
-  });
-
-  return { teams: teamsFromUsers };
+  })) {
+    const pageEntities = await materialiseListedTeams({
+      client,
+      org,
+      query,
+      pageSizes,
+      listedTeams: nodes,
+      teamTransformer,
+    });
+    yield pageEntities;
+  }
 }
 
 export async function getOrganizationTeamsForUser(
@@ -471,6 +494,32 @@ export async function getOrganizationTeamsForUser(
   teamTransformer: TeamTransformer,
   pageSizes: GithubPageSizes = DEFAULT_PAGE_SIZES,
 ): Promise<{ teams: Entity[] }> {
+  const teams: Entity[] = [];
+  for await (const page of getOrganizationTeamsForUserIterator(
+    client,
+    org,
+    userLogin,
+    teamTransformer,
+    pageSizes,
+  )) {
+    teams.push(...page);
+  }
+  return { teams };
+}
+
+/**
+ * Yields pages of team entities for the given user, with the user set as the
+ * sole member of each team.
+ *
+ * @internal
+ */
+export async function* getOrganizationTeamsForUserIterator(
+  client: typeof graphql,
+  org: string,
+  userLogin: string,
+  teamTransformer: TeamTransformer,
+  pageSizes: GithubPageSizes = DEFAULT_PAGE_SIZES,
+): AsyncGenerator<Entity[], void, void> {
   const query = `
    query teams($org: String!, $cursor: String, $userLogins: [String!] = "", $teamsPageSize: Int!) {
   organization(login: $org) {
@@ -494,7 +543,7 @@ export async function getOrganizationTeamsForUser(
   }
 }`;
 
-  const materialisedTeams = async (
+  const materialisedTeam = async (
     item: GithubTeamResponse,
     ctx: TransformerContext,
   ): Promise<Entity | undefined> => {
@@ -502,20 +551,24 @@ export async function getOrganizationTeamsForUser(
       ...item,
       members: [{ login: userLogin }],
     };
-
     return await teamTransformer(team, ctx);
   };
 
-  const teams = await queryWithPaging({
+  for await (const nodes of queryWithPagingIterator({
     client,
     query,
-    org,
-    connection: r => r.organization?.teams,
-    transformer: materialisedTeams,
+    connection: (r: QueryResponse) => r.organization?.teams,
     variables: { org, userLogins: [userLogin], teamsPageSize: pageSizes.teams },
-  });
-
-  return { teams };
+  })) {
+    const page: Entity[] = [];
+    for (const node of nodes) {
+      const entity = await materialisedTeam(node, { client, query, org });
+      if (entity !== undefined) {
+        page.push(entity);
+      }
+    }
+    yield page;
+  }
 }
 
 export async function getOrganizationsFromUser(
@@ -524,6 +577,22 @@ export async function getOrganizationsFromUser(
 ): Promise<{
   orgs: string[];
 }> {
+  const orgs: string[] = [];
+  for await (const page of getOrganizationsFromUserIterator(client, user)) {
+    orgs.push(...page);
+  }
+  return { orgs };
+}
+
+/**
+ * Yields pages of organization login names for the given user.
+ *
+ * @internal
+ */
+export async function* getOrganizationsFromUserIterator(
+  client: typeof graphql,
+  user: string,
+): AsyncGenerator<string[], void, void> {
   const query = `
   query orgs($user: String!) {
     user(login: $user) {
@@ -534,16 +603,14 @@ export async function getOrganizationsFromUser(
     }
   }`;
 
-  const orgs = await queryWithPaging({
+  for await (const nodes of queryWithPagingIterator({
     client,
     query,
-    org: '',
-    connection: r => r.user?.organizations,
-    transformer: async o => o.login,
+    connection: (r: QueryResponse) => r.user?.organizations,
     variables: { user },
-  });
-
-  return { orgs };
+  })) {
+    yield nodes.map(o => o.login);
+  }
 }
 
 export async function getOrganizationTeam(
@@ -630,9 +697,8 @@ export async function getOrganizationTeam(
 /**
  * Gets all repositories from a GitHub organisation.
  *
- * Uses queryWithPaging because the repository connection is a flat list with
- * no nested member resolution — BatchedTeamMemberResolver is not applicable
- * here and must not be introduced.
+ * Collects the full output of {@link getOrganizationRepositoriesIterator} for
+ * callers that require all repositories before proceeding.
  */
 export async function getOrganizationRepositories(
   client: typeof graphql,
@@ -641,6 +707,35 @@ export async function getOrganizationRepositories(
   pageSizes: GithubPageSizes = DEFAULT_PAGE_SIZES,
   branch?: string,
 ): Promise<{ repositories: RepositoryResponse[] }> {
+  const repositories: RepositoryResponse[] = [];
+  for await (const page of getOrganizationRepositoriesIterator(
+    client,
+    org,
+    catalogPath,
+    pageSizes,
+    branch,
+  )) {
+    repositories.push(...page);
+  }
+  return { repositories };
+}
+
+/**
+ * Yields pages of repository responses from a GitHub organisation, one GraphQL
+ * page at a time.
+ *
+ * Provides natural backpressure: the next page is not requested until the
+ * consumer advances the generator.
+ *
+ * @internal
+ */
+export async function* getOrganizationRepositoriesIterator(
+  client: typeof graphql,
+  org: string,
+  catalogPath: string,
+  pageSizes: GithubPageSizes = DEFAULT_PAGE_SIZES,
+  branch?: string,
+): AsyncGenerator<RepositoryResponse[], void, void> {
   let relativeCatalogPathRef: string;
   // We must strip the leading slash or the query for objects does not work
   if (catalogPath.startsWith('/')) {
@@ -689,20 +784,16 @@ export async function getOrganizationRepositories(
       }
     }`;
 
-  const repositories = await queryWithPaging({
+  yield* queryWithPagingIterator({
     client,
     query,
-    org,
-    connection: r => r.repositoryOwner?.repositories,
-    transformer: async x => x,
+    connection: (r: QueryResponse) => r.repositoryOwner?.repositories,
     variables: {
       org,
       catalogPathRef,
       repositoriesPageSize: pageSizes.repositories,
     },
   });
-
-  return { repositories };
 }
 
 export async function getOrganizationRepository(
@@ -778,6 +869,30 @@ export async function getTeamMembers(
   teamSlug: string,
   pageSizes: GithubPageSizes = DEFAULT_PAGE_SIZES,
 ): Promise<{ members: GithubUser[] }> {
+  const members: GithubUser[] = [];
+  for await (const page of getTeamMembersIterator(
+    client,
+    org,
+    teamSlug,
+    pageSizes,
+  )) {
+    members.push(...page);
+  }
+  return { members };
+}
+
+/**
+ * Yields pages of team members from a GitHub organisation team, one GraphQL
+ * page at a time.
+ *
+ * @internal
+ */
+export async function* getTeamMembersIterator(
+  client: typeof graphql,
+  org: string,
+  teamSlug: string,
+  pageSizes: GithubPageSizes = DEFAULT_PAGE_SIZES,
+): AsyncGenerator<GithubUser[], void, void> {
   const query = `
     query members($org: String!, $teamSlug: String!, $cursor: String, $membersPageSize: Int!) {
       organization(login: $org) {
@@ -790,16 +905,12 @@ export async function getTeamMembers(
       }
     }`;
 
-  const members = await queryWithPaging({
+  yield* queryWithPagingIterator({
     client,
     query,
-    org,
-    connection: r => r.organization?.team?.members,
-    transformer: async user => user,
+    connection: (r: QueryResponse) => r.organization?.team?.members,
     variables: { org, teamSlug, membersPageSize: pageSizes.teamMembers },
   });
-
-  return { members };
 }
 
 //
@@ -879,6 +990,84 @@ export async function queryWithPaging<
   }
 
   return result;
+}
+
+/**
+ * Async-generator variant of {@link queryWithPaging}.
+ *
+ * Yields one raw page of nodes at a time, providing natural backpressure: the
+ * next GraphQL request is not issued until the consumer advances the generator.
+ *
+ * Unlike {@link queryWithPaging}, this function does NOT accept a `transformer`
+ * or `filter` — apply those in the caller after receiving each page.
+ *
+ * @internal
+ */
+export async function* queryWithPagingIterator<
+  GraphqlType,
+  Variables extends {},
+  Response = QueryResponse,
+>(params: {
+  client: typeof graphql;
+  query: string;
+  connection: (response: Response) => Connection<GraphqlType> | undefined;
+  variables: Variables;
+}): AsyncGenerator<GraphqlType[], void, void> {
+  const { client, query, connection, variables } = params;
+  const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+  let cursor: string | undefined = undefined;
+  for (let j = 0; j < 1000; ++j) {
+    const response: Response = await client(query, {
+      ...variables,
+      cursor,
+    });
+
+    const conn = connection(response);
+    if (!conn) {
+      throw new Error(`Found no match for ${JSON.stringify(variables)}`);
+    }
+
+    yield conn.nodes;
+
+    if (!conn.pageInfo.hasNextPage) {
+      break;
+    } else if (j === 999) {
+      throw new Error(
+        `Exceeded maximum page limit of 1000 pages for query ${JSON.stringify(variables)}`,
+      );
+    } else {
+      await sleep(1000);
+      cursor = conn.pageInfo.endCursor;
+    }
+  }
+}
+
+/**
+ * Consumes an async iterable of pages and calls a handler for each bounded
+ * batch, providing backpressure between batches.
+ *
+ * The handler is called with up to `batchSize` items accumulated across one
+ * or more pages. When `batchSize` is `Infinity` (the default), the handler is
+ * called once per page — equivalent to streaming without batching.
+ *
+ * @internal
+ */
+export async function consumePagesInBatches<T>(
+  source: AsyncIterable<T[]>,
+  handler: (batch: T[]) => Promise<void>,
+  batchSize: number = Infinity,
+): Promise<void> {
+  let batch: T[] = [];
+  for await (const page of source) {
+    batch.push(...page);
+    while (batch.length >= batchSize) {
+      await handler(batch.splice(0, batchSize));
+    }
+  }
+  if (batch.length > 0) {
+    await handler(batch);
+  }
 }
 
 export type DeferredEntitiesBuilder = (
