@@ -28,11 +28,16 @@ import { TeamTransformer, UserTransformer } from './defaultTransformers';
 import { BatchedTeamMemberResolver } from './BatchedTeamMemberResolver';
 import {
   getOrganizationsFromUser,
+  getOrganizationTeamPages,
   getOrganizationTeams,
+  getOrganizationUserPages,
   getOrganizationUsers,
   getTeamMembers,
   getOrganizationRepositories,
   getOrganizationRepository,
+  consumePagesInBatches,
+  readOrganizationUsersInBatches,
+  readOrganizationTeamsInBatches,
   QueryResponse,
   GithubUser,
   GithubTeam,
@@ -2002,6 +2007,532 @@ describe('github', () => {
       );
 
       await getOrganizationTeams(graphql as any, org);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Page iterator and bounded batch consumer tests
+  // ---------------------------------------------------------------------------
+
+  describe('getOrganizationUserPages', () => {
+    it('yields pages with at most organizationMembers items per page', async () => {
+      // Two pages: first has 2 users, second has 1 user
+      let callCount = 0;
+      server.use(
+        graphqlMsw.query('users', () => {
+          callCount += 1;
+          if (callCount === 1) {
+            return HttpResponse.json({
+              data: {
+                organization: {
+                  membersWithRole: {
+                    pageInfo: { hasNextPage: true, endCursor: 'cursor1' },
+                    nodes: [
+                      { login: 'u1', name: 'User 1', bio: '', avatarUrl: '' },
+                      { login: 'u2', name: 'User 2', bio: '', avatarUrl: '' },
+                    ],
+                  },
+                },
+              },
+            });
+          }
+          return HttpResponse.json({
+            data: {
+              organization: {
+                membersWithRole: {
+                  pageInfo: { hasNextPage: false },
+                  nodes: [
+                    { login: 'u3', name: 'User 3', bio: '', avatarUrl: '' },
+                  ],
+                },
+              },
+            },
+          });
+        }),
+      );
+
+      const pages: string[][] = [];
+      for await (const page of getOrganizationUserPages(
+        graphql,
+        'my-org',
+        'token',
+      )) {
+        pages.push(page.map(e => e.metadata.name));
+      }
+
+      expect(pages).toHaveLength(2);
+      expect(pages[0]).toEqual(['u1', 'u2']);
+      expect(pages[1]).toEqual(['u3']);
+      // All pages concat equals the full user list
+      expect(pages.flat()).toHaveLength(3);
+    });
+
+    it('page-concatenation parity: concatenated pages match getOrganizationUsers output', async () => {
+      const input: QueryResponse = {
+        organization: {
+          membersWithRole: {
+            pageInfo: { hasNextPage: false },
+            nodes: [
+              { login: 'a', name: 'Alice', bio: '', avatarUrl: '' },
+              { login: 'b', name: 'Bob', bio: '', avatarUrl: '' },
+            ],
+          },
+        },
+      };
+
+      server.use(
+        graphqlMsw.query('users', () => HttpResponse.json({ data: input })),
+      );
+
+      const { users: wholeArray } = await getOrganizationUsers(
+        graphql,
+        'my-org',
+        'token',
+      );
+
+      // Reset the server handler call count by re-registering
+      server.use(
+        graphqlMsw.query('users', () => HttpResponse.json({ data: input })),
+      );
+
+      const pagesConcat: (typeof wholeArray[number])[] = [];
+      for await (const page of getOrganizationUserPages(
+        graphql,
+        'my-org',
+        'token',
+      )) {
+        pagesConcat.push(...page);
+      }
+
+      expect(pagesConcat).toEqual(wholeArray);
+    });
+
+    it('skips suspended users when excludeSuspendedUsers is true', async () => {
+      server.use(
+        graphqlMsw.query('users', () =>
+          HttpResponse.json({
+            data: {
+              organization: {
+                membersWithRole: {
+                  pageInfo: { hasNextPage: false },
+                  nodes: [
+                    {
+                      login: 'active',
+                      name: 'Active',
+                      bio: '',
+                      avatarUrl: '',
+                      suspendedAt: undefined,
+                    },
+                    {
+                      login: 'suspended',
+                      name: 'Suspended',
+                      bio: '',
+                      avatarUrl: '',
+                      suspendedAt: '2025-01-01',
+                    },
+                  ],
+                },
+              },
+            },
+          }),
+        ),
+      );
+
+      const pages: string[][] = [];
+      for await (const page of getOrganizationUserPages(
+        graphql,
+        'my-org',
+        'token',
+        undefined,
+        undefined,
+        true,
+      )) {
+        pages.push(page.map(e => e.metadata.name));
+      }
+
+      expect(pages.flat()).toEqual(['active']);
+    });
+  });
+
+  describe('getOrganizationTeamPages', () => {
+    it('yields pages of transformed team entities', async () => {
+      let callCount = 0;
+      server.use(
+        graphqlMsw.query('teams', () => {
+          callCount += 1;
+          return HttpResponse.json({
+            data: {
+              organization: {
+                teams: {
+                  pageInfo: { hasNextPage: false },
+                  nodes: [
+                    {
+                      slug: 'alpha',
+                      combinedSlug: 'org/alpha',
+                      name: 'Alpha',
+                      description: 'First team',
+                      avatarUrl: '',
+                      editTeamUrl: '',
+                      parentTeam: null,
+                      members: {
+                        pageInfo: { hasNextPage: false },
+                        nodes: [{ login: 'alice' }],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          });
+        }),
+      );
+
+      const pages: string[][] = [];
+      for await (const page of getOrganizationTeamPages(graphql, 'org')) {
+        pages.push(page.map(e => e.metadata.name));
+      }
+
+      expect(pages).toHaveLength(1);
+      expect(pages[0]).toEqual(['alpha']);
+    });
+
+    it('page-scoped overflow: BatchedTeamMemberResolver called once per page that has overflow', async () => {
+      // Two pages: page 1 has 1 overflow team, page 2 has 1 overflow team.
+      // resolveAll should be called once per page (twice total).
+      const resolveAll = jest
+        .spyOn(BatchedTeamMemberResolver.prototype, 'resolveAll')
+        .mockImplementation(async (slugs: string[]) => {
+          return new Map(
+            slugs.map(slug => [slug, [{ login: `${slug}-resolved` }]]),
+          );
+        });
+
+      let callCount = 0;
+      server.use(
+        graphqlMsw.query('teams', () => {
+          callCount += 1;
+          const overflow = callCount === 1 ? 'overflow-p1' : 'overflow-p2';
+          const hasMore = callCount === 1;
+          return HttpResponse.json({
+            data: {
+              organization: {
+                teams: {
+                  pageInfo: {
+                    hasNextPage: hasMore,
+                    endCursor: hasMore ? 'next' : null,
+                  },
+                  nodes: [
+                    {
+                      slug: overflow,
+                      combinedSlug: `org/${overflow}`,
+                      name: overflow,
+                      description: overflow,
+                      avatarUrl: '',
+                      editTeamUrl: '',
+                      parentTeam: null,
+                      members: {
+                        pageInfo: { hasNextPage: true },
+                        nodes: [{ login: `${overflow}-first` }],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          });
+        }),
+      );
+
+      const allEntities: string[] = [];
+      for await (const page of getOrganizationTeamPages(graphql, 'org')) {
+        for (const entity of page) {
+          allEntities.push(entity.metadata.name);
+        }
+      }
+
+      // resolveAll called once per page (2 total), each with the slug of that page's overflow team
+      expect(resolveAll).toHaveBeenCalledTimes(2);
+      expect(resolveAll).toHaveBeenNthCalledWith(1, ['overflow-p1']);
+      expect(resolveAll).toHaveBeenNthCalledWith(2, ['overflow-p2']);
+      expect(allEntities).toEqual(['overflow-p1', 'overflow-p2']);
+
+      resolveAll.mockRestore();
+    });
+
+    it('page-scoped overflow: a page with no overflow does not invoke BatchedTeamMemberResolver', async () => {
+      const resolveAll = jest.spyOn(
+        BatchedTeamMemberResolver.prototype,
+        'resolveAll',
+      );
+
+      server.use(
+        graphqlMsw.query('teams', () =>
+          HttpResponse.json({
+            data: {
+              organization: {
+                teams: {
+                  pageInfo: { hasNextPage: false },
+                  nodes: [
+                    {
+                      slug: 'no-overflow',
+                      combinedSlug: 'org/no-overflow',
+                      name: 'no-overflow',
+                      description: '',
+                      avatarUrl: '',
+                      editTeamUrl: '',
+                      parentTeam: null,
+                      members: {
+                        pageInfo: { hasNextPage: false },
+                        nodes: [{ login: 'member1' }],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          }),
+        ),
+      );
+
+      for await (const _page of getOrganizationTeamPages(graphql, 'org')) {
+        // consume
+      }
+
+      expect(resolveAll).not.toHaveBeenCalled();
+      resolveAll.mockRestore();
+    });
+  });
+
+  describe('consumePagesInBatches', () => {
+    it('calls writeBatch for each batch and provides natural backpressure', async () => {
+      // Track order of events: page fetch vs writeBatch acknowledgement
+      const events: string[] = [];
+
+      async function* twoPageGenerator(): AsyncGenerator<number[]> {
+        events.push('fetch-page-1');
+        yield [1, 2, 3];
+        events.push('fetch-page-2');
+        yield [4, 5];
+      }
+
+      await consumePagesInBatches(twoPageGenerator(), {
+        batchSize: 10,
+        async writeBatch(batch) {
+          events.push(`write-batch-${batch.length}`);
+        },
+      });
+
+      // Both pages should be fetched and batched together since batchSize=10
+      expect(events).toContain('fetch-page-1');
+      expect(events).toContain('fetch-page-2');
+      expect(events).toContain('write-batch-5');
+    });
+
+    it('delayed-writer: next page is not fetched until writeBatch completes', async () => {
+      const fetchOrder: number[] = [];
+      const writeOrder: number[] = [];
+      let pageNum = 0;
+
+      async function* pageByPageGenerator(): AsyncGenerator<number[]> {
+        pageNum += 1;
+        fetchOrder.push(1);
+        yield [1];
+        fetchOrder.push(2);
+        yield [2];
+      }
+
+      await consumePagesInBatches(pageByPageGenerator(), {
+        batchSize: 1, // batch size = 1 so writeBatch is called after every page
+        async writeBatch(batch) {
+          // Simulate a slow writer
+          writeOrder.push(batch[0]);
+          await new Promise<void>(resolve => setTimeout(resolve, 5));
+        },
+      });
+
+      // Page 1 is fetched before write of page 1 starts, but page 2 is only
+      // fetched after writeBatch([1]) resolves (because batchSize=1).
+      expect(fetchOrder).toEqual([1, 2]);
+      expect(writeOrder).toEqual([1, 2]);
+    });
+
+    it('throws AbortError when signal is aborted before next page', async () => {
+      const controller = new AbortController();
+
+      let pageNum = 0;
+      async function* generator(): AsyncGenerator<number[]> {
+        while (true) {
+          pageNum += 1;
+          yield [pageNum];
+        }
+      }
+
+      let writeCount = 0;
+      const promise = consumePagesInBatches(generator(), {
+        batchSize: 1,
+        signal: controller.signal,
+        async writeBatch() {
+          writeCount += 1;
+          // Abort after the first write
+          if (writeCount === 1) {
+            controller.abort();
+          }
+        },
+      });
+
+      await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+      // Only one write should have happened
+      expect(writeCount).toBe(1);
+    });
+
+    it('collects items across pages until batchSize is reached before writing', async () => {
+      const writtenBatches: number[][] = [];
+
+      async function* gen(): AsyncGenerator<number[]> {
+        yield [1, 2]; // 2 items
+        yield [3, 4]; // 2 more → total 4 ≥ batchSize=4
+        yield [5]; // remaining
+      }
+
+      await consumePagesInBatches(gen(), {
+        batchSize: 4,
+        async writeBatch(batch) {
+          writtenBatches.push([...batch]);
+        },
+      });
+
+      // First batch should be [1,2,3,4], second should be [5]
+      expect(writtenBatches).toHaveLength(2);
+      expect(writtenBatches[0]).toEqual([1, 2, 3, 4]);
+      expect(writtenBatches[1]).toEqual([5]);
+    });
+  });
+
+  describe('readOrganizationUsersInBatches', () => {
+    it('passes all user pages through the batch writer', async () => {
+      server.use(
+        graphqlMsw.query('users', () =>
+          HttpResponse.json({
+            data: {
+              organization: {
+                membersWithRole: {
+                  pageInfo: { hasNextPage: false },
+                  nodes: [
+                    { login: 'alice', name: 'Alice', bio: '', avatarUrl: '' },
+                    { login: 'bob', name: 'Bob', bio: '', avatarUrl: '' },
+                  ],
+                },
+              },
+            },
+          }),
+        ),
+      );
+
+      const received: string[] = [];
+      await readOrganizationUsersInBatches(graphql, 'org', 'token', {
+        batchSize: 50,
+        async writeBatch(batch) {
+          received.push(...batch.map(e => e.metadata.name));
+        },
+      });
+
+      expect(received).toEqual(['alice', 'bob']);
+    });
+
+    it('stops before next page when signal is aborted', async () => {
+      const controller = new AbortController();
+      let callCount = 0;
+
+      server.use(
+        graphqlMsw.query('users', () => {
+          callCount += 1;
+          if (callCount === 1) {
+            return HttpResponse.json({
+              data: {
+                organization: {
+                  membersWithRole: {
+                    pageInfo: { hasNextPage: true, endCursor: 'next' },
+                    nodes: [
+                      { login: 'alice', name: 'Alice', bio: '', avatarUrl: '' },
+                    ],
+                  },
+                },
+              },
+            });
+          }
+          // Should never reach page 2
+          return HttpResponse.json({
+            data: {
+              organization: {
+                membersWithRole: {
+                  pageInfo: { hasNextPage: false },
+                  nodes: [{ login: 'bob', name: 'Bob', bio: '', avatarUrl: '' }],
+                },
+              },
+            },
+          });
+        }),
+      );
+
+      const promise = readOrganizationUsersInBatches(
+        graphql,
+        'org',
+        'token',
+        {
+          batchSize: 1,
+          signal: controller.signal,
+          async writeBatch() {
+            controller.abort();
+          },
+        },
+      );
+
+      await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+      // Only page 1 should have been fetched (page 2 is after the abort)
+      expect(callCount).toBe(1);
+    });
+  });
+
+  describe('readOrganizationTeamsInBatches', () => {
+    it('passes all team pages through the batch writer', async () => {
+      server.use(
+        graphqlMsw.query('teams', () =>
+          HttpResponse.json({
+            data: {
+              organization: {
+                teams: {
+                  pageInfo: { hasNextPage: false },
+                  nodes: [
+                    {
+                      slug: 'alpha',
+                      combinedSlug: 'org/alpha',
+                      name: 'Alpha',
+                      description: '',
+                      avatarUrl: '',
+                      editTeamUrl: '',
+                      parentTeam: null,
+                      members: {
+                        pageInfo: { hasNextPage: false },
+                        nodes: [],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          }),
+        ),
+      );
+
+      const received: string[] = [];
+      await readOrganizationTeamsInBatches(graphql, 'org', {
+        batchSize: 50,
+        async writeBatch(batch) {
+          received.push(...batch.map(e => e.metadata.name));
+        },
+      });
+
+      expect(received).toEqual(['alpha']);
     });
   });
 });

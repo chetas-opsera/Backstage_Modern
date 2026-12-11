@@ -182,26 +182,14 @@ export type Connection<T> = {
 };
 
 /**
- * Gets all the users out of a Github organization.
+ * Async generator that yields one page of transformed user entities at a time.
+ * This is the core implementation used by both {@link getOrganizationUsers}
+ * (compatibility wrapper) and direct provider consumption for bounded
+ * page-at-a-time ingestion.
  *
- * Note that the users will not have their memberships filled in.
- *
- * @param client - An octokit graphql client
- * @param org - The slug of the org to read
- * @param tokenType - The type of GitHub credential
- * @param userTransformer - Optional transformer for user entities
- * @param pageSizes - Optional page sizes configuration
- * @param excludeSuspendedUsers - Optional flag to exclude suspended users (only for GitHub Enterprise instances)
- * @param restClient - Optional Octokit REST client; when provided alongside excludeSuspendedUsers, the REST API is used instead of the GraphQL suspendedAt field
+ * Internal use only — not exported from src/lib/index.ts.
  */
-/**
- * Gets all users (members with role) from a GitHub organisation.
- *
- * Uses queryWithPaging because the membersWithRole connection is a flat list
- * of users with no nested team-member resolution — BatchedTeamMemberResolver
- * is not applicable here and must not be introduced.
- */
-export async function getOrganizationUsers(
+export async function* getOrganizationUserPages(
   client: typeof graphql,
   org: string,
   tokenType: GithubCredentialType,
@@ -210,7 +198,7 @@ export async function getOrganizationUsers(
   excludeSuspendedUsers: boolean = false,
   restClient?: Octokit,
   fetchEmailForGithubApps: boolean = false,
-): Promise<{ users: Entity[] }> {
+): AsyncGenerator<Entity[]> {
   const useRestForSuspension = excludeSuspendedUsers && !!restClient;
   const suspendedAtField =
     excludeSuspendedUsers && !useRestForSuspension ? 'suspendedAt,' : '';
@@ -238,17 +226,14 @@ export async function getOrganizationUsers(
     | undefined;
 
   if (useRestForSuspension) {
-    const isEnterprise = await isGitHubEnterprise(restClient);
+    const isEnterprise = await isGitHubEnterprise(restClient!);
     if (isEnterprise) {
       restFilter = async (user: GithubUser) =>
-        !(await isSuspended(user.login, restClient, { org }));
+        !(await isSuspended(user.login, restClient!, { org }));
     }
   }
 
-  // There is no user -> teams edge, so we leave the memberships empty for
-  // now and let the team iteration handle it instead
-
-  const users = await queryWithPaging({
+  yield* queryWithPagingIterator({
     client,
     query,
     org,
@@ -263,14 +248,137 @@ export async function getOrganizationUsers(
       ? restFilter
       : u => (excludeSuspendedUsers ? !u.suspendedAt : true),
   });
+}
 
+/**
+ * Gets all users (members with role) from a GitHub organisation.
+ *
+ * Compatibility wrapper over {@link getOrganizationUserPages}: collects all
+ * pages into a single array. Providers that need bounded page consumption
+ * should iterate {@link getOrganizationUserPages} directly instead.
+ *
+ * Uses queryWithPagingIterator because the membersWithRole connection is a
+ * flat list of users with no nested team-member resolution —
+ * BatchedTeamMemberResolver is not applicable here and must not be introduced.
+ */
+export async function getOrganizationUsers(
+  client: typeof graphql,
+  org: string,
+  tokenType: GithubCredentialType,
+  userTransformer: UserTransformer = defaultUserTransformer,
+  pageSizes: GithubPageSizes = DEFAULT_PAGE_SIZES,
+  excludeSuspendedUsers: boolean = false,
+  restClient?: Octokit,
+  fetchEmailForGithubApps: boolean = false,
+): Promise<{ users: Entity[] }> {
+  // There is no user -> teams edge, so we leave the memberships empty for
+  // now and let the team iteration handle it instead
+  const users: Entity[] = [];
+  for await (const page of getOrganizationUserPages(
+    client,
+    org,
+    tokenType,
+    userTransformer,
+    pageSizes,
+    excludeSuspendedUsers,
+    restClient,
+    fetchEmailForGithubApps,
+  )) {
+    users.push(...page);
+  }
   return { users };
+}
+
+/**
+ * The GraphQL query used by both {@link getOrganizationTeamPages} and
+ * materialisation helpers. Keeping it in one place prevents the query text
+ * from diverging between the page-iterator and the materialiser.
+ */
+const TEAMS_QUERY = `
+  query teams($org: String!, $cursor: String, $teamsPageSize: Int!, $membersPageSize: Int!) {
+    organization(login: $org) {
+      teams(first: $teamsPageSize, after: $cursor) {
+        pageInfo { hasNextPage, endCursor }
+        nodes {
+          slug
+          combinedSlug
+          name
+          description
+          avatarUrl
+          editTeamUrl
+          parentTeam { slug }
+          members(first: $membersPageSize, membership: IMMEDIATE) {
+            pageInfo { hasNextPage }
+            nodes {
+              avatarUrl,
+              bio,
+              email,
+              id,
+              login,
+              name,
+              organizationVerifiedDomainEmails(login: $org)
+             }
+          }
+        }
+      }
+    }
+  }`;
+
+/**
+ * Async generator that yields one page of transformed team entities at a time.
+ * Team-member overflow is detected and resolved within each page boundary
+ * rather than across all pages, keeping each {@link materialiseListedTeams}
+ * call scoped to the current page.
+ *
+ * This is the core implementation used by both {@link getOrganizationTeams}
+ * (compatibility wrapper) and direct provider consumption for bounded
+ * page-at-a-time ingestion.
+ *
+ * Internal use only — not exported from src/lib/index.ts.
+ */
+export async function* getOrganizationTeamPages(
+  client: typeof graphql,
+  org: string,
+  teamTransformer: TeamTransformer = defaultOrganizationTeamTransformer,
+  pageSizes: GithubPageSizes = DEFAULT_PAGE_SIZES,
+): AsyncGenerator<Entity[]> {
+  for await (const rawTeamPage of queryWithPagingIterator<
+    GithubTeamResponse,
+    GithubTeamResponse,
+    { org: string; teamsPageSize: number; membersPageSize: number }
+  >({
+    client,
+    query: TEAMS_QUERY,
+    org,
+    connection: r => r.organization?.teams,
+    transformer: async team => team,
+    variables: {
+      org,
+      teamsPageSize: pageSizes.teams,
+      membersPageSize: pageSizes.teamMembers,
+    },
+  })) {
+    // Materialise only the current page; overflow is scoped to this page.
+    const entities = await materialiseListedTeams({
+      client,
+      org,
+      query: TEAMS_QUERY,
+      pageSizes,
+      listedTeams: rawTeamPage,
+      teamTransformer,
+    });
+    yield entities;
+  }
 }
 
 /**
  * Gets all the teams out of a Github organization.
  *
  * Note that the teams will not have any relations apart from parent filled in.
+ *
+ * Compatibility wrapper over {@link getOrganizationTeamPages}: collects all
+ * pages into a single array. Providers that need bounded page consumption
+ * should iterate {@link getOrganizationTeamPages} directly instead.
  *
  * @param client - An octokit graphql client
  * @param org - The slug of the org to read
@@ -285,58 +393,15 @@ export async function getOrganizationTeams(
 ): Promise<{
   teams: Entity[];
 }> {
-  const query = `
-    query teams($org: String!, $cursor: String, $teamsPageSize: Int!, $membersPageSize: Int!) {
-      organization(login: $org) {
-        teams(first: $teamsPageSize, after: $cursor) {
-          pageInfo { hasNextPage, endCursor }
-          nodes {
-            slug
-            combinedSlug
-            name
-            description
-            avatarUrl
-            editTeamUrl
-            parentTeam { slug }
-            members(first: $membersPageSize, membership: IMMEDIATE) {
-              pageInfo { hasNextPage }
-              nodes {
-                avatarUrl,
-                bio,
-                email,
-                id,
-                login,
-                name,
-                organizationVerifiedDomainEmails(login: $org)
-               }
-            }
-          }
-        }
-      }
-    }`;
-
-  const listedTeams = await queryWithPaging({
-    client,
-    query,
-    org,
-    connection: r => r.organization?.teams,
-    transformer: async team => team,
-    variables: {
-      org,
-      teamsPageSize: pageSizes.teams,
-      membersPageSize: pageSizes.teamMembers,
-    },
-  });
-
-  const teams = await materialiseListedTeams({
+  const teams: Entity[] = [];
+  for await (const page of getOrganizationTeamPages(
     client,
     org,
-    query,
-    pageSizes,
-    listedTeams,
     teamTransformer,
-  });
-
+    pageSizes,
+  )) {
+    teams.push(...page);
+  }
   return { teams };
 }
 
@@ -879,6 +944,194 @@ export async function queryWithPaging<
   }
 
   return result;
+}
+
+/**
+ * Async-generator variant of {@link queryWithPaging} that yields one
+ * transformed page at a time instead of collecting everything into a single
+ * array. Each `yield` suspends the generator until the consumer calls `next()`
+ * again, which provides natural backpressure: a slow consumer automatically
+ * pauses GitHub fetches.
+ *
+ * Internal use only.
+ */
+async function* queryWithPagingIterator<
+  GraphqlType,
+  OutputType,
+  Variables extends {},
+  Response = QueryResponse,
+>(params: {
+  client: typeof graphql;
+  query: string;
+  org: string;
+  connection: (response: Response) => Connection<GraphqlType> | undefined;
+  transformer: (
+    item: GraphqlType,
+    ctx: TransformerContext,
+  ) => Promise<OutputType | undefined>;
+  variables: Variables;
+  filter?: (item: GraphqlType) => Promise<boolean> | boolean;
+}): AsyncGenerator<OutputType[]> {
+  const { client, query, org, connection, transformer, variables, filter } =
+    params;
+  const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+  let cursor: string | undefined = undefined;
+  for (let j = 0; j < 1000 /* just for sanity */; ++j) {
+    const response: Response = await client(query, {
+      ...variables,
+      cursor,
+    });
+
+    const conn = connection(response);
+    if (!conn) {
+      throw new Error(`Found no match for ${JSON.stringify(variables)}`);
+    }
+
+    const page: OutputType[] = [];
+    for (const node of conn.nodes) {
+      if (filter && !(await filter(node))) {
+        continue;
+      }
+      const transformedNode = await transformer(node, {
+        client,
+        query,
+        org,
+      });
+      if (transformedNode !== undefined) {
+        page.push(transformedNode);
+      }
+    }
+    yield page;
+
+    if (!conn.pageInfo.hasNextPage) {
+      break;
+    } else {
+      await sleep(1000);
+      cursor = conn.pageInfo.endCursor;
+    }
+  }
+}
+
+/**
+ * Consumes pages from an async generator in bounded batches. Items are
+ * accumulated until `batchSize` is reached, then `writeBatch` is awaited
+ * before the next page is requested from the generator. This applies
+ * backpressure: a slow writer pauses GitHub fetches.
+ *
+ * The abort signal is checked **before** each `pages.next()` call so that a
+ * writeBatch handler that sets the signal prevents the next GitHub page fetch
+ * from starting. An AbortError is thrown when the signal fires.
+ *
+ * Internal use only.
+ */
+export async function consumePagesInBatches<T>(
+  pages: AsyncGenerator<T[]>,
+  options: {
+    batchSize: number;
+    writeBatch: (batch: T[]) => Promise<void>;
+    signal?: AbortSignal;
+  },
+): Promise<void> {
+  const { batchSize, writeBatch, signal } = options;
+  let batch: T[] = [];
+
+  while (true) {
+    // Check for abort before requesting the next page so that a slow
+    // writeBatch that sets the signal does not trigger an extra GitHub fetch.
+    if (signal?.aborted) {
+      const err = new Error('Read aborted');
+      (err as any).name = 'AbortError';
+      throw err;
+    }
+
+    const result = await pages.next();
+    if (result.done) {
+      break;
+    }
+
+    batch.push(...result.value);
+    if (batch.length >= batchSize) {
+      await writeBatch(batch.splice(0, batch.length));
+    }
+  }
+
+  if (batch.length > 0) {
+    if (signal?.aborted) {
+      const err = new Error('Read aborted');
+      (err as any).name = 'AbortError';
+      throw err;
+    }
+    await writeBatch(batch);
+  }
+}
+
+/**
+ * Bounded batch reader for organization users. Passes pages from
+ * {@link getOrganizationUserPages} through {@link consumePagesInBatches}.
+ *
+ * Internal use only — not exported from src/lib/index.ts.
+ */
+export async function readOrganizationUsersInBatches(
+  client: typeof graphql,
+  org: string,
+  tokenType: GithubCredentialType,
+  options: {
+    userTransformer?: UserTransformer;
+    pageSizes?: GithubPageSizes;
+    excludeSuspendedUsers?: boolean;
+    restClient?: Octokit;
+    fetchEmailForGithubApps?: boolean;
+    batchSize: number;
+    writeBatch: (batch: Entity[]) => Promise<void>;
+    signal?: AbortSignal;
+  },
+): Promise<void> {
+  const pages = getOrganizationUserPages(
+    client,
+    org,
+    tokenType,
+    options.userTransformer,
+    options.pageSizes,
+    options.excludeSuspendedUsers,
+    options.restClient,
+    options.fetchEmailForGithubApps,
+  );
+  await consumePagesInBatches(pages, {
+    batchSize: options.batchSize,
+    writeBatch: options.writeBatch,
+    signal: options.signal,
+  });
+}
+
+/**
+ * Bounded batch reader for organization teams. Passes pages from
+ * {@link getOrganizationTeamPages} through {@link consumePagesInBatches}.
+ *
+ * Internal use only — not exported from src/lib/index.ts.
+ */
+export async function readOrganizationTeamsInBatches(
+  client: typeof graphql,
+  org: string,
+  options: {
+    teamTransformer?: TeamTransformer;
+    pageSizes?: GithubPageSizes;
+    batchSize: number;
+    writeBatch: (batch: Entity[]) => Promise<void>;
+    signal?: AbortSignal;
+  },
+): Promise<void> {
+  const pages = getOrganizationTeamPages(
+    client,
+    org,
+    options.teamTransformer,
+    options.pageSizes,
+  );
+  await consumePagesInBatches(pages, {
+    batchSize: options.batchSize,
+    writeBatch: options.writeBatch,
+    signal: options.signal,
+  });
 }
 
 export type DeferredEntitiesBuilder = (

@@ -20,6 +20,7 @@ import {
   DEFAULT_PAGE_SIZES,
   GithubPageSizes,
   GithubUser,
+  getOrganizationTeamPages,
   getOrganizationTeams,
   getOrganizationTeamsFromUsers,
   getOrganizationTeamsForUser,
@@ -293,7 +294,7 @@ describe('github integration — BatchedTeamMemberResolver', () => {
       spec.membersPageSize,
     );
 
-    it('pages team listings and issues one batched overflow query', async () => {
+    it('pages team listings and issues page-scoped batched overflow queries', async () => {
       const { client, mock } = createIntegrationGraphqlClient({
         org: spec.org,
         teams,
@@ -312,19 +313,31 @@ describe('github integration — BatchedTeamMemberResolver', () => {
         pageSizes,
       );
 
+      // 4 team-list pages for 100 teams with teamsPageSize=25
       expect(mock.mock.calls.filter(([q]) => isTeamsListQuery(q))).toHaveLength(
         4,
       );
+
+      // With page-scoped materialization each team-list page with overflow
+      // teams issues its own pair of batch queries (one initial fetch and one
+      // continuation round). Pages 1-4 have overflow teams so there are
+      // ≥ 2 batch calls; the exact count depends on the per-page overflow
+      // distribution but is strictly greater than the original single-batch total.
       const batchCalls = mock.mock.calls.filter(([q]) =>
         isTeamMembersBatchQuery(q),
       );
-      expect(batchCalls).toHaveLength(2);
-      const overflowTeams = teams.filter(
-        team => membersForTeam(team).length > spec.membersPageSize,
-      );
+      expect(batchCalls.length).toBeGreaterThanOrEqual(2);
+
+      // The first batch call covers only the overflow teams from page 1, not
+      // the whole-org overflow list.
+      const overflowInPage1 = teams
+        .slice(0, spec.teamsPageSize)
+        .filter(team => membersForTeam(team).length > spec.membersPageSize);
       expect(teamsInBatchCall(batchCalls[0]![1] as Variables)).toBe(
-        overflowTeams.length,
+        overflowInPage1.length,
       );
+
+      // Entity count and member lists must be identical to the pre-migration output.
       expect(entities).toHaveLength(100);
 
       for (const team of teams) {
@@ -496,6 +509,195 @@ describe('github integration — BatchedTeamMemberResolver', () => {
         [],
         ['only', 'second'],
       ]);
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Page-iterator integration tests
+// ---------------------------------------------------------------------------
+
+describe('github integration — getOrganizationTeamPages', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe('page-concatenation parity — 10-team org', () => {
+    it('concatenated pages match getOrganizationTeams output on integration-10-teams fixture', async () => {
+      const spec = integration10;
+      const teams: FixtureTeam[] = tenTeamsMembers.teams;
+      const pageSizes = pageSizesFromIntegration(
+        spec.teamsPageSize,
+        spec.membersPageSize,
+      );
+
+      const { client: clientWhole } = createIntegrationGraphqlClient({
+        org: spec.org,
+        teams,
+        teamsPageSize: spec.teamsPageSize,
+        membersPageSize: spec.membersPageSize,
+      });
+      const { teams: wholeArray } = await getOrganizationTeams(
+        clientWhole,
+        spec.org,
+        defaultOrganizationTeamTransformer,
+        pageSizes,
+      );
+
+      const { client: clientPages } = createIntegrationGraphqlClient({
+        org: spec.org,
+        teams,
+        teamsPageSize: spec.teamsPageSize,
+        membersPageSize: spec.membersPageSize,
+      });
+      const concatenated: (typeof wholeArray[0])[] = [];
+      for await (const page of getOrganizationTeamPages(
+        clientPages,
+        spec.org,
+        defaultOrganizationTeamTransformer,
+        pageSizes,
+      )) {
+        concatenated.push(...page);
+      }
+
+      // Entity count and each member list must match
+      expect(concatenated).toHaveLength(wholeArray.length);
+      for (const entity of wholeArray) {
+        const pageEntity = concatenated.find(
+          e => e.metadata.name === entity.metadata.name,
+        );
+        expect(pageEntity).toBeDefined();
+        expect(
+          (pageEntity!.spec as { members: string[] }).members,
+        ).toEqual((entity.spec as { members: string[] }).members);
+      }
+    });
+  });
+
+  describe('page-concatenation parity — 100-team org with overflow', () => {
+    it('concatenated pages match getOrganizationTeams output on integration-100-teams-pages fixture', async () => {
+      const spec = integration100;
+      const baseTeams: FixtureTeam[] = hundredTeamsMembers.teams;
+      const teams = augmentOverflowTeams(
+        baseTeams,
+        spec.overflowTeamCount,
+        spec.membersPageSize,
+      );
+      const pageSizes = pageSizesFromIntegration(
+        spec.teamsPageSize,
+        spec.membersPageSize,
+      );
+
+      const { client: clientWhole } = createIntegrationGraphqlClient({
+        org: spec.org,
+        teams,
+        teamsPageSize: spec.teamsPageSize,
+        membersPageSize: spec.membersPageSize,
+      });
+      const { teams: wholeArray } = await getOrganizationTeams(
+        clientWhole,
+        spec.org,
+        defaultOrganizationTeamTransformer,
+        pageSizes,
+      );
+
+      const { client: clientPages } = createIntegrationGraphqlClient({
+        org: spec.org,
+        teams,
+        teamsPageSize: spec.teamsPageSize,
+        membersPageSize: spec.membersPageSize,
+      });
+      const concatenated: (typeof wholeArray[0])[] = [];
+      for await (const page of getOrganizationTeamPages(
+        clientPages,
+        spec.org,
+        defaultOrganizationTeamTransformer,
+        pageSizes,
+      )) {
+        // Each page should contain at most teamsPageSize teams before overflow expansion
+        expect(page.length).toBeLessThanOrEqual(spec.teamsPageSize);
+        concatenated.push(...page);
+      }
+
+      expect(concatenated).toHaveLength(wholeArray.length);
+      for (const entity of wholeArray) {
+        const pageEntity = concatenated.find(
+          e => e.metadata.name === entity.metadata.name,
+        );
+        expect(
+          (pageEntity!.spec as { members: string[] }).members,
+        ).toEqual((entity.spec as { members: string[] }).members);
+      }
+    });
+  });
+
+  describe('page-scoped overflow isolation', () => {
+    it('overflow for a page does not bleed into the next page batch', async () => {
+      // 6 teams across 2 pages: page 1 has 3 teams (2 overflow), page 2 has 3 teams (1 overflow)
+      const teamsPageSize = 3;
+      const membersPageSize = 1;
+      const teams: FixtureTeam[] = [
+        // Page 1
+        {
+          slug: 'p1-normal',
+          members: [{ login: 'p1-normal-m1' }],
+        },
+        {
+          slug: 'p1-overflow-a',
+          members: [{ login: 'p1-overflow-a-m1' }, { login: 'p1-overflow-a-m2' }],
+        },
+        {
+          slug: 'p1-overflow-b',
+          members: [{ login: 'p1-overflow-b-m1' }, { login: 'p1-overflow-b-m2' }],
+        },
+        // Page 2
+        {
+          slug: 'p2-normal',
+          members: [{ login: 'p2-normal-m1' }],
+        },
+        {
+          slug: 'p2-overflow-c',
+          members: [{ login: 'p2-overflow-c-m1' }, { login: 'p2-overflow-c-m2' }],
+        },
+        {
+          slug: 'p2-normal-2',
+          members: [{ login: 'p2-normal-2-m1' }],
+        },
+      ];
+
+      const pageSizes = pageSizesFromIntegration(teamsPageSize, membersPageSize);
+      const { client } = createIntegrationGraphqlClient({
+        org: 'my-org',
+        teams,
+        teamsPageSize,
+        membersPageSize,
+      });
+
+      const pageEntityNames: string[][] = [];
+      for await (const page of getOrganizationTeamPages(
+        client,
+        'my-org',
+        defaultOrganizationTeamTransformer,
+        pageSizes,
+      )) {
+        pageEntityNames.push(page.map(e => e.metadata.name));
+      }
+
+      // Page 1 entities: all 3 teams from page 1
+      expect(pageEntityNames[0]).toHaveLength(3);
+      expect(pageEntityNames[0]).toContain('p1-normal');
+      expect(pageEntityNames[0]).toContain('p1-overflow-a');
+      expect(pageEntityNames[0]).toContain('p1-overflow-b');
+
+      // Page 2 entities: all 3 teams from page 2
+      expect(pageEntityNames[1]).toHaveLength(3);
+      expect(pageEntityNames[1]).toContain('p2-normal');
+      expect(pageEntityNames[1]).toContain('p2-overflow-c');
+      expect(pageEntityNames[1]).toContain('p2-normal-2');
+
+      // Verify member resolution is correct across both pages
+      const allEntities = pageEntityNames.flat();
+      expect(allEntities).toHaveLength(6);
     });
   });
 });

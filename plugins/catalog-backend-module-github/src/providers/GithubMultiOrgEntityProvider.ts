@@ -72,6 +72,10 @@ import {
   DEFAULT_PAGE_SIZES,
 } from '../lib';
 import {
+  getOrganizationTeamPages,
+  getOrganizationUserPages,
+} from '../lib/github';
+import {
   ANNOTATION_GITHUB_TEAM_SLUG,
   ANNOTATION_GITHUB_USER_LOGIN,
 } from '../lib/annotation';
@@ -413,7 +417,10 @@ export class GithubMultiOrgEntityProvider implements EntityProvider {
 
       const pageSizes = this.getPageSizes();
 
-      const { users } = await getOrganizationUsers(
+      // Iterate user pages and discard each raw page after transformation,
+      // retaining only the final transformed entities for cross-org merging.
+      const users: Entity[] = [];
+      for await (const page of getOrganizationUserPages(
         client,
         org,
         tokenType,
@@ -422,14 +429,21 @@ export class GithubMultiOrgEntityProvider implements EntityProvider {
         this.options.excludeSuspendedUsers,
         this.useRestSuspendedCheck ? this.getRestClient(org) : undefined,
         this.options.fetchEmailForGithubApps,
-      );
+      )) {
+        users.push(...page);
+      }
 
-      const { teams } = await getOrganizationTeams(
+      // Iterate team pages (each page materialised independently) and discard
+      // each raw page after transformation.
+      const teams: Entity[] = [];
+      for await (const page of getOrganizationTeamPages(
         client,
         org,
         this.defaultMultiOrgTeamTransformer.bind(this),
         pageSizes,
-      );
+      )) {
+        teams.push(...page);
+      }
 
       // Grab current users from `allUsersMap` if they already exist in our
       // pending users so we can append to their group membership relations

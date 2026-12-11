@@ -58,9 +58,11 @@ import {
   DEFAULT_PAGE_SIZES,
   DeferredEntitiesBuilder,
   getOrganizationTeam,
+  getOrganizationTeamPages,
   getOrganizationTeams,
   getOrganizationTeamsForUser,
   getOrganizationTeamsFromUsers,
+  getOrganizationUserPages,
   getOrganizationUsers,
   GithubPageSizes,
   GithubTeam,
@@ -336,7 +338,10 @@ export class GithubOrgEntityProvider implements EntityProvider {
     const { org } = parseGithubOrgUrl(this.options.orgUrl);
     const pageSizes = this.getPageSizes();
 
-    const { users } = await getOrganizationUsers(
+    // Iterate user pages and discard each raw page after transformation,
+    // retaining only the final transformed entities for hierarchy/mutation.
+    const users: Entity[] = [];
+    for await (const page of getOrganizationUserPages(
       client,
       org,
       tokenType,
@@ -345,13 +350,21 @@ export class GithubOrgEntityProvider implements EntityProvider {
       this.options.excludeSuspendedUsers,
       this.useRestSuspendedCheck ? this.getRestClient() : undefined,
       this.options.fetchEmailForGithubApps,
-    );
-    const { teams } = await getOrganizationTeams(
+    )) {
+      users.push(...page);
+    }
+
+    // Iterate team pages (each page materialised independently) and discard
+    // each raw page after transformation.
+    const teams: Entity[] = [];
+    for await (const page of getOrganizationTeamPages(
       client,
       org,
       this.options.teamTransformer,
       pageSizes,
-    );
+    )) {
+      teams.push(...page);
+    }
 
     if (areGroupEntities(teams)) {
       buildOrgHierarchy(teams);
