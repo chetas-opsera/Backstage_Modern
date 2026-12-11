@@ -18,6 +18,7 @@ import { mockServices } from '@backstage/backend-test-utils';
 import { graphql } from '@octokit/graphql';
 import { BatchedTeamMemberResolver } from './BatchedTeamMemberResolver';
 import { DEFAULT_PAGE_SIZES, GithubUser } from './github';
+import { TeamMembershipDiagnostics } from './githubDiagnostics';
 import tenTeams from './__fixtures__/batched-team-members-10-teams.json';
 import overflowTeams from './__fixtures__/batched-team-members-100-teams-overflow.json';
 import boundaryTeams from './__fixtures__/batched-team-members-500k-boundary.json';
@@ -443,5 +444,123 @@ describe('BatchedTeamMemberResolver', () => {
 
     expect(mock).toHaveBeenCalled();
     expect(otherClient).not.toHaveBeenCalled();
+  });
+
+  describe('TeamMembershipDiagnostics contract', () => {
+    it('accepts a plain warn-only object satisfying TeamMembershipDiagnostics', async () => {
+      const narrowDiagnostics: TeamMembershipDiagnostics = { warn: jest.fn() };
+      const { client } = mockClient(tenTeams.teams);
+
+      const resolver = new BatchedTeamMemberResolver({
+        client,
+        org: 'my-org',
+        logger: narrowDiagnostics,
+        pageSizes: { ...DEFAULT_PAGE_SIZES, teamMembers: 5 },
+      });
+
+      const result = await resolver.resolveAll(slugsOf(tenTeams.teams));
+      // All teams resolved correctly with warn-only contract
+      expect(result.size).toBe(10);
+      expect(narrowDiagnostics.warn).not.toHaveBeenCalled();
+    });
+
+    it('emits exact warning text and metadata for a missing team', async () => {
+      const warn = jest.fn();
+      const narrowDiagnostics: TeamMembershipDiagnostics = { warn };
+
+      const client = (async () => ({
+        organization: { t0: null },
+      })) as unknown as typeof graphql;
+
+      const resolver = new BatchedTeamMemberResolver({
+        client,
+        org: 'my-org',
+        logger: narrowDiagnostics,
+      });
+
+      await resolver.resolveAll(['missing-team']);
+
+      expect(warn).toHaveBeenCalledWith('Found no team missing-team in my-org');
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('emits exact warning text, metadata, and call order for partial SAML errors', async () => {
+      const warn = jest.fn();
+      const narrowDiagnostics: TeamMembershipDiagnostics = { warn };
+
+      const client = jest.fn(async () => ({
+        organization: { t0: null },
+        errors: [
+          {
+            message: 'Resource protected by organization SAML enforcement',
+            type: 'FORBIDDEN',
+            path: ['organization', 't0', 'members'],
+          },
+        ],
+      })) as unknown as typeof graphql;
+
+      const resolver = new BatchedTeamMemberResolver({
+        client,
+        org: 'my-org',
+        logger: narrowDiagnostics,
+      });
+
+      const result = await resolver.resolveAll(['saml-team']);
+
+      // Warning emitted before returning empty result (log-then-continue order)
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        'Could not read members of team saml-team in my-org: Resource protected by organization SAML enforcement',
+        {
+          slug: 'saml-team',
+          message: 'Resource protected by organization SAML enforcement',
+          type: 'FORBIDDEN',
+          organization: 'my-org',
+        },
+      );
+      // Team returns empty members after SAML error
+      expect(result.get('saml-team')).toEqual([]);
+    });
+
+    it('emits exact warning text and metadata for unmapped GraphQL errors', async () => {
+      const warn = jest.fn();
+      const narrowDiagnostics: TeamMembershipDiagnostics = { warn };
+
+      const { client: innerClient } = mockClient([
+        { slug: 'a', members: [{ login: 'u' }] },
+      ]);
+      const client = jest.fn(async (q: string, v: any) => {
+        const base = await innerClient(q, v);
+        return {
+          ...base,
+          errors: [
+            {
+              message: 'Some unrelated GraphQL error',
+              type: 'INTERNAL',
+              path: ['unrelated', 'path'],
+            },
+          ],
+        };
+      }) as unknown as typeof graphql;
+
+      const resolver = new BatchedTeamMemberResolver({
+        client,
+        org: 'my-org',
+        logger: narrowDiagnostics,
+      });
+
+      await resolver.resolveAll(['a']);
+
+      expect(warn).toHaveBeenCalledWith(
+        'GraphQL error while reading teams of my-org: Some unrelated GraphQL error',
+        {
+          message: 'Some unrelated GraphQL error',
+          type: 'INTERNAL',
+          path: ['unrelated', 'path'],
+          organization: 'my-org',
+          teamCount: 1,
+        },
+      );
+    });
   });
 });

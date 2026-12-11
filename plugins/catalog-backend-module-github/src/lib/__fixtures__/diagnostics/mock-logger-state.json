@@ -1,0 +1,16 @@
+{
+  "description": "Expected logger state snapshots for diagnostics parity tests.",
+  "rateLimit": {
+    "warn_quota_exhausted": "Request quota exhausted for request GET /graphql",
+    "warn_retry": "Retrying after 60 seconds for the 0 time due to Rate Limit!",
+    "warn_secondary_quota_exhausted": "Secondary Rate Limit Exhausted for request GET /graphql",
+    "warn_secondary_retry": "Retrying after 60 seconds for the 0 time due to Secondary Rate Limit!"
+  },
+  "batchedTeamMembership": {
+    "warn_missing_team": "Found no team {slug} in {org}",
+    "warn_partial_error": "Could not read members of team {slug} in {org}: {message}",
+    "warn_partial_error_meta_keys": ["slug", "message", "type", "organization"],
+    "warn_unmapped_graphql_error": "GraphQL error while reading teams of {org}: {message}",
+    "warn_unmapped_graphql_error_meta_keys": ["message", "type", "path", "organization", "teamCount"]
+  }
+}

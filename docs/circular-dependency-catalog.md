@@ -68,6 +68,26 @@ Cycles #68–#69, #88–#89, and #92 retain strategy **interface package** with 
 - **Resolution:** `@backstage/plugin-frontend-node` marker types in `Opaque*RouteRef` / `OpaqueApiRef`; `@internal/frontend` deep imports from `frontend-plugin-api`; `resolvedExtensionInputs.ts` leaf module; `@backstage/cli-node` subpath exports for CLI inversion.
 - **Remaining:** ~148 madge cycles (translation barrels, `frontend-app-api` / adapter packages still on `@internal/frontend` barrel, plugin same-package cycles, `dist-types` echoes). **WO-028** (blocking CI) not applied — gate stays warning-only until zero or near-zero.
 
+### WO-028 applied (2026-12-11)
+
+**GitHub helper fan-in reduction — diagnostics contracts**
+
+- **Status:** Applied — `githubDiagnostics.ts` leaf module created with separate query/ingestion and team-membership contracts; `github.ts` and `BatchedTeamMemberResolver.ts` narrowed from `LoggerService` (fan-in 13) to purpose-specific interfaces.
+- **Helper fan-in baseline:** `error` helper fan-in 13, `warn` helper fan-in 13 (reported pre-WO-028).
+- **Post-WO-028 fan-in:** No module-wide generic `error` or `warn` helper in `github.ts`; `BatchedTeamMemberResolver.ts` accepts `TeamMembershipDiagnostics` (warn-only).
+- **New cycles introduced:** None — `githubDiagnostics.ts` is a leaf module that imports only from `@backstage/types` (no imports from other plugin source files).
+- **Diagnostic parity:** All existing warning text, error messages, logger child metadata, and log-then-throw ordering preserved; characterization tests added to `github.test.ts` and `BatchedTeamMemberResolver.test.ts`.
+- **API compatibility:** `BatchedTeamMemberResolver` and `BatchedTeamMemberResolverOptions` are not in the public API report; `createRestClient` and `createGraphqlClient` are internal helpers (not in `report.api.md`). Changing `logger` from `LoggerService` to the narrower interface widens accepted callers (structural typing: `LoggerService` satisfies both `GithubIngestionDiagnostics` and `TeamMembershipDiagnostics`). No compatibility facade required because existing callers passing a full `LoggerService` continue to compile.
+- **Caller dispositions:**
+
+  | Caller | Was | Now | Notes |
+  |---|---|---|---|
+  | `github.ts` → `createGraphqlClient` | `LoggerService` | `GithubIngestionDiagnostics` | rate-limit warnings only |
+  | `github.ts` → `octokitThrottlingOptions` | `LoggerService` | `GithubIngestionDiagnostics` | rate-limit warnings only |
+  | `github.ts` → `createRestClient` | `LoggerService` | `GithubIngestionDiagnostics` | rate-limit warnings only |
+  | `github.ts` → `BatchedTeamMemberResolver` | `silentLogger: LoggerService` | `silentDiagnostics: TeamMembershipDiagnostics` | team-overflow silent path |
+  | `BatchedTeamMemberResolver.ts` constructor | `LoggerService` | `TeamMembershipDiagnostics` | warn-only contract |
+
 ## Summary by resolution strategy
 
 | Strategy             | Count |

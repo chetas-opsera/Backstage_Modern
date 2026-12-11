@@ -2004,4 +2004,124 @@ describe('github', () => {
       await getOrganizationTeams(graphql as any, org);
     });
   });
+
+  describe('diagnostics contracts', () => {
+    describe('createGraphqlClient rate-limit diagnostics', () => {
+      const headers = {};
+      const baseUrl = 'https://api.github.com';
+      const rateLimitData = { method: 'POST', url: '/graphql' };
+
+      let pluginSpy: jest.SpyInstance;
+      let mockedOctokit: jest.Mock;
+      let graphqlDefaults: jest.Mock;
+
+      beforeEach(() => {
+        graphqlDefaults = jest.fn().mockReturnValue(jest.fn());
+        mockedOctokit = jest
+          .fn()
+          .mockImplementation(() => ({ graphql: { defaults: graphqlDefaults } }));
+        pluginSpy = jest
+          .spyOn(Octokit, 'plugin')
+          .mockReturnValue(mockedOctokit as any);
+      });
+
+      afterEach(() => {
+        pluginSpy.mockRestore();
+      });
+
+      it('emits exact warning text on primary rate limit', () => {
+        const warn = jest.fn();
+        createGraphqlClient({ headers, baseUrl, logger: { warn } });
+        const { onRateLimit } = mockedOctokit.mock.calls[0][0].throttle;
+
+        onRateLimit(60, rateLimitData, undefined, 0);
+
+        expect(warn).toHaveBeenCalledWith(
+          `Request quota exhausted for request ${rateLimitData.method} ${rateLimitData.url}`,
+        );
+        expect(warn).toHaveBeenCalledWith(
+          `Retrying after 60 seconds for the 0 time due to Rate Limit!`,
+        );
+        expect(warn).toHaveBeenCalledTimes(2);
+      });
+
+      it('emits exact warning text on secondary rate limit', () => {
+        const warn = jest.fn();
+        createGraphqlClient({ headers, baseUrl, logger: { warn } });
+        const { onSecondaryRateLimit } = mockedOctokit.mock.calls[0][0].throttle;
+
+        onSecondaryRateLimit(60, rateLimitData, undefined, 0);
+
+        expect(warn).toHaveBeenCalledWith(
+          `Secondary Rate Limit Exhausted for request ${rateLimitData.method} ${rateLimitData.url}`,
+        );
+        expect(warn).toHaveBeenCalledWith(
+          `Retrying after 60 seconds for the 0 time due to Secondary Rate Limit!`,
+        );
+        expect(warn).toHaveBeenCalledTimes(2);
+      });
+
+      it('accepts a plain warn-only object (GithubIngestionDiagnostics contract)', () => {
+        const narrowLogger = { warn: jest.fn() };
+        // Should compile and run without requiring full LoggerService
+        expect(() =>
+          createGraphqlClient({ headers, baseUrl, logger: narrowLogger }),
+        ).not.toThrow();
+        expect(mockedOctokit).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe('BatchedTeamMemberResolver warn-only contract', () => {
+      it('accepts a plain warn-only object instead of full LoggerService', async () => {
+        const warn = jest.fn();
+        const teamMembershipDiagnostics = { warn };
+
+        const resolver = new BatchedTeamMemberResolver({
+          client: (async () => ({ organization: { t0: null } })) as any,
+          org: 'test-org',
+          logger: teamMembershipDiagnostics,
+        });
+
+        // Should emit the exact warning text for a missing team
+        await resolver.resolveAll(['gone-team']);
+
+        expect(warn).toHaveBeenCalledWith('Found no team gone-team in test-org');
+        expect(warn).toHaveBeenCalledTimes(1);
+      });
+
+      it('preserves exact warn call order and metadata for partial errors', async () => {
+        const warn = jest.fn();
+        const teamMembershipDiagnostics = { warn };
+
+        const client = jest.fn(async () => ({
+          organization: { t0: null },
+          errors: [
+            {
+              message: 'Resource protected by organization SAML enforcement',
+              type: 'FORBIDDEN',
+              path: ['organization', 't0', 'members'],
+            },
+          ],
+        }));
+
+        const resolver = new BatchedTeamMemberResolver({
+          client: client as any,
+          org: 'test-org',
+          logger: teamMembershipDiagnostics,
+        });
+
+        await resolver.resolveAll(['saml-team']);
+
+        expect(warn).toHaveBeenCalledWith(
+          'Could not read members of team saml-team in test-org: Resource protected by organization SAML enforcement',
+          {
+            slug: 'saml-team',
+            message: 'Resource protected by organization SAML enforcement',
+            type: 'FORBIDDEN',
+            organization: 'test-org',
+          },
+        );
+      });
+    });
+  });
 });

@@ -1,0 +1,29 @@
+{
+  "description": "Fixture for a GraphQL response where a team query returns a partial error (FORBIDDEN).",
+  "request": {
+    "operationName": "teams",
+    "variables": {
+      "org": "test-org",
+      "teamsPageSize": 25,
+      "membersPageSize": 50
+    }
+  },
+  "response": {
+    "data": {
+      "organization": {
+        "teams": {
+          "pageInfo": { "hasNextPage": false, "endCursor": null },
+          "nodes": []
+        }
+      }
+    },
+    "errors": [
+      {
+        "message": "Resource protected by organization SAML enforcement. To access this resource, you must use a SAML-authenticated personal access token.",
+        "type": "FORBIDDEN",
+        "path": ["organization", "teams", "nodes", 0, "members"],
+        "locations": [{ "line": 10, "column": 15 }]
+      }
+    ]
+  }
+}

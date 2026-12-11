@@ -34,10 +34,14 @@ import { BatchedTeamMemberResolver } from './BatchedTeamMemberResolver';
 
 import { DeferredEntity } from '@backstage/plugin-catalog-node';
 import { Octokit } from '@octokit/core';
-import { CacheService, LoggerService } from '@backstage/backend-plugin-api';
+import { CacheService } from '@backstage/backend-plugin-api';
 import { throttling, ThrottlingOptions } from '@octokit/plugin-throttling';
 import { retry } from '@octokit/plugin-retry';
 import { JsonValue } from '@backstage/types';
+import {
+  GithubIngestionDiagnostics,
+  TeamMembershipDiagnostics,
+} from './githubDiagnostics';
 
 /**
  * Configuration for GitHub GraphQL API page sizes.
@@ -340,14 +344,8 @@ export async function getOrganizationTeams(
   return { teams };
 }
 
-const silentLogger: LoggerService = {
-  error() {},
+const silentDiagnostics: TeamMembershipDiagnostics = {
   warn() {},
-  info() {},
-  debug() {},
-  child() {
-    return silentLogger;
-  },
 };
 
 /**
@@ -374,7 +372,7 @@ async function materialiseListedTeams(options: {
       : await new BatchedTeamMemberResolver({
           client,
           org,
-          logger: silentLogger,
+          logger: silentDiagnostics,
           pageSizes,
         }).resolveAll(overflowSlugs);
 
@@ -927,7 +925,7 @@ export const createGraphqlClient = (args: {
       }
     | undefined;
   baseUrl: string;
-  logger: LoggerService;
+  logger: GithubIngestionDiagnostics;
 }): typeof graphql => {
   const { headers, baseUrl, logger } = args;
   const ThrottledOctokit = Octokit.plugin(throttling, retry);
@@ -972,7 +970,9 @@ export const createGraphqlClient = (args: {
   return client;
 };
 
-function octokitThrottlingOptions(logger: LoggerService): ThrottlingOptions {
+function octokitThrottlingOptions(
+  logger: GithubIngestionDiagnostics,
+): ThrottlingOptions {
   return {
     onRateLimit: (retryAfter, rateLimitData, _, retryCount) => {
       logger.warn(
@@ -1015,7 +1015,7 @@ export function createRestClient(options: {
   baseUrl: string | undefined;
   orgUrl: string;
   credentialsProvider: GithubCredentialsProvider;
-  logger: LoggerService;
+  logger: GithubIngestionDiagnostics;
   cache?: CacheService;
 }): Octokit & { auth: () => Promise<GithubCredentials> } {
   const getCredentials = () =>

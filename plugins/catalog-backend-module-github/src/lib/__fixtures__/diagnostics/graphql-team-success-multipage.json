@@ -1,0 +1,37 @@
+{
+  "description": "Fixture for a successful two-page team member response used to verify diagnostic parity.",
+  "pages": [
+    {
+      "data": {
+        "organization": {
+          "team": {
+            "slug": "test-team",
+            "members": {
+              "pageInfo": { "hasNextPage": true, "endCursor": "cursor-1" },
+              "nodes": [
+                { "login": "user-a" },
+                { "login": "user-b" }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "data": {
+        "organization": {
+          "team": {
+            "slug": "test-team",
+            "members": {
+              "pageInfo": { "hasNextPage": false, "endCursor": null },
+              "nodes": [
+                { "login": "user-c" }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "expectedMembers": ["user-a", "user-b", "user-c"]
+}

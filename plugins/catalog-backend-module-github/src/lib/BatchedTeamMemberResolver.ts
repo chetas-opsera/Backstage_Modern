@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import { LoggerService } from '@backstage/backend-plugin-api';
 import { graphql } from '@octokit/graphql';
 import { chunk } from 'lodash';
 import {
@@ -23,6 +22,7 @@ import {
   GithubPageSizes,
   GithubUser,
 } from './github';
+import { TeamMembershipDiagnostics } from './githubDiagnostics';
 
 /**
  * GitHub rejects queries that could return more than 500,000 nodes. This
@@ -41,7 +41,11 @@ const MAX_ROUNDS = 1000;
 export type BatchedTeamMemberResolverOptions = {
   client: typeof graphql;
   org: string;
-  logger: LoggerService;
+  /**
+   * Warn-only diagnostics contract for the team-membership batching path.
+   * Accepts any object with a `warn` method, including a full LoggerService.
+   */
+  logger: TeamMembershipDiagnostics;
   /**
    * Only `teamMembers` is used. Defaults to the same page sizes as the rest of
    * the GitHub module.
@@ -80,7 +84,7 @@ type BatchResponse = {
 export class BatchedTeamMemberResolver {
   readonly #client: typeof graphql;
   readonly #org: string;
-  readonly #logger: LoggerService;
+  readonly #logger: TeamMembershipDiagnostics;
   readonly #pageSizes: GithubPageSizes;
   readonly #maxNodesPerQuery: number;
 
@@ -141,11 +145,6 @@ export class BatchedTeamMemberResolver {
     const teamsPerQuery = Math.max(
       1,
       Math.floor(this.#maxNodesPerQuery / this.#pageSizes.teamMembers),
-    );
-    this.#logger.debug(
-      `Splitting ${teams.length} teams of ${
-        this.#org
-      } into queries of at most ${teamsPerQuery} teams`,
     );
     return chunk(teams, teamsPerQuery);
   }
