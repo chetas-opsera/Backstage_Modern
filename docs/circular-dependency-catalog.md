@@ -68,6 +68,40 @@ Cycles #68–#69, #88–#89, and #92 retain strategy **interface package** with 
 - **Resolution:** `@backstage/plugin-frontend-node` marker types in `Opaque*RouteRef` / `OpaqueApiRef`; `@internal/frontend` deep imports from `frontend-plugin-api`; `resolvedExtensionInputs.ts` leaf module; `@backstage/cli-node` subpath exports for CLI inversion.
 - **Remaining:** ~148 madge cycles (translation barrels, `frontend-app-api` / adapter packages still on `@internal/frontend` barrel, plugin same-package cycles, `dist-types` echoes). **WO-028** (blocking CI) not applied — gate stays warning-only until zero or near-zero.
 
+### WO-029 applied (2026-12-11) — Narrow generic filter helper into combobox and entity-list contracts
+
+**Goal:** Reduce the recorded fan-in of the generic filter helper surface (baseline 35 callers) by introducing domain-specific contract modules for each consumer domain. No cycles introduced.
+
+#### Caller migration
+
+| Caller file | Former dependency | Migrated to |
+| --- | --- | --- |
+| `packages/ui/src/components/Combobox/Combobox.tsx` | `filterOptionSections` from `../../utils/selectableCollection` | `filterComboboxOptionSections` from `./comboboxFilterContract` |
+| `plugins/catalog-react/src/hooks/useEntityListProvider.tsx` | `reduceEntityFilters` from `../utils/filters` | `deriveEntityListPredicate` from `../components/EntityListProvider/entityListFilterContract` |
+
+#### New contract modules
+
+| Module | Package | Exports | Role |
+| --- | --- | --- | --- |
+| `packages/ui/src/components/Combobox/comboboxFilterContract.ts` | `@backstage/ui` | `ComboboxFilterOption`, `ComboboxFilterSection`, `ComboboxOptionFilter`, `filterComboboxOptionSections` | Combobox-domain client-side option filtering; no entity or catalog imports |
+| `plugins/catalog-react/src/components/EntityListProvider/entityListFilterContract.ts` | `@backstage/plugin-catalog-react` | `EntityListPredicate`, `deriveEntityListPredicate` | Entity-list frontend predicate derivation; no combobox or UI imports |
+
+#### Compatibility facades
+
+- `filterOptionSections` in `packages/ui/src/utils/selectableCollection.ts` **remains** as a shared internal utility. It is no longer the direct dependency of Combobox — `filterComboboxOptionSections` is the combobox-domain entry point. No callers were removed without replacement.
+- `reduceEntityFilters` in `plugins/catalog-react/src/utils/filters.ts` **remains** for other potential callers. The `EntityListProvider` now uses `deriveEntityListPredicate` which provides the same behavior through the domain contract.
+
+#### Fan-in measurement
+
+- Combobox domain: `filterOptionSections` fan-in reduced by 1 (Combobox.tsx migrated to `filterComboboxOptionSections`).
+- Entity-list domain: `reduceEntityFilters` fan-in reduced by 1 (`useEntityListProvider.tsx` migrated to `deriveEntityListPredicate`).
+- No new madge cycles introduced. Both new contract modules are leaf modules with type-only cross-package imports where applicable.
+
+#### Characterization fixtures
+
+- `packages/ui/src/components/Combobox/__fixtures__/filterOptions.ts` — flat, sectioned, and description-bearing option fixtures
+- `plugins/catalog-react/src/components/EntityListProvider/__fixtures__/filterEntities.ts` — component entity fixtures covering multiple tags, namespaces, and owners
+
 ## Summary by resolution strategy
 
 | Strategy             | Count |

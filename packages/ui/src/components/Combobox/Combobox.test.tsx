@@ -27,6 +27,14 @@ import {
   ComboboxItemText,
 } from './ComboboxItem';
 import { useAsyncList } from '../../hooks/useAsyncList';
+import {
+  filterComboboxOptionSections,
+} from './comboboxFilterContract';
+import {
+  flatOptions,
+  sectionedOptions,
+  optionsWithDescriptions,
+} from './__fixtures__/filterOptions';
 
 type Owner = {
   id: string;
@@ -1536,3 +1544,98 @@ describe('Combobox', () => {
 function LocationStatus() {
   return <span role="status">{useLocation().pathname}</span>;
 }
+
+// ---------------------------------------------------------------------------
+// Characterization tests for filterComboboxOptionSections contract
+// ---------------------------------------------------------------------------
+
+describe('filterComboboxOptionSections', () => {
+  const labelContains = (option: { label: string }, query: string) =>
+    option.label.toLowerCase().includes(query.toLowerCase());
+
+  it('returns all options when every option matches — baseline fixture parity', () => {
+    const result = filterComboboxOptionSections(flatOptions, 'a', labelContains);
+    // 'Draft' contains 'a', 'Deprecated' contains 'a' — 'Published' does not
+    expect(result.map(o => ('label' in o ? o.label : ''))).toEqual([
+      'Draft',
+      'Deprecated',
+    ]);
+  });
+
+  it('returns all options when the query is an empty string', () => {
+    // labelContains('', label) → label.includes('') → always true
+    const result = filterComboboxOptionSections(flatOptions, '', labelContains);
+    expect(result).toHaveLength(flatOptions.length);
+  });
+
+  it('returns an empty array when no options match the query', () => {
+    const result = filterComboboxOptionSections(
+      flatOptions,
+      'xyz_no_match',
+      labelContains,
+    );
+    expect(result).toHaveLength(0);
+  });
+
+  it('handles an empty options array without throwing', () => {
+    const result = filterComboboxOptionSections([], 'any', labelContains);
+    expect(result).toEqual([]);
+  });
+
+  it('applies case-insensitive label matching via the supplied predicate', () => {
+    const result = filterComboboxOptionSections(flatOptions, 'DRAFT', labelContains);
+    expect(result).toHaveLength(1);
+    expect((result[0] as { label: string }).label).toBe('Draft');
+  });
+
+  it('filters sectioned options and removes empty sections', () => {
+    const result = filterComboboxOptionSections(
+      sectionedOptions,
+      'pub',
+      labelContains,
+    );
+    // Only 'Published' (from 'Lifecycle') matches; 'Visibility' section is removed
+    expect(result).toHaveLength(1);
+    const section = result[0] as { title: string; options: { label: string }[] };
+    expect(section.title).toBe('Lifecycle');
+    expect(section.options.map(o => o.label)).toEqual(['Published']);
+  });
+
+  it('keeps both sections when each has at least one matching option', () => {
+    // 'P' matches 'Published' (Lifecycle) and 'Public', 'Private' (Visibility)
+    const result = filterComboboxOptionSections(
+      sectionedOptions,
+      'P',
+      labelContains,
+    );
+    expect(result).toHaveLength(2);
+  });
+
+  it('supports a custom predicate that inspects non-label fields', () => {
+    const descriptionContains = (
+      option: { description?: string },
+      query: string,
+    ) => (option.description ?? '').includes(query);
+
+    const result = filterComboboxOptionSections(
+      optionsWithDescriptions,
+      'navy',
+      descriptionContains,
+    );
+    expect(result).toHaveLength(1);
+    expect((result[0] as { label: string }).label).toBe('Grace Hopper');
+  });
+
+  it('preserves the original option order for matching entries', () => {
+    const result = filterComboboxOptionSections(
+      flatOptions,
+      'd',
+      labelContains,
+    );
+    // 'Draft' and 'Deprecated' both contain 'd'; verify order is preserved
+    expect(result.map(o => ('label' in o ? o.label : ''))).toEqual([
+      'Draft',
+      'Deprecated',
+    ]);
+  });
+});

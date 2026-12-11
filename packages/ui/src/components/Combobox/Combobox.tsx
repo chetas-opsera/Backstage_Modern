@@ -51,11 +51,11 @@ import {
   type CollectionAdapterResult,
 } from '../../hooks/useCollectionAdapter';
 import {
-  filterOptionSections,
   isAsyncListSource,
   normalizeOptions,
   resolveCollectionSource,
 } from '../../utils/selectableCollection';
+import { filterComboboxOptionSections } from './comboboxFilterContract';
 import {
   getAsyncComboboxItemTextValue,
   useAsyncComboboxState,
@@ -285,7 +285,7 @@ function ComboboxImpl<T extends CollectionItem = NormalizedOption>(
   };
   const filteredOptions =
     optionFilter && customFilterQuery !== undefined && collectionSource.options
-      ? filterOptionSections(
+      ? filterComboboxOptionSections(
           normalizeOptions(collectionSource.options),
           customFilterQuery,
           (option, query) =>

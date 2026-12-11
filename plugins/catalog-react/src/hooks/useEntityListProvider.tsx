@@ -57,8 +57,8 @@ import { EntityFilter, EntityListPagination } from '../types';
 import {
   reduceBackendCatalogFilters,
   reduceCatalogFilters,
-  reduceEntityFilters,
 } from '../utils/filters';
+import { deriveEntityListPredicate } from '../components/EntityListProvider/entityListFilterContract';
 
 /** @public */
 export type DefaultEntityFilters = {
@@ -398,7 +398,7 @@ export const EntityListProvider = <EntityFilters extends DefaultEntityFilters>(
   // instantly when requestedFilters or backendEntities change.
   const entities = useMemo(() => {
     const compacted = compact(Object.values(adjustedFilters));
-    const entityFilter = reduceEntityFilters(compacted);
+    const entityFilter = deriveEntityListPredicate(compacted);
     return backendState.backendEntities.filter(entityFilter);
   }, [adjustedFilters, backendState.backendEntities]);
 
