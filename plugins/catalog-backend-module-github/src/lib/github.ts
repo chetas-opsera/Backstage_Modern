@@ -881,6 +881,74 @@ export async function queryWithPaging<
   return result;
 }
 
+/**
+ * Assists in executing a query with a paged response, yielding one page of
+ * transformed items at a time rather than collecting all results.
+ *
+ * This is the iterator counterpart of queryWithPaging. Each yield produces the
+ * transformed nodes from one GraphQL page. The caller may await back-pressure
+ * between pages by consuming the iterator lazily.
+ *
+ * Not exported from the package; kept internal so that the backpressure
+ * semantics can be composed with consumePagesInBatches without exposing a new
+ * public API.
+ */
+export async function* queryWithPagingIterator<
+  GraphqlType,
+  OutputType,
+  Variables extends {},
+  Response = QueryResponse,
+>(params: {
+  client: typeof graphql;
+  query: string;
+  org: string;
+  connection: (response: Response) => Connection<GraphqlType> | undefined;
+  transformer: (
+    item: GraphqlType,
+    ctx: TransformerContext,
+  ) => Promise<OutputType | undefined>;
+  variables: Variables;
+  signal?: AbortSignal;
+}): AsyncGenerator<OutputType[]> {
+  const { client, query, org, connection, transformer, variables, signal } =
+    params;
+
+  let cursor: string | undefined = undefined;
+  for (let j = 0; j < 1000 /* just for sanity */; ++j) {
+    if (signal?.aborted) return;
+
+    const response: Response = await client(query, {
+      ...variables,
+      cursor,
+    });
+
+    const conn = connection(response);
+    if (!conn) {
+      throw new Error(`Found no match for ${JSON.stringify(variables)}`);
+    }
+
+    const page: OutputType[] = [];
+    for (const node of conn.nodes) {
+      const transformedNode = await transformer(node, {
+        client,
+        query,
+        org,
+      });
+      if (transformedNode) {
+        page.push(transformedNode);
+      }
+    }
+
+    yield page;
+
+    if (!conn.pageInfo.hasNextPage) {
+      break;
+    } else {
+      cursor = conn.pageInfo.endCursor;
+    }
+  }
+}
+
 export type DeferredEntitiesBuilder = (
   org: string,
   entities: Entity[],

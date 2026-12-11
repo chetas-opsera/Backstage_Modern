@@ -45,7 +45,9 @@ import {
   getOrganizationTeamsFromUsers,
   isSuspended,
   isGitHubEnterprise,
+  queryWithPagingIterator,
 } from './github';
+import { consumePagesInBatches } from './pageBatchConsumer';
 import { Octokit } from '@octokit/core';
 import { throttling } from '@octokit/plugin-throttling';
 import { retry } from '@octokit/plugin-retry';
@@ -2002,6 +2004,237 @@ describe('github', () => {
       );
 
       await getOrganizationTeams(graphql as any, org);
+    });
+  });
+
+  describe('consumePagesInBatches with queryWithPagingIterator integration', () => {
+    it('processes a multi-page GitHub response sequentially with request-write-acknowledge ordering', async () => {
+      const sequence: string[] = [];
+      let pageServeCount = 0;
+
+      server.use(
+        graphqlMsw.query('repositories', () => {
+          const pageIndex = pageServeCount++;
+          sequence.push(`graphql-request:${pageIndex}`);
+
+          if (pageIndex === 0) {
+            return HttpResponse.json({
+              data: {
+                repositoryOwner: {
+                  repositories: {
+                    pageInfo: { hasNextPage: true, endCursor: 'cursor-1' },
+                    nodes: [
+                      {
+                        name: 'repo-a',
+                        url: 'https://github.com/test-org/repo-a',
+                        isArchived: false,
+                        isFork: false,
+                        visibility: 'public',
+                        defaultBranchRef: { name: 'main' },
+                        catalogInfoFile: null,
+                        repositoryTopics: { nodes: [] },
+                      },
+                      {
+                        name: 'repo-b',
+                        url: 'https://github.com/test-org/repo-b',
+                        isArchived: false,
+                        isFork: false,
+                        visibility: 'public',
+                        defaultBranchRef: { name: 'main' },
+                        catalogInfoFile: null,
+                        repositoryTopics: { nodes: [] },
+                      },
+                      {
+                        name: 'repo-c',
+                        url: 'https://github.com/test-org/repo-c',
+                        isArchived: true,
+                        isFork: false,
+                        visibility: 'private',
+                        defaultBranchRef: { name: 'main' },
+                        catalogInfoFile: null,
+                        repositoryTopics: { nodes: [] },
+                      },
+                    ],
+                  },
+                },
+              },
+            });
+          }
+
+          // Page 1 — final page
+          return HttpResponse.json({
+            data: {
+              repositoryOwner: {
+                repositories: {
+                  pageInfo: { hasNextPage: false, endCursor: null },
+                  nodes: [
+                    {
+                      name: 'repo-d',
+                      url: 'https://github.com/test-org/repo-d',
+                      isArchived: false,
+                      isFork: true,
+                      visibility: 'public',
+                      defaultBranchRef: { name: 'main' },
+                      catalogInfoFile: null,
+                      repositoryTopics: { nodes: [] },
+                    },
+                  ],
+                },
+              },
+            },
+          });
+        }),
+      );
+
+      const catalogPathRef = 'HEAD:catalog-info.yaml';
+      const pageIterator = queryWithPagingIterator({
+        client: graphql,
+        query: `
+          query repositories($org: String!, $catalogPathRef: String!, $cursor: String, $repositoriesPageSize: Int!) {
+            repositoryOwner(login: $org) {
+              repositories(first: $repositoriesPageSize, after: $cursor) {
+                nodes {
+                  name
+                  catalogInfoFile: object(expression: $catalogPathRef) {
+                    __typename
+                    ... on Blob { id text }
+                  }
+                  url
+                  isArchived
+                  isFork
+                  visibility
+                  repositoryTopics(first: 100) {
+                    nodes {
+                      ... on RepositoryTopic { topic { name } }
+                    }
+                  }
+                  defaultBranchRef { name }
+                }
+                pageInfo { hasNextPage endCursor }
+              }
+            }
+          }`,
+        org: 'test-org',
+        connection: (r: QueryResponse) => r.repositoryOwner?.repositories,
+        transformer: async item => item,
+        variables: {
+          org: 'test-org',
+          catalogPathRef,
+          repositoriesPageSize: 3,
+        },
+      });
+
+      const writtenBatches: string[][] = [];
+
+      const summary = await consumePagesInBatches(
+        pageIterator,
+        2,
+        async (batch, ctx) => {
+          sequence.push(`write-start:${ctx.batchIndex}(page=${ctx.pageIndex})`);
+          // Simulate async write work
+          await new Promise<void>(resolve => setImmediate(resolve));
+          writtenBatches.push(batch.map(r => r.name));
+          sequence.push(`write-end:${ctx.batchIndex}`);
+        },
+      );
+
+      // Verify summary counts
+      expect(summary).toEqual({
+        pagesRead: 2,
+        batchesWritten: 3, // [repo-a,repo-b], [repo-c], [repo-d]
+        itemsWritten: 4,
+      });
+
+      // All items from both pages were delivered exactly once in order
+      expect(writtenBatches.flat()).toEqual(['repo-a', 'repo-b', 'repo-c', 'repo-d']);
+
+      // graphql-request:0 must precede the first write
+      const req0 = sequence.indexOf('graphql-request:0');
+      const write0Start = sequence.indexOf('write-start:0(page=0)');
+      expect(req0).toBeLessThan(write0Start);
+
+      // All writes for page 0 (batches 0 and 1) must finish before page 1 is requested
+      const req1 = sequence.indexOf('graphql-request:1');
+      const write1End = sequence.indexOf('write-end:1');
+      expect(write1End).toBeLessThan(req1);
+
+      // graphql-request:1 must precede the first page-1 write
+      const write2Start = sequence.indexOf('write-start:2(page=1)');
+      expect(req1).toBeLessThan(write2Start);
+    });
+
+    it('abort stops traversal without issuing another page request', async () => {
+      let requestCount = 0;
+
+      server.use(
+        graphqlMsw.query('repositories', () => {
+          requestCount++;
+          return HttpResponse.json({
+            data: {
+              repositoryOwner: {
+                repositories: {
+                  pageInfo: { hasNextPage: true, endCursor: 'cursor-x' },
+                  nodes: [
+                    {
+                      name: 'only-repo',
+                      url: 'https://github.com/test-org/only-repo',
+                      isArchived: false,
+                      isFork: false,
+                      visibility: 'public',
+                      defaultBranchRef: { name: 'main' },
+                      catalogInfoFile: null,
+                      repositoryTopics: { nodes: [] },
+                    },
+                  ],
+                },
+              },
+            },
+          });
+        }),
+      );
+
+      const controller = new AbortController();
+
+      const pageIterator = queryWithPagingIterator({
+        client: graphql,
+        query: `
+          query repositories($org: String!, $catalogPathRef: String!, $cursor: String, $repositoriesPageSize: Int!) {
+            repositoryOwner(login: $org) {
+              repositories(first: $repositoriesPageSize, after: $cursor) {
+                nodes {
+                  name url isArchived isFork visibility
+                  defaultBranchRef { name }
+                  catalogInfoFile: object(expression: $catalogPathRef) {
+                    __typename ... on Blob { id text }
+                  }
+                  repositoryTopics(first: 100) { nodes { ... on RepositoryTopic { topic { name } } } }
+                }
+                pageInfo { hasNextPage endCursor }
+              }
+            }
+          }`,
+        org: 'test-org',
+        connection: (r: QueryResponse) => r.repositoryOwner?.repositories,
+        transformer: async item => item,
+        variables: {
+          org: 'test-org',
+          catalogPathRef: 'HEAD:catalog-info.yaml',
+          repositoriesPageSize: 1,
+        },
+        signal: controller.signal,
+      });
+
+      await consumePagesInBatches(
+        pageIterator,
+        1,
+        async () => {
+          controller.abort();
+        },
+        controller.signal,
+      );
+
+      // Exactly one GraphQL request was made; the abort prevented the second
+      expect(requestCount).toBe(1);
     });
   });
 });
