@@ -807,9 +807,119 @@ export async function getTeamMembers(
 //
 
 /**
+ * Async generator that yields one page of transformed items per iteration.
+ *
+ * Each iteration performs one GraphQL request, applies the optional filter and
+ * transformer to the nodes in that page, and yields the resulting items as an
+ * array.  The 1,000-page sanity guard is retained; callers that consume more
+ * than 1,000 pages will stop receiving pages after that limit.
+ *
+ * Organization-scale and repository batch consumers should iterate this
+ * generator directly (using {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for-await...of | for await}) to maintain bounded memory and apply
+ * backpressure.  Callers that require the complete result set should use
+ * {@link queryWithPaging}, which delegates to {@link collectAllPages} over this
+ * iterator.
+ *
+ * @internal — not part of the public package API; not exported from index.ts
+ */
+export async function* queryWithPagingIterator<
+  GraphqlType,
+  OutputType,
+  Variables extends {},
+  Response = QueryResponse,
+>(params: {
+  client: typeof graphql;
+  query: string;
+  org: string;
+  connection: (response: Response) => Connection<GraphqlType> | undefined;
+  transformer: (
+    item: GraphqlType,
+    ctx: TransformerContext,
+  ) => Promise<OutputType | undefined>;
+  variables: Variables;
+  filter?: (item: GraphqlType) => Promise<boolean> | boolean;
+}): AsyncGenerator<OutputType[]> {
+  const { client, query, org, connection, transformer, variables, filter } =
+    params;
+  const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+  let cursor: string | undefined = undefined;
+  for (let j = 0; j < 1000 /* just for sanity */; ++j) {
+    const response: Response = await client(query, {
+      ...variables,
+      cursor,
+    });
+
+    const conn = connection(response);
+    if (!conn) {
+      throw new Error(`Found no match for ${JSON.stringify(variables)}`);
+    }
+
+    const page: OutputType[] = [];
+    for (const node of conn.nodes) {
+      if (filter && !(await filter(node))) {
+        continue;
+      }
+      const transformedNode = await transformer(node, {
+        client,
+        query,
+        org,
+      });
+      if (transformedNode) {
+        page.push(transformedNode);
+      }
+    }
+    yield page;
+
+    if (!conn.pageInfo.hasNextPage) {
+      break;
+    } else {
+      await sleep(1000);
+      cursor = conn.pageInfo.endCursor;
+    }
+  }
+}
+
+/**
+ * Drains an {@link AsyncIterable} of pages into a flat array by sequentially
+ * consuming all pages and concatenating their items.
+ *
+ * This is an intentional **compatibility-only** accumulation helper.  It
+ * exists to give small-scope callers (such as event handlers bounded by a
+ * single team or user) a single, clearly documented path for collecting
+ * complete results, without obscuring which ingestion paths are designed to
+ * remain bounded.
+ *
+ * **Do NOT use this function for organization-scale or repository batch
+ * consumers.**  Those paths process pages one at a time through
+ * {@link queryWithPagingIterator} and must remain independent of this facade
+ * to preserve backpressure and bounded memory behavior.
+ *
+ * A source error encountered during page iteration is propagated as a
+ * rejection; no partial results are returned on failure.
+ *
+ * @internal — not part of the public package API; not exported from index.ts
+ */
+export async function collectAllPages<T>(pages: AsyncIterable<T[]>): Promise<T[]> {
+  const result: T[] = [];
+  for await (const page of pages) {
+    result.push(...page);
+  }
+  return result;
+}
+
+/**
  * Assists in repeatedly executing a query with a paged response.
  *
  * Requires that the query accepts a $cursor variable.
+ *
+ * This function is a **compatibility facade** that intentionally accumulates
+ * the complete result set before returning.  It delegates to
+ * {@link collectAllPages} over {@link queryWithPagingIterator} and is
+ * appropriate for callers whose result set is known to be small and bounded
+ * (e.g. event handlers reading a single team's membership).  For
+ * organization-scale ingestion, prefer consuming {@link queryWithPagingIterator}
+ * directly.
  *
  * @param params - Object containing all parameters
  * @param params.client - The octokit client
@@ -839,46 +949,9 @@ export async function queryWithPaging<
   variables: Variables;
   filter?: (item: GraphqlType) => Promise<boolean> | boolean;
 }): Promise<OutputType[]> {
-  const { client, query, org, connection, transformer, variables, filter } =
-    params;
-  const result: OutputType[] = [];
-  const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-
-  let cursor: string | undefined = undefined;
-  for (let j = 0; j < 1000 /* just for sanity */; ++j) {
-    const response: Response = await client(query, {
-      ...variables,
-      cursor,
-    });
-
-    const conn = connection(response);
-    if (!conn) {
-      throw new Error(`Found no match for ${JSON.stringify(variables)}`);
-    }
-
-    for (const node of conn.nodes) {
-      if (filter && !(await filter(node))) {
-        continue;
-      }
-      const transformedNode = await transformer(node, {
-        client,
-        query,
-        org,
-      });
-      if (transformedNode) {
-        result.push(transformedNode);
-      }
-    }
-
-    if (!conn.pageInfo.hasNextPage) {
-      break;
-    } else {
-      await sleep(1000);
-      cursor = conn.pageInfo.endCursor;
-    }
-  }
-
-  return result;
+  // Intentional whole-array compatibility facade: delegates to collectAllPages
+  // over queryWithPagingIterator instead of owning a separate traversal loop.
+  return collectAllPages(queryWithPagingIterator(params));
 }
 
 export type DeferredEntitiesBuilder = (

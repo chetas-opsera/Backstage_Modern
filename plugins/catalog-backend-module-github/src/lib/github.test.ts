@@ -45,6 +45,8 @@ import {
   getOrganizationTeamsFromUsers,
   isSuspended,
   isGitHubEnterprise,
+  collectAllPages,
+  queryWithPagingIterator,
 } from './github';
 import { Octokit } from '@octokit/core';
 import { throttling } from '@octokit/plugin-throttling';
@@ -2002,6 +2004,311 @@ describe('github', () => {
       );
 
       await getOrganizationTeams(graphql as any, org);
+    });
+  });
+
+  describe('collectAllPages and queryWithPaging compatibility facade', () => {
+    describe('collectAllPages', () => {
+      it('drains a single-page iterable into a flat array', async () => {
+        async function* singlePage(): AsyncGenerator<string[]> {
+          yield ['a', 'b', 'c'];
+        }
+        await expect(collectAllPages(singlePage())).resolves.toEqual([
+          'a',
+          'b',
+          'c',
+        ]);
+      });
+
+      it('preserves item order across multiple pages', async () => {
+        async function* multiPage(): AsyncGenerator<number[]> {
+          yield [1, 2, 3];
+          yield [4, 5];
+          yield [6];
+        }
+        await expect(collectAllPages(multiPage())).resolves.toEqual([
+          1, 2, 3, 4, 5, 6,
+        ]);
+      });
+
+      it('returns an empty array for an empty iterable', async () => {
+        async function* empty(): AsyncGenerator<string[]> {
+          // yields nothing
+        }
+        await expect(collectAllPages(empty())).resolves.toEqual([]);
+      });
+
+      it('propagates source errors and does not return partial results', async () => {
+        async function* failingPages(): AsyncGenerator<number[]> {
+          yield [1, 2];
+          yield [3, 4];
+          throw new Error('source failure');
+        }
+        await expect(collectAllPages(failingPages())).rejects.toThrow(
+          'source failure',
+        );
+      });
+    });
+
+    describe('queryWithPagingIterator', () => {
+      it('yields one page per GraphQL response and preserves item order', async () => {
+        let callCount = 0;
+        const fakeClient = jest.fn(async () => {
+          callCount += 1;
+          if (callCount === 1) {
+            return {
+              organization: {
+                membersWithRole: {
+                  pageInfo: { hasNextPage: true, endCursor: 'cursor1' },
+                  nodes: [{ login: 'user-a' }, { login: 'user-b' }],
+                },
+              },
+            };
+          }
+          return {
+            organization: {
+              membersWithRole: {
+                pageInfo: { hasNextPage: false, endCursor: null },
+                nodes: [{ login: 'user-c' }],
+              },
+            },
+          };
+        });
+
+        // Suppress the 1-second inter-page sleep so the test runs quickly.
+        const setTimeoutSpy = jest
+          .spyOn(globalThis, 'setTimeout')
+          .mockImplementation((fn: any) => {
+            fn();
+            return 0 as any;
+          });
+
+        try {
+          const pages: GithubUser[][] = [];
+          for await (const page of queryWithPagingIterator<
+            GithubUser,
+            GithubUser,
+            Record<string, unknown>,
+            QueryResponse
+          >({
+            client: fakeClient as any,
+            query: 'query users($cursor: String) { ... }',
+            org: 'my-org',
+            connection: r => r.organization?.membersWithRole as any,
+            transformer: async user => user,
+            variables: { org: 'my-org' },
+          })) {
+            pages.push(page);
+          }
+
+          expect(pages).toHaveLength(2);
+          expect(pages[0]).toEqual([{ login: 'user-a' }, { login: 'user-b' }]);
+          expect(pages[1]).toEqual([{ login: 'user-c' }]);
+        } finally {
+          setTimeoutSpy.mockRestore();
+        }
+      });
+
+      it('skips items where the transformer returns undefined', async () => {
+        const fakeClient = jest.fn(async () => ({
+          organization: {
+            membersWithRole: {
+              pageInfo: { hasNextPage: false },
+              nodes: [{ login: 'keep' }, { login: 'skip' }],
+            },
+          },
+        }));
+
+        const pages: GithubUser[][] = [];
+        for await (const page of queryWithPagingIterator<
+          GithubUser,
+          GithubUser,
+          Record<string, unknown>,
+          QueryResponse
+        >({
+          client: fakeClient as any,
+          query: 'q',
+          org: 'o',
+          connection: r => r.organization?.membersWithRole as any,
+          transformer: async (u: GithubUser) =>
+            u.login === 'skip' ? undefined : u,
+          variables: {},
+        })) {
+          pages.push(page);
+        }
+
+        expect(pages).toHaveLength(1);
+        expect(pages[0]).toEqual([{ login: 'keep' }]);
+      });
+
+      it('throws when the connection is missing (empty-connection error)', async () => {
+        const fakeClient = jest.fn(async () => ({ organization: undefined }));
+
+        await expect(async () => {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          for await (const _page of queryWithPagingIterator<
+            GithubUser,
+            GithubUser,
+            Record<string, unknown>,
+            QueryResponse
+          >({
+            client: fakeClient as any,
+            query: 'q',
+            org: 'o',
+            connection: r => r.organization?.membersWithRole as any,
+            transformer: async u => u,
+            variables: { org: 'my-org' },
+          })) {
+            // no-op
+          }
+        }).rejects.toThrow('Found no match');
+      });
+
+      it('propagates source errors from the GraphQL client', async () => {
+        let callCount = 0;
+        const fakeClient = jest.fn(async () => {
+          callCount += 1;
+          if (callCount >= 2) throw new Error('network error');
+          return {
+            organization: {
+              membersWithRole: {
+                pageInfo: { hasNextPage: true, endCursor: 'c1' },
+                nodes: [{ login: 'user-1' }],
+              },
+            },
+          };
+        });
+
+        const setTimeoutSpy = jest
+          .spyOn(globalThis, 'setTimeout')
+          .mockImplementation((fn: any) => {
+            fn();
+            return 0 as any;
+          });
+
+        try {
+          const promise = (async () => {
+            const collected: GithubUser[] = [];
+            for await (const page of queryWithPagingIterator<
+              GithubUser,
+              GithubUser,
+              Record<string, unknown>,
+              QueryResponse
+            >({
+              client: fakeClient as any,
+              query: 'q',
+              org: 'o',
+              connection: r => r.organization?.membersWithRole as any,
+              transformer: async u => u,
+              variables: {},
+            })) {
+              collected.push(...page);
+            }
+            return collected;
+          })();
+
+          await expect(promise).rejects.toThrow('network error');
+        } finally {
+          setTimeoutSpy.mockRestore();
+        }
+      });
+
+      it('does not call collectAllPages internally', () => {
+        // Module-boundary assertion: queryWithPagingIterator is a bounded
+        // iterator and must not accumulate results via collectAllPages.
+        const src = queryWithPagingIterator.toString();
+        expect(src).not.toContain('collectAllPages');
+      });
+    });
+
+    describe('queryWithPaging via collectAllPages facade', () => {
+      let setTimeoutSpy: jest.SpyInstance;
+
+      beforeEach(() => {
+        // Suppress the 1-second inter-page sleep for all tests in this block.
+        setTimeoutSpy = jest
+          .spyOn(globalThis, 'setTimeout')
+          .mockImplementation((fn: any) => {
+            fn();
+            return 0 as any;
+          });
+      });
+
+      afterEach(() => {
+        setTimeoutSpy.mockRestore();
+      });
+
+      it('returns all items in page order across multiple pages', async () => {
+        let callCount = 0;
+        server.use(
+          graphqlMsw.query('users', () => {
+            callCount += 1;
+            if (callCount === 1) {
+              return HttpResponse.json({
+                data: {
+                  organization: {
+                    membersWithRole: {
+                      pageInfo: { hasNextPage: true, endCursor: 'c1' },
+                      nodes: [{ login: 'user-1' }],
+                    },
+                  },
+                },
+              });
+            }
+            return HttpResponse.json({
+              data: {
+                organization: {
+                  membersWithRole: {
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                    nodes: [{ login: 'user-2' }, { login: 'user-3' }],
+                  },
+                },
+              },
+            });
+          }),
+        );
+
+        const { users } = await getOrganizationUsers(graphql, 'my-org', 'token');
+        expect(users.map(u => u.metadata.name)).toEqual([
+          'user-1',
+          'user-2',
+          'user-3',
+        ]);
+        expect(callCount).toBe(2);
+      });
+
+      it('propagates an error that occurs after the first page and does not return partial results', async () => {
+        let callCount = 0;
+        server.use(
+          graphqlMsw.query('members', () => {
+            callCount += 1;
+            if (callCount === 1) {
+              return HttpResponse.json({
+                data: {
+                  organization: {
+                    team: {
+                      members: {
+                        pageInfo: { hasNextPage: true, endCursor: 'c1' },
+                        nodes: [{ login: 'member-1' }],
+                      },
+                    },
+                  },
+                },
+              });
+            }
+            // Simulate a network-level error on the second page by returning
+            // a response with no connection data.
+            return HttpResponse.json({
+              data: { organization: null },
+            });
+          }),
+        );
+
+        await expect(
+          getTeamMembers(graphql, 'my-org', 'my-team'),
+        ).rejects.toThrow('Found no match');
+        expect(callCount).toBe(2);
+      });
     });
   });
 });

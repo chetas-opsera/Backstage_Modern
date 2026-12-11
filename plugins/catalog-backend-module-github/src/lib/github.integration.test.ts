@@ -23,6 +23,9 @@ import {
   getOrganizationTeams,
   getOrganizationTeamsFromUsers,
   getOrganizationTeamsForUser,
+  collectAllPages,
+  queryWithPagingIterator,
+  QueryResponse,
 } from './github';
 import integration10 from './__fixtures__/integration-10-teams.json';
 import integration100 from './__fixtures__/integration-100-teams-pages.json';
@@ -496,6 +499,257 @@ describe('github integration — BatchedTeamMemberResolver', () => {
         [],
         ['only', 'second'],
       ]);
+    });
+  });
+});
+
+describe('collectAllPages compatibility facade — integration', () => {
+  let setTimeoutSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    // Suppress the 1-second inter-page sleep throughout this suite.
+    setTimeoutSpy = jest
+      .spyOn(globalThis, 'setTimeout')
+      .mockImplementation((fn: any) => {
+        fn();
+        return 0 as any;
+      });
+  });
+
+  afterEach(() => {
+    setTimeoutSpy.mockRestore();
+  });
+
+  it('accumulates multi-page fixture results in original order', async () => {
+    const spec = integration10;
+    const teams: FixtureTeam[] = tenTeamsMembers.teams.slice(0, 3);
+    const { client } = createIntegrationGraphqlClient({
+      org: spec.org,
+      teams,
+      teamsPageSize: 1, // force multiple pages
+      membersPageSize: spec.membersPageSize,
+    });
+
+    const pageSizes = pageSizesFromIntegration(1, spec.membersPageSize);
+    const { teams: entities } = await getOrganizationTeams(
+      client,
+      spec.org,
+      defaultOrganizationTeamTransformer,
+      pageSizes,
+    );
+
+    // All 3 teams should be present and in fixture order.
+    expect(entities).toHaveLength(3);
+    for (let i = 0; i < 3; i++) {
+      expect(entities[i].metadata.name).toBe(teams[i].slug);
+    }
+  });
+
+  it('queryWithPagingIterator yields independent pages without calling collectAllPages', () => {
+    // Structural guard: the iterator must not accumulate via collectAllPages.
+    const iteratorSrc = queryWithPagingIterator.toString();
+    expect(iteratorSrc).not.toContain('collectAllPages');
+  });
+
+  it('collectAllPages returns empty array for a zero-team org via the whole-array reader', async () => {
+    const { client } = createIntegrationGraphqlClient({
+      org: 'empty-org',
+      teams: [],
+      teamsPageSize: 25,
+      membersPageSize: 50,
+    });
+
+    const { teams } = await getOrganizationTeams(
+      client,
+      'empty-org',
+      defaultOrganizationTeamTransformer,
+      pageSizesFromIntegration(25, 50),
+    );
+    expect(teams).toEqual([]);
+  });
+
+  it('collectAllPages propagates a source error mid-traversal without returning partial results', async () => {
+    let callCount = 0;
+    const failingClient = jest.fn(async (query: string, variables: any) => {
+      callCount += 1;
+      if (isTeamsListQuery(query)) {
+        if (callCount === 1) {
+          return {
+            organization: {
+              teams: {
+                pageInfo: { hasNextPage: true, endCursor: '1' },
+                nodes: [
+                  {
+                    slug: 'team-0',
+                    combinedSlug: 'my-org/team-0',
+                    name: 'team-0',
+                    description: '',
+                    avatarUrl: '',
+                    editTeamUrl: '',
+                    parentTeam: null,
+                    members: {
+                      pageInfo: { hasNextPage: false, endCursor: null },
+                      nodes: [],
+                    },
+                  },
+                ],
+              },
+            },
+          };
+        }
+        throw new Error('simulated page-2 failure');
+      }
+      throw new Error(`unexpected query`);
+    }) as unknown as typeof graphql;
+
+    await expect(
+      getOrganizationTeams(
+        failingClient,
+        'my-org',
+        defaultOrganizationTeamTransformer,
+        pageSizesFromIntegration(1, 50),
+      ),
+    ).rejects.toThrow('simulated page-2 failure');
+  });
+
+  describe('event-handler reader parity — getOrganizationTeamsFromUsers', () => {
+    it('produces the same member lists as direct fixture traversal', async () => {
+      const spec = integration100;
+      const baseTeams: FixtureTeam[] = hundredTeamsMembers.teams;
+      const teams = augmentOverflowTeams(
+        baseTeams.slice(0, 5),
+        2,
+        spec.membersPageSize,
+      );
+      const { client } = createIntegrationGraphqlClient({
+        org: spec.org,
+        teams,
+        teamsPageSize: spec.teamsPageSize,
+        membersPageSize: spec.membersPageSize,
+      });
+      const pageSizes = pageSizesFromIntegration(
+        spec.teamsPageSize,
+        spec.membersPageSize,
+      );
+
+      const { teams: fromUsers } = await getOrganizationTeamsFromUsers(
+        client,
+        spec.org,
+        ['user-a'],
+        defaultOrganizationTeamTransformer,
+        pageSizes,
+      );
+
+      const { teams: allTeams } = await getOrganizationTeams(
+        client,
+        spec.org,
+        defaultOrganizationTeamTransformer,
+        pageSizes,
+      );
+
+      // Every team returned by getOrganizationTeamsFromUsers must have the same
+      // member list as the corresponding entity from getOrganizationTeams.
+      for (const fromUsersEntity of fromUsers) {
+        const allTeamsEntity = allTeams.find(
+          e => e.metadata.name === fromUsersEntity.metadata.name,
+        );
+        expect(allTeamsEntity).toBeDefined();
+        expect(
+          (fromUsersEntity.spec as { members?: string[] }).members,
+        ).toEqual(
+          (allTeamsEntity!.spec as { members?: string[] }).members,
+        );
+      }
+    });
+  });
+
+  describe('event-handler reader parity — getOrganizationTeamsForUser', () => {
+    it('injects the event user as the sole member of each returned team', async () => {
+      const spec = integration10;
+      const teams: FixtureTeam[] = tenTeamsMembers.teams.slice(0, 3);
+      const { client } = createIntegrationGraphqlClient({
+        org: spec.org,
+        teams,
+        teamsPageSize: spec.teamsPageSize,
+        membersPageSize: spec.membersPageSize,
+      });
+      const pageSizes = pageSizesFromIntegration(
+        spec.teamsPageSize,
+        spec.membersPageSize,
+      );
+
+      const { teams: userTeams } = await getOrganizationTeamsForUser(
+        client,
+        spec.org,
+        'event-user',
+        defaultOrganizationTeamTransformer,
+        pageSizes,
+      );
+
+      expect(userTeams).toHaveLength(3);
+      for (const entity of userTeams) {
+        expect((entity.spec as { members?: string[] }).members).toEqual([
+          'event-user',
+        ]);
+      }
+    });
+  });
+
+  describe('collectAllPages direct API', () => {
+    it('drains pages from queryWithPagingIterator correctly', async () => {
+      const spec = integration10;
+      const teams: FixtureTeam[] = tenTeamsMembers.teams.slice(0, 4);
+      const { client } = createIntegrationGraphqlClient({
+        org: spec.org,
+        teams,
+        teamsPageSize: 2, // 2 pages of teams
+        membersPageSize: spec.membersPageSize,
+      });
+
+      // Build the query string that the teams listing uses
+      const teamsQuery = `
+        query teams($org: String!, $cursor: String, $teamsPageSize: Int!, $membersPageSize: Int!) {
+          organization(login: $org) {
+            teams(first: $teamsPageSize, after: $cursor) {
+              pageInfo { hasNextPage endCursor }
+              nodes {
+                slug combinedSlug name description avatarUrl editTeamUrl
+                parentTeam { slug }
+                members(first: $membersPageSize, membership: IMMEDIATE) {
+                  pageInfo { hasNextPage }
+                  nodes { login }
+                }
+              }
+            }
+          }
+        }`;
+
+      const collected = await collectAllPages(
+        queryWithPagingIterator<
+          { slug: string },
+          string,
+          Record<string, unknown>,
+          QueryResponse
+        >({
+          client,
+          query: teamsQuery,
+          org: spec.org,
+          connection: r => r.organization?.teams as any,
+          transformer: async (team: any) => team.slug,
+          variables: {
+            org: spec.org,
+            teamsPageSize: 2,
+            membersPageSize: spec.membersPageSize,
+          },
+        }),
+      );
+
+      expect(collected).toHaveLength(4);
+      expect(collected[0]).toBe(teams[0].slug);
+      expect(collected[1]).toBe(teams[1].slug);
+      expect(collected[2]).toBe(teams[2].slug);
+      expect(collected[3]).toBe(teams[3].slug);
     });
   });
 });
