@@ -807,9 +807,92 @@ export async function getTeamMembers(
 //
 
 /**
+ * Internal async generator that performs sequential page traversal, yielding
+ * one transformed page per GraphQL response. Consumers can apply backpressure
+ * by awaiting each yielded page, break without triggering another request, and
+ * receive an explicit error if the traversal reaches the 1000-page boundary
+ * while hasNextPage remains true.
+ *
+ * The one-second inter-page sleep occurs after the yield, so a consumer that
+ * breaks after the first page never triggers the sleep or any further request.
+ *
+ * @internal Exported for testability; not part of the public package API.
+ */
+export async function* queryWithPagingIterator<
+  GraphqlType,
+  OutputType,
+  Variables extends {},
+  Response = QueryResponse,
+>(params: {
+  client: typeof graphql;
+  query: string;
+  org: string;
+  connection: (response: Response) => Connection<GraphqlType> | undefined;
+  transformer: (
+    item: GraphqlType,
+    ctx: TransformerContext,
+  ) => Promise<OutputType | undefined>;
+  variables: Variables;
+  filter?: (item: GraphqlType) => Promise<boolean> | boolean;
+}): AsyncGenerator<OutputType[]> {
+  const { client, query, org, connection, transformer, variables, filter } =
+    params;
+  const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
+
+  let cursor: string | undefined = undefined;
+  for (let j = 0; j < 1000; ++j) {
+    const response: Response = await client(query, {
+      ...variables,
+      cursor,
+    });
+
+    const conn = connection(response);
+    if (!conn) {
+      throw new Error(`Found no match for ${JSON.stringify(variables)}`);
+    }
+
+    const page: OutputType[] = [];
+    for (const node of conn.nodes) {
+      if (filter && !(await filter(node))) {
+        continue;
+      }
+      const transformedNode = await transformer(node, {
+        client,
+        query,
+        org,
+      });
+      if (transformedNode !== undefined) {
+        page.push(transformedNode);
+      }
+    }
+
+    yield page;
+
+    if (!conn.pageInfo.hasNextPage) {
+      return;
+    }
+
+    if (j === 999) {
+      throw new Error(
+        `GitHub GraphQL page limit of 1000 reached for org "${org}". ` +
+          `The traversal was stopped before requesting page 1001 to prevent unbounded ingestion.`,
+      );
+    }
+
+    await sleep(1000);
+    cursor = conn.pageInfo.endCursor;
+  }
+}
+
+/**
  * Assists in repeatedly executing a query with a paged response.
  *
  * Requires that the query accepts a $cursor variable.
+ *
+ * This is a thin compatibility delegate over {@link queryWithPagingIterator}
+ * that collects all pages into a flat array before returning. New consumers
+ * should use queryWithPagingIterator directly for bounded, backpressure-aware
+ * iteration.
  *
  * @param params - Object containing all parameters
  * @param params.client - The octokit client
@@ -839,45 +922,10 @@ export async function queryWithPaging<
   variables: Variables;
   filter?: (item: GraphqlType) => Promise<boolean> | boolean;
 }): Promise<OutputType[]> {
-  const { client, query, org, connection, transformer, variables, filter } =
-    params;
   const result: OutputType[] = [];
-  const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-
-  let cursor: string | undefined = undefined;
-  for (let j = 0; j < 1000 /* just for sanity */; ++j) {
-    const response: Response = await client(query, {
-      ...variables,
-      cursor,
-    });
-
-    const conn = connection(response);
-    if (!conn) {
-      throw new Error(`Found no match for ${JSON.stringify(variables)}`);
-    }
-
-    for (const node of conn.nodes) {
-      if (filter && !(await filter(node))) {
-        continue;
-      }
-      const transformedNode = await transformer(node, {
-        client,
-        query,
-        org,
-      });
-      if (transformedNode) {
-        result.push(transformedNode);
-      }
-    }
-
-    if (!conn.pageInfo.hasNextPage) {
-      break;
-    } else {
-      await sleep(1000);
-      cursor = conn.pageInfo.endCursor;
-    }
+  for await (const page of queryWithPagingIterator(params)) {
+    result.push(...page);
   }
-
   return result;
 }
 
